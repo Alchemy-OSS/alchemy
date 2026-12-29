@@ -26,6 +26,7 @@ import type { ApiKeyService } from "./services/api-keys";
 import type { CapacityGauge } from "./services/capacity-gauge";
 import type { DomainService } from "./services/domains";
 import type { FleetService } from "./services/fleet";
+import type { ImageRegistryReader } from "./services/image-registry";
 import type { MetricsService } from "./services/metrics";
 import type { ModpackService } from "./services/modpacks";
 import type { ModrinthClient } from "./services/modrinth";
@@ -101,6 +102,8 @@ export interface AppDeps {
 	 */
 	hetzner: { budget: HetznerBudget; reader: HetznerReader } | null;
 	hub: TunnelHub;
+	/** Reads public container images (issue #24); absent: the registries themselves. */
+	imageRegistry?: Pick<ImageRegistryReader, "resolve">;
 	limits: {
 		/** Failed agent / waker authentications, per client IP (v3 H10). */
 		authFailures: TokenBucketLimiter;

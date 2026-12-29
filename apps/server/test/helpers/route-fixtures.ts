@@ -215,6 +215,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	},
 	"POST /api/servers/{id}/worlds/reset": {},
 	"PUT /api/servers/{id}/backups/exclude": { presets: ["logs"] },
+	"PUT /api/servers/{id}/custom-image": { image: "owner/name:1" },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
 	"PUT /api/servers/{id}/plan-addons": {
 		acceptedDueNowCents: 0,

@@ -63,6 +63,7 @@ const PLANNED_IDS = ADDON_CATALOG.filter(
 /** Every gated route, as an owner (or the operator for admin routes) calls it. */
 function gatedCalls(serverId: string): [string, string, unknown?][] {
 	const databases = `/api/servers/${serverId}/databases`;
+	const customImage = `/api/servers/${serverId}/custom-image`;
 	return [
 		["GET", "/api/account/addons/priority-support"],
 		["PUT", "/api/account/addons/priority-support", { payWith: "plan" }],
@@ -82,6 +83,10 @@ function gatedCalls(serverId: string): [string, string, unknown?][] {
 		["POST", `${databases}/db1/rotate-password`],
 		["POST", `${databases}/db1/load-dump`],
 		["PATCH", `/api/servers/${serverId}/backup-storage/quantity`, { gb: 5 }],
+		["GET", customImage],
+		["PUT", customImage, { image: "owner/name:1" }],
+		["DELETE", customImage],
+		["POST", "/api/servers/custom-image", { name: "Own game" }],
 	];
 }
 
@@ -166,6 +171,7 @@ describe("hidden features", () => {
 				"priority-support",
 				"/databases",
 				"backup-storage/quantity",
+				"/custom-image",
 			]) {
 				expect(document).not.toContain(fragment);
 			}

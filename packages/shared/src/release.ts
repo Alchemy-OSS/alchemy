@@ -22,9 +22,10 @@ export type ReleaseFeature =
 
 /**
  * Release status of custom server images (`./custom-image`). Planned: they
- * wait for a security review, so their routes are in no document. An
- * operator can still turn them on for a test with the API's switch
- * `CUSTOM_IMAGES_ENABLED`, which must stay on after the release too.
+ * wait for `userns-remap` on the machines that run them and for a security
+ * review, so their routes are not mounted and are in no document. After the
+ * release the API's switch `CUSTOM_IMAGES_ENABLED` must be on as well: an
+ * operator turns it on once the machines are ready.
  */
 export const CUSTOM_IMAGES_STATUS: AddonStatus = "planned";
 

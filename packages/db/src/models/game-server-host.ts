@@ -1,3 +1,4 @@
+import type { CustomImageFields } from "@alchemy/shared/custom-image";
 import type { PaidHostProvider } from "@alchemy/shared/paid-hosts";
 import mongoose from "mongoose";
 
@@ -18,7 +19,8 @@ const { Schema } = mongoose;
 
 /**
  * Fields of `game-server.model.ts` kept in sibling files (the model is at
- * its size limit): the paid host (issue #115), the ownership transfer
+ * its size limit): the paid host (issue #115), the container image of a
+ * bring-your-own game (issue #24), the ownership transfer
  * fields of `game-server-transfer.ts` and the partner checkout fields of
  * `game-server-partner.ts` (issue #105).
  */
@@ -64,9 +66,15 @@ export interface GameServerCreateFields {
 	idempotencyHash?: string;
 }
 
+export interface GameServerCustomImageFields {
+	/** Null or absent: the image of the game definition. */
+	customImage?: CustomImageFields | null;
+}
+
 /** The sibling fields of `GameServerFields`. */
 export type GameServerSiblingFields = GameServerAccountEventFields &
 	GameServerCreateFields &
+	GameServerCustomImageFields &
 	GameServerHostFields &
 	GameServerPartnerFields &
 	GameServerTransferFields;
@@ -76,6 +84,7 @@ export const gameServerSiblingPaths = {
 	...gameServerAccountEventPaths,
 	...gameServerPartnerPaths,
 	...gameServerTransferPaths,
+	customImage: { default: null, type: Schema.Types.Mixed },
 	host: { default: null, type: Schema.Types.Mixed },
 	idempotencyHash: { type: String },
 };

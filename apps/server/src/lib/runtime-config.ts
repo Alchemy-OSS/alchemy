@@ -26,6 +26,7 @@ import {
 	unresponsiveRuntime,
 } from "@alchemy/shared/unresponsive";
 
+import { customImageRuntime } from "./custom-image-config";
 import { deliveredExtraMemoryMb } from "./server-type";
 
 /** `startedPattern` printed by apps/agent/src/dev/fake-game.ts. */
@@ -40,6 +41,7 @@ type ServerLike = Pick<
 			GameServerFields,
 			| "adopted"
 			| "complimentary"
+			| "customImage"
 			| "eula"
 			| "extraPorts"
 			| "ipv4"
@@ -170,6 +172,8 @@ function refuseWeakSecrets(
 
 /** Agent feature needed to run games with `extraMounts`. */
 const EXTRA_MOUNTS_FEATURE = "extra-mounts";
+/** Agent feature needed to run an image of a customer. */
+const CUSTOM_IMAGE_FEATURE = "custom-image";
 
 /** CS2 (joedwards32/cs2): extra launch arguments appended to the command line. */
 const CS2_ARGS_ENV = "CS2_ADDITIONAL_ARGS";
@@ -280,6 +284,25 @@ function gameControl(
 }
 
 /**
+ * The config of a server that runs an image of its customer (issue #24),
+ * else `base`. Never sent to an agent that would run such an image without
+ * the rules made for it.
+ */
+function withCustomImage(
+	base: GameRuntimeConfig,
+	{ customImage }: ServerLike,
+	{ features }: RuntimeConfigOptions
+): GameRuntimeConfig {
+	if (!customImage) {
+		return base;
+	}
+	if (features !== undefined && !features.includes(CUSTOM_IMAGE_FEATURE)) {
+		throw new AgentFeatureMissingError(base.gameId, CUSTOM_IMAGE_FEATURE);
+	}
+	return customImageRuntime(base, customImage);
+}
+
+/**
  * Authoritative runtime config sent to the agent in `welcome` / `config.apply`.
  * For the local driver (`localPort` set) the game is the simulated
  * Minecraft-like process listening on `localPort`.
@@ -385,7 +408,7 @@ export function buildRuntimeConfig(
 		base.unresponsive = unresponsive;
 	}
 	if (!server.localPort) {
-		return base;
+		return withCustomImage(base, server, options);
 	}
 	// The simulated game: its player limit and name come from the variables
 	// the definition marks with a role, its console dialect from the family

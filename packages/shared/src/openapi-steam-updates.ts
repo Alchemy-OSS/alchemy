@@ -1,4 +1,5 @@
 import type { ApiRoute } from "./openapi";
+import { CUSTOM_IMAGE_ROUTES } from "./openapi-custom-image";
 import {
 	SteamUpdateNowResponseSchema,
 	SteamUpdatesDtoSchema,
@@ -8,7 +9,8 @@ import {
 const S = "/api/servers/{id}";
 
 /**
- * Parity gap 23: Steam game update routes, appended to `API_ROUTES`. Games
+ * Parity gap 23: Steam game update routes, appended to `API_ROUTES` (with the
+ * gated ones of custom server images, the other source of a game). Games
  * without Steam update controls answer 409 steam_updates_unsupported.
  */
 export const STEAM_UPDATE_ROUTES: readonly ApiRoute[] = [
@@ -43,4 +45,5 @@ export const STEAM_UPDATE_ROUTES: readonly ApiRoute[] = [
 		summary: "Update the game now (restarts a running server)",
 		tag: "Versions",
 	},
+	...CUSTOM_IMAGE_ROUTES,
 ];

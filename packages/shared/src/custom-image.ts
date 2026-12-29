@@ -17,8 +17,8 @@ import { START_COMMAND_PLACEHOLDERS } from "./start-command";
  * before it pulls or starts anything. A rule of this file is a limit of what
  * other people's images may do on our machines: keep it strict.
  *
- * The API offers it only with its switch `CUSTOM_IMAGES_ENABLED`, which is
- * off by default.
+ * The API offers it only when it is released (`CUSTOM_IMAGES_STATUS` in
+ * `./release`) and its switch `CUSTOM_IMAGES_ENABLED` is on (off by default).
  */
 
 /** The only registries an image may come from. */

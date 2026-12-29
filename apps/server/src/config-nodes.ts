@@ -18,6 +18,7 @@ import {
 	type NodeHttpsConfig,
 	parseNodeHttpsConfig,
 } from "./config-node-https";
+import { parseCustomImagesEnabled } from "./config-custom-images";
 import {
 	assertOvhConfig,
 	type OvhConfig,
@@ -239,6 +240,11 @@ export interface NodeConfig {
 	adminServers: AdminServersConfig;
 	/** AZURE_* (config-azure.ts); null when Azure is not configured. */
 	azure: AzureConfig | null;
+	/**
+	 * CUSTOM_IMAGES_ENABLED (config-custom-images.ts, issue #24): customers
+	 * may run their own container images. Absent or false: off.
+	 */
+	customImages?: boolean;
 	/** NODE_HETZNER_* (config-hetzner-nodes.ts); null when Hetzner nodes are not configured. */
 	hetznerNodes: HetznerNodeConfig | null;
 	/** NODE_API_KEYS; null: the internal node API is off. */
@@ -268,6 +274,7 @@ export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 	return {
 		adminServers: parseAdminServersConfig(env),
 		azure: parseAzureConfig(env),
+		customImages: parseCustomImagesEnabled(env),
 		hetznerNodes: parseHetznerNodeConfig(env),
 		nodeApi: parseNodeApiConfig(env),
 		nodeHttps: parseNodeHttpsConfig(env),

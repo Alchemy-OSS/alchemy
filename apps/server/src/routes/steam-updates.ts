@@ -1,3 +1,4 @@
+import { gateOpen } from "@alchemy/shared/release";
 import { UpdateSteamSettingsInputSchema } from "@alchemy/shared/steam-updates";
 import { Hono } from "hono";
 
@@ -11,11 +12,14 @@ import {
 	steamUpdatesFor,
 } from "../services/steam-updates";
 import type { AppDeps, AppEnv } from "../types";
+import { createCustomImageRoutes } from "./custom-image";
 
 /**
  * Parity gap 23: Steam game updates. Reading and changing the settings
  * needs `settings`; "Update now" restarts the game, so it needs `power`.
  * Games without Steam update controls answer 409 steam_updates_unsupported.
+ * Custom server images, the other source of a game, are mounted here when
+ * they are released.
  */
 export function createSteamUpdateRoutes(deps: AppDeps) {
 	const app = new Hono<AppEnv>();
@@ -53,6 +57,10 @@ export function createSteamUpdateRoutes(deps: AppDeps) {
 		});
 		return c.json(body);
 	});
+
+	if (gateOpen("custom-images", deps.released)) {
+		app.route("/", createCustomImageRoutes(deps));
+	}
 
 	return app;
 }
