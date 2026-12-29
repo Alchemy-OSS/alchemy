@@ -230,9 +230,17 @@ describe("custom image routes", () => {
 			settings: { image: PINNED },
 		});
 
+		// Without an image yet: an old agent of a server with one never connects.
+		const plain = await imageServer(owner.id);
+		const plainId = plain._id.toString();
 		const { t } = openApp();
-		await new FakeAgent(t.deps.hub, server._id.toString()).connect("stopped");
-		const old = await t.request(owner, "PUT", path, image);
+		await new FakeAgent(t.deps.hub, plainId).connect("stopped");
+		const old = await t.request(
+			owner,
+			"PUT",
+			`/api/servers/${plainId}/custom-image`,
+			image
+		);
 		expect(await errorCode(old)).toBe("agent_outdated");
 	});
 
