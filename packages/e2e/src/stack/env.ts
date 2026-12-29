@@ -23,16 +23,27 @@ export const E2E_NEW_ADMIN_EMAILS = {
 		desktop: "e2e-new-admin-app-desktop@example.com",
 		phone: "e2e-new-admin-app-phone@example.com",
 	},
+	/** Loses the device in the reset test. */
+	lost: {
+		desktop: "e2e-new-admin-lost-desktop@example.com",
+		phone: "e2e-new-admin-lost-phone@example.com",
+	},
 	passkey: {
 		desktop: "e2e-new-admin-passkey-desktop@example.com",
 		phone: "e2e-new-admin-passkey-phone@example.com",
+	},
+	/** Resets the one who lost the device. */
+	reset: {
+		desktop: "e2e-new-admin-reset-desktop@example.com",
+		phone: "e2e-new-admin-reset-phone@example.com",
 	},
 } as const;
 
 const ADMIN_EMAILS = [
 	...Object.values(E2E_ADMIN_EMAILS),
-	...Object.values(E2E_NEW_ADMIN_EMAILS.app),
-	...Object.values(E2E_NEW_ADMIN_EMAILS.passkey),
+	...Object.values(E2E_NEW_ADMIN_EMAILS).flatMap((emails) =>
+		Object.values(emails)
+	),
 ];
 
 const ENV_KEY = /^([A-Z][A-Z0-9_]*)=/;

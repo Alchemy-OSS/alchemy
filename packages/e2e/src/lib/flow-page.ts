@@ -41,6 +41,24 @@ export async function expectHealthyPage(
 	expect(problems, `${name}: browser errors`).toEqual([]);
 }
 
+/**
+ * Pictures of what is on screen in the light and the dark look, as
+ * `<name>-light.png` and `<name>-dark.png` in the test's output folder.
+ */
+export async function shootLooks(page: Page, name: string): Promise<void> {
+	for (const colorScheme of ["dark", "light"] as const) {
+		// biome-ignore lint/performance/noAwaitInLoops: one look at a time
+		await page.emulateMedia({ colorScheme });
+		await expect(page.locator("html")).toHaveClass(
+			new RegExp(`(^| )${colorScheme}( |$)`)
+		);
+		await page.screenshot({
+			animations: "disabled",
+			path: test.info().outputPath(`${name}-${colorScheme}.png`),
+		});
+	}
+}
+
 /** Phones: the page never shows through the labels of the bottom bar. */
 export async function expectBarBacked(page: Page): Promise<void> {
 	const bar = await page.locator("[data-mobile-bar]").boundingBox();

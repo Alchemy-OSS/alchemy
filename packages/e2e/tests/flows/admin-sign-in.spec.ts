@@ -4,12 +4,20 @@ import { type Browser, expect, type Page } from "@playwright/test";
 import { z } from "zod";
 
 import { test } from "../../src/fixtures";
-import { useOwnClientIp as ownClientIp } from "../../src/lib/account-security";
-import { type Account, E2E_PASSWORD, signUp } from "../../src/lib/accounts";
-import type { Api } from "../../src/lib/api";
+import {
+	enableTwoFactor,
+	useOwnClientIp as ownClientIp,
+} from "../../src/lib/account-security";
+import {
+	type Account,
+	E2E_PASSWORD,
+	freshSession,
+	signUp,
+} from "../../src/lib/accounts";
+import { Api } from "../../src/lib/api";
 import { openAuthForm } from "../../src/lib/auth-form";
 import { withDb } from "../../src/lib/db";
-import { expectHealthyPage } from "../../src/lib/flow-page";
+import { expectHealthyPage, shootLooks } from "../../src/lib/flow-page";
 import { addVirtualPasskeyDevice } from "../../src/lib/passkey-device";
 import { parseTotpUri, totp } from "../../src/lib/totp";
 import { E2E_NEW_ADMIN_EMAILS } from "../../src/stack/env";
@@ -90,6 +98,7 @@ test("a new admin sets up an authenticator app and gets to the page", async ({
 	await expect(heading(page, "Set up your second step")).toBeVisible();
 	await expect(button(page, "Not now")).toHaveCount(0);
 	await expectHealthyPage(page, "setup-choose", problems);
+	await shootLooks(page, "setup-choose");
 
 	const uri = await test.step("password, with a way back", async () => {
 		await button(page, /^Authenticator app/).click();
@@ -153,10 +162,80 @@ test("a new admin sets up a passkey, and a recovery code opens the area elsewher
 		const other = await otherDevice(browser, account);
 		await other.goto(ADMIN_PAGE);
 		await expect(heading(other, "Confirm it's you")).toBeVisible();
+		await shootLooks(other, "confirm-page");
 		await button(other, "Use a recovery code").click();
 		await other.getByLabel("Recovery code", { exact: true }).fill(code);
 		await button(other, "Confirm").click();
 		await expect(heading(other, "Prices")).toBeVisible();
 		await other.context().close();
 	});
+});
+
+test("an admin resets another one, and confirms it on the way", async ({
+	api,
+	browser,
+	isMobile,
+	page,
+	problems,
+}) => {
+	const width = isMobile ? "phone" : "desktop";
+	const { lost, reset } = E2E_NEW_ADMIN_EMAILS;
+
+	const lostContext = await browser.newContext();
+	const lostApi = new Api(lostContext.request);
+	await enableTwoFactor(lostApi, await newAdmin(lostApi, lost[width]));
+
+	const account = await newAdmin(api, reset[width]);
+	await ownClientIp(page);
+	await addVirtualPasskeyDevice(page);
+	await page.goto(ADMIN_PAGE);
+	await button(page, /^Passkey/).click();
+	await page.getByLabel("Name", { exact: true }).fill("Work laptop");
+	await page.getByLabel("Your password").fill(account.password);
+	await button(page, "Continue").click();
+	await savedCodes(page, STAFF_RECOVERY_CODE_COUNT);
+	await expectOpened(page, api);
+
+	await page.goto("/admin");
+	const row = page.getByRole("listitem").filter({ hasText: lost[width] });
+	await expect(row).toContainText("Authenticator app");
+	await expect(
+		page.getByRole("listitem").filter({ hasText: `${reset[width]} · You` })
+	).toContainText("Passkey");
+	await row.scrollIntoViewIfNeeded();
+	await expectHealthyPage(page, "admin-list", problems);
+	await shootLooks(page, "admin-list");
+
+	const confirm = page.getByRole("dialog", { name: "Confirm it's you" });
+	const resetDialog = page.getByRole("dialog", {
+		name: "Reset how they sign in?",
+	});
+	const askForReset = async () => {
+		await resetDialog
+			.getByRole("button", { exact: true, name: "Reset" })
+			.click();
+		await expect(confirm).toBeVisible();
+	};
+	await row.getByRole("button", { name: "Reset" }).click();
+	await resetDialog
+		.getByLabel(/^Reason/)
+		.fill("Lost the phone, asked in person");
+
+	await test.step("closing the question changes nothing", async () => {
+		await askForReset();
+		await shootLooks(page, "confirm-dialog");
+		await confirm.getByRole("button", { name: "Cancel" }).click();
+		await expect(confirm).toHaveCount(0);
+		await expect(resetDialog).toBeVisible();
+		expect((await freshSession(lostApi))?.user.email).toBe(lost[width]);
+	});
+
+	await test.step("confirming it sends the reset again", async () => {
+		await askForReset();
+		await confirm.getByRole("button", { name: "Use a passkey" }).click();
+		await expect(resetDialog).toHaveCount(0);
+		await expect(row).toContainText("Not set up");
+		expect(await freshSession(lostApi)).toBeNull();
+	});
+	await lostContext.close();
 });
