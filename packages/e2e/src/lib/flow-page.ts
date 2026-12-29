@@ -47,7 +47,6 @@ export async function expectHealthyPage(
  */
 export async function shootLooks(page: Page, name: string): Promise<void> {
 	for (const colorScheme of ["dark", "light"] as const) {
-		// biome-ignore lint/performance/noAwaitInLoops: one look at a time
 		await page.emulateMedia({ colorScheme });
 		await expect(page.locator("html")).toHaveClass(
 			new RegExp(`(^| )${colorScheme}( |$)`)

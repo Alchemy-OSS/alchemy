@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { dir: apps/agent, script: check-types }
+          - { dir: apps/agent, script: check-types, with: "packages/e2e" }
           - { dir: apps/extension, script: compile }
           - { dir: apps/fumadocs, script: "types:check" }
           - { dir: apps/native, script: check-types }
@@ -52,7 +52,7 @@ jobs:
           - { dir: packages/auth, script: check-types }
           - { dir: packages/db, script: check-types }
           - { dir: packages/e2e, script: check-types }
-          - { dir: packages/infra, script: check-types }
+          - { dir: packages/infra, script: check-types, with: "packages/auth packages/e2e" }
           - { dir: packages/shared, script: check-types }
           - { dir: packages/ui, script: check-types }
     name: typecheck (${{ matrix.dir }})
@@ -63,7 +63,7 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - uses: ./.github/actions/install
         with:
-          only: ${{ matrix.dir }}
+          only: ${{ matrix.dir }} ${{ matrix.with }}
       - name: Typecheck
         working-directory: ${{ matrix.dir }}
         run: bun run ${{ matrix.script }}
@@ -74,7 +74,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: server, dir: ., only: apps/server, cmd: "bun scripts/test-quick.ts --mongo --only server --verbose", mongo: true }
+          - { name: server, dir: ., only: "apps/server packages/e2e", cmd: "bun scripts/test-quick.ts --mongo --only server --verbose", mongo: true }
           - { name: agent, dir: apps/agent, only: apps/agent, cmd: "bun test --timeout 60000", mongo: false }
           - { name: waker, dir: apps/waker, only: apps/waker, cmd: "bun test --timeout 30000", mongo: false }
           - { name: web, dir: apps/web, only: apps/web, cmd: "bun test src", mongo: false }
@@ -85,7 +85,7 @@ jobs:
           - { name: mcp, dir: packages/mcp, only: packages/mcp, cmd: "bun test", mongo: false }
           - { name: shared, dir: packages/shared, only: packages/shared, cmd: "bun run test", mongo: false }
           - { name: docs, dir: apps/fumadocs, only: apps/fumadocs, cmd: "bun test", mongo: false }
-          - { name: e2e-stack, dir: ., cmd: "bun scripts/test-quick.ts --mongo --only e2e --verbose", mongo: true }
+          - { name: e2e-stack, dir: ., only: "packages/e2e apps/server", cmd: "bun scripts/test-quick.ts --mongo --only e2e --verbose", mongo: true }
           - { name: scripts, dir: ., cmd: "bun test ./scripts", mongo: false }
     name: unit (${{ matrix.name }})
     steps:
