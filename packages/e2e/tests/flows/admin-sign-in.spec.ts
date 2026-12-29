@@ -197,7 +197,11 @@ test("an admin resets another one, and confirms it on the way", async ({
 	await expectOpened(page, api);
 
 	await page.goto("/admin");
-	const row = page.getByRole("listitem").filter({ hasText: lost[width] });
+	// In the page itself: the toast after the reset is a list item too.
+	const row = page
+		.getByRole("main")
+		.getByRole("listitem")
+		.filter({ hasText: lost[width] });
 	await expect(row).toContainText("Authenticator app");
 	await expect(
 		page.getByRole("listitem").filter({ hasText: `${reset[width]} · You` })
