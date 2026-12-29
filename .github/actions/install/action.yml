@@ -1,0 +1,36 @@
+name: Install packages
+description: >
+  bun install for one CI job. Without the download cache: restoring it (660 MB)
+  takes longer than downloading. Without the packages' own install scripts:
+  they compile native parts of ssh2 and download MongoDB, and no job needs
+  either (#114).
+
+inputs:
+  only:
+    description: Folders whose packages are needed, separated by spaces (empty = all)
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install packages
+      shell: bash
+      env:
+        ONLY: ${{ inputs.only }}
+      run: |
+        filters=()
+        for dir in $ONLY; do
+          filters+=(--filter "./$dir")
+        done
+        if [ ${#filters[@]} -gt 0 ]; then
+          filters+=(--filter ./)
+        fi
+        time bun install --frozen-lockfile --ignore-scripts "${filters[@]}"
+    # Our own install scripts: the env types, and the extension's.
+    - name: Generate types
+      shell: bash
+      run: |
+        bun run postinstall
+        if [ -e apps/extension/node_modules/.bin/wxt ]; then
+          bun run --cwd apps/extension postinstall
+        fi
