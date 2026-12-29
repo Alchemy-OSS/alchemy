@@ -329,7 +329,8 @@ Nothing on a VM is installed by piping the network into a shell:
   timer): for traffic entering from `docker0` and the `alchemy` network's
   bridge (`alchemy0`, created with inter-container traffic off if the agent
   has not created it yet) the DOCKER-USER chain drops 169.254.0.0/16 (the
-  metadata service), SMTP (25/465/587) unless `GS_ALLOW_SMTP=1`, and new
+  metadata service), Azure's host service (168.63.129.16, tcp/80 and 32526;
+  its DNS stays open), SMTP (25/465/587) unless `GS_ALLOW_SMTP=1`, and new
   connections above 200/s (burst 1000) per container; INPUT only accepts
   replies to connections the host opened, so containers cannot reach the
   host's addresses (bridge gateway, public IPv4/IPv6, Floating IP, sshd).

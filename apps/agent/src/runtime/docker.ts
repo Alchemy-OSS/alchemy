@@ -431,7 +431,13 @@ export class DockerDriver implements RuntimeDriver {
 	}
 
 	async remove(): Promise<void> {
-		const result = await this.run(["rm", "--force", CONTAINER_NAME], 60_000);
+		// `--volumes`: an image may declare a volume of its own (a customer's
+		// may do so for /tmp). Docker makes a new one, with the image's files
+		// in it, for every container, and nothing else would ever delete it.
+		const result = await this.run(
+			["rm", "--force", "--volumes", CONTAINER_NAME],
+			60_000
+		);
 		if (result.code !== 0 && !result.stderr.includes("No such container")) {
 			log.warn("docker rm failed", { stderr: lastLine(result.stderr) });
 		}

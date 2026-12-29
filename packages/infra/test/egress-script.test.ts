@@ -146,6 +146,10 @@ describe.skipIf(!POSIX_HOST)("egress filter chains on a host (v3 H2)", () => {
 		expect(run.restore).toContain(
 			"-A ALCHEMY-EGRESS -d 169.254.0.0/16 -j ALCHEMY-DROP"
 		);
+		// Azure's host service, but not the DNS server on the same address.
+		expect(run.restore).toContain(
+			"-A ALCHEMY-EGRESS -d 168.63.129.16 -p tcp -m multiport --dports 80,32526 -j ALCHEMY-DROP"
+		);
 		expect(run.restore).toContain("--dports 25,465,587 -j ALCHEMY-DROP");
 		expect(run.restore.trimEnd().endsWith("COMMIT")).toBe(true);
 		expect(run.calls).not.toContain(" -F ");

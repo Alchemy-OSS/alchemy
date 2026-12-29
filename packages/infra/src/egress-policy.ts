@@ -30,6 +30,13 @@ export const GAME_DOCKER_BRIDGE = GAME_NETWORK_BRIDGE_INTERFACE;
 export const GAME_DOCKER_SUBNET = GAME_NETWORK_SUBNET;
 /** Hetzner metadata service and other link-local addresses. */
 const LINK_LOCAL_V4 = "169.254.0.0/16";
+/**
+ * Azure's host address. It hands a VM its goal state and the settings of its
+ * extensions over plain HTTP, so only the VM itself may ask. DNS (port 53 of
+ * the same address) stays open: containers resolve names with it.
+ */
+export const AZURE_HOST_IPV4 = "168.63.129.16";
+export const AZURE_HOST_PORTS = [80, 32_526] as const;
 /** Outbound SMTP ports dropped unless `GS_ALLOW_SMTP=1`. */
 export const SMTP_PORTS = [25, 465, 587] as const;
 /** New outbound connections per container source address (rate/burst). */
@@ -54,8 +61,9 @@ export interface EgressOptions {
  * workload network's bridge `alchemynode0`, which its agent creates):
  *
  * - forwarded (DOCKER-USER): drop link-local destinations (169.254.0.0/16,
- *   the Hetzner metadata service with the VM's user data), drop SMTP unless
- *   allowed, and drop new connections above 200/s (burst 1000) per source;
+ *   the metadata service with the VM's user data), drop Azure's host
+ *   service ({@link AZURE_HOST_IPV4}), drop SMTP unless allowed, and drop
+ *   new connections above 200/s (burst 1000) per source;
  * - to the host itself (INPUT): only replies to connections the host
  *   opened (agent RCON, Docker's port proxy). This covers the bridge
  *   gateway, the public IPv4/IPv6, the Floating IP and sshd.
@@ -106,9 +114,10 @@ IFACES="docker0 \${BRIDGE:-} ${NODE_WORKLOAD_BRIDGE}"
 apply() {
   local ipt="$1" link_local="$2" iface
   local -a w=("$ipt" -w)
-  local ll_rule="" smtp_rule=""
+  local ll_rule="" azure_rule="" smtp_rule=""
   if [ -n "$link_local" ]; then
     ll_rule="-A ALCHEMY-EGRESS -d $link_local -j ALCHEMY-DROP"
+    azure_rule="-A ALCHEMY-EGRESS -d ${AZURE_HOST_IPV4} -p tcp -m multiport --dports ${AZURE_HOST_PORTS.join(",")} -j ALCHEMY-DROP"
   fi
   if [ "$ALLOW_SMTP" != "1" ]; then
     smtp_rule="-A ALCHEMY-EGRESS -p tcp -m multiport --dports ${SMTP_PORTS.join(",")} -j ALCHEMY-DROP"
@@ -126,6 +135,7 @@ apply() {
 -A ALCHEMY-DROP -j DROP
 -A ALCHEMY-EGRESS -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
 \${ll_rule}
+\${azure_rule}
 \${smtp_rule}
 -A ALCHEMY-EGRESS -m conntrack --ctstate NEW -m hashlimit --hashlimit-name alchemy-egress --hashlimit-mode srcip --hashlimit-above ${EGRESS_NEW_CONNECTIONS_PER_SECOND}/second --hashlimit-burst ${EGRESS_NEW_CONNECTIONS_BURST} -j ALCHEMY-DROP
 -A ALCHEMY-EGRESS -j RETURN

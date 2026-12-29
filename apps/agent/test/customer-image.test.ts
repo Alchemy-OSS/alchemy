@@ -257,6 +257,8 @@ describe("installing a customer's image", () => {
 		const seen = await calls();
 		expect(seen).toContain(`image rm ${OLD_IMAGE}`);
 		expect(seen).not.toContain(`image rm ${IMAGE}`);
+		// Volumes the image declared go with its container.
+		expect(seen).toContain("rm --force --volumes alchemy-game");
 	});
 });
 

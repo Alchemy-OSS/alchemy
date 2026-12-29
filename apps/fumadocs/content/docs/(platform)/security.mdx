@@ -61,6 +61,7 @@ container. It runs at boot and again every 5 minutes:
 | Destination | Rule |
 | --- | --- |
 | `169.254.0.0/16` (the cloud's metadata service, which holds the VM's user data) | Dropped |
+| `168.63.129.16` tcp/80 and tcp/32526 (Azure's host service, which holds the VM's settings) | Dropped |
 | The VM itself (bridge gateway, public IPv4/IPv6, Floating IP) | Dropped, except replies to connections the VM opened |
 | SMTP (tcp/25, 465, 587) | Dropped unless the operator sets `GS_ALLOW_SMTP=1` |
 | Anything else | Allowed, at most 200 new connections per second (burst 1,000) per container |

@@ -15,6 +15,7 @@ import {
 	isWeakSecret,
 	launchSafeSecret,
 } from "@alchemy/shared/games";
+import { isCustomGameId } from "@alchemy/shared/games-custom";
 import { resolveGameEnv } from "@alchemy/shared/games-env";
 import { resolveJavaRuntime } from "@alchemy/shared/java-runtime";
 import { gameMemoryMb, PLANS } from "@alchemy/shared/plans";
@@ -286,14 +287,15 @@ function gameControl(
 /**
  * The config of a server that runs an image of its customer (issue #24),
  * else `base`. Never sent to an agent that would run such an image without
- * the rules made for it.
+ * the rules made for it, and never for another game: the agent knows an
+ * image as a customer's by the game, and would run it with our own rules.
  */
 function withCustomImage(
 	base: GameRuntimeConfig,
 	{ customImage }: ServerLike,
 	{ features }: RuntimeConfigOptions
 ): GameRuntimeConfig {
-	if (!customImage) {
+	if (!(customImage && isCustomGameId(base.gameId))) {
 		return base;
 	}
 	if (features !== undefined && !features.includes(CUSTOM_IMAGE_FEATURE)) {

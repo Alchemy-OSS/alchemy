@@ -3,7 +3,10 @@
  * what the agent is sent, and the routes that create, change and remove one.
  */
 import { describe, expect, test } from "bun:test";
-import { GameServer } from "@alchemy/db/models/game-server.model";
+import {
+	GameServer,
+	type GameServerFields,
+} from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import {
 	CLIENT_CAPABILITIES,
@@ -44,13 +47,14 @@ const STEAM = {
 
 const configOf = (
 	customImage: CustomImageFields | null,
-	features?: readonly string[]
+	features?: readonly string[],
+	gameId: GameServerFields["gameId"] = CUSTOM_STEAM_GAME_ID
 ) =>
 	buildRuntimeConfig(
 		{
 			customImage,
 			desiredState: "running",
-			gameId: CUSTOM_STEAM_GAME_ID,
+			gameId,
 			localPort: null,
 			planId: "ember",
 			variables: new Map(),
@@ -94,6 +98,12 @@ describe("custom image config", () => {
 	test("without a command the image starts as it is made", () => {
 		const config = configOf({ ...STORED, command: "" }, ["custom-image"]);
 		expect("command" in config).toBe(false);
+	});
+
+	test("another game never runs a stored image", () => {
+		const own = configOf(null, ["custom-image"], "minecraft-java");
+		const config = configOf(STORED, ["custom-image"], "minecraft-java");
+		expect(config).toEqual(own);
 	});
 
 	test("an agent without the feature is never sent one", () => {
