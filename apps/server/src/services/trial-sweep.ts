@@ -24,7 +24,8 @@ const SWEEP_LEASE_MS = 30 * MINUTE_MS;
 
 /**
  * Warn about and delete trial servers unused for TRIAL.inactiveDeleteDays
- * (hibernated, no running minute). Runs under a platform lock.
+ * (hibernated, no running minute), never adopted ones. Runs under a
+ * platform lock.
  */
 export async function sweepInactiveTrials(
 	deps: TrialServiceDeps,
@@ -51,6 +52,7 @@ export async function sweepInactiveTrials(
 			now.getTime() - TRIAL.inactiveDeleteDays * DAY_MS
 		);
 		const idle = await GameServer.find({
+			adopted: null,
 			status: { $in: ["hibernated", "suspended", "error"] },
 			"trial.active": true,
 			"trial.lastActiveAt": { $lte: warnBefore },

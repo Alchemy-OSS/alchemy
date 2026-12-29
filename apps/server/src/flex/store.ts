@@ -29,7 +29,8 @@ export interface FlexStore {
 	get: (serverId: string) => Promise<FlexRecord | null>;
 	/**
 	 * Flex servers whose hours run: a machine is up or being started for
-	 * them, and nobody asked them to sleep.
+	 * them, and nobody asked them to sleep. Never an adopted server: its
+	 * hours are its operator's.
 	 */
 	running: () => Promise<FlexRecord[]>;
 	/**
@@ -114,6 +115,7 @@ export class MongoFlexStore implements FlexStore {
 
 	async running(): Promise<FlexRecord[]> {
 		const servers = await GameServer.find({
+			adopted: null,
 			"billing.flex": { $ne: null },
 			desiredState: "running",
 			status: { $in: [...FLEX_RUNNING_STATUSES] },

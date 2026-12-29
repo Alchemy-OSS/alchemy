@@ -18,10 +18,12 @@ const GONE = ["deleted", "deleting"];
 
 /**
  * A pre-v5 server billed by `mode` that still has its free Floating IP:
- * no stored add-on flag (null matches a missing field too), not a trial.
+ * no stored add-on flag (null matches a missing field too), not a trial and
+ * not adopted (its address is its operator's).
  */
 function legacyFilter(mode: string): Record<string, unknown> {
 	return {
+		adopted: null,
 		"billing.mode": mode,
 		staticIp: null,
 		status: { $nin: GONE },

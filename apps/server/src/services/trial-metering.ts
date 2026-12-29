@@ -33,13 +33,19 @@ const RUNNING: ReadonlySet<ServerStatus> = new Set([
 /** A failed exhaustion hibernate is retried at most this often per server. */
 export const EXHAUSTED_RETRY_MS = 15 * MINUTE_MS;
 
-/** Charge every running trial server's elapsed minutes to its owner. */
+/**
+ * Charge every running trial server's elapsed minutes to its owner (never
+ * an adopted server's).
+ */
 export async function meterTrials(
 	deps: TrialServiceDeps,
 	exhaustedRetries: Map<string, number>,
 	now: Date
 ): Promise<number> {
-	const servers = await GameServer.find({ "trial.active": true })
+	const servers = await GameServer.find({
+		adopted: null,
+		"trial.active": true,
+	})
 		.select({
 			"hetzner.serverId": 1,
 			status: 1,
