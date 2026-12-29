@@ -1,0 +1,71 @@
+---
+title: Fast map downloads
+description: Let players of a Source game server download custom maps, materials and sounds from a web address instead of from the game server.
+icon: Download
+---
+
+When a player joins a Source game server (Team Fortress 2, Counter-Strike: Source,
+Day of Defeat: Source, Half-Life 2: Deathmatch, Garry's Mod) that runs a custom map,
+their game downloads the map first. The game server sends files slowly on purpose, so
+the game stays smooth for everyone. A web address is much faster: the server only
+tells the player where the file is. Server owners call this **FastDL**.
+
+You need a web host of your own for the files, and the **Files** permission.
+
+## Set it up
+
+<Steps>
+<Step>
+Pack each file with **bzip2**, so `cp_example.bsp` becomes `cp_example.bsp.bz2`. 7-Zip
+can do it on Windows; on Linux and macOS use `bzip2 -k cp_example.bsp`.
+</Step>
+<Step>
+Upload the packed files to your web host in the same folders as on the server, starting
+below the game's own folder. `tf/maps/cp_example.bsp` goes to
+`maps/cp_example.bsp.bz2`.
+</Step>
+<Step>
+Add the address to `server.cfg` in the **Files** tab, for example `tf/cfg/server.cfg`:
+
+```text
+sv_allowdownload 1
+sv_downloadurl "http://files.example.com/tf/"
+```
+</Step>
+<Step>
+Change the map or restart, then join with a game that does not have the map yet.
+</Step>
+</Steps>
+
+The game asks for `maps/cp_example.bsp.bz2` first and for `maps/cp_example.bsp` when
+the packed file is not there. Keep the original `.bsp` on the game server: the server
+needs it to run the map.
+
+## Which files
+
+| Folder | What is in it |
+| --- | --- |
+| `maps` | Maps (`.bsp`) |
+| `materials` | Textures (`.vmt`, `.vtf`) |
+| `models` | Models (`.mdl`, `.vvd`, `.vtx`, `.phy`) |
+| `sound` | Sounds (`.wav`, `.mp3`) |
+| `particles` | Particle effects (`.pcf`) |
+
+Files of a content pack, such as `tf/custom/my_pack/materials/…`, go to the web host
+without the pack's folder: `materials/…`. Players download the map on their own. Other
+files are only downloaded when the map or a plugin asks for them.
+
+<Callout type="warn">
+  Everything on the web host is public. Never upload `cfg`, `addons` or `logs`: they
+  hold passwords, such as the RCON password in `server.cfg`.
+</Callout>
+
+## When it does not work
+
+- **The download is still slow:** open the address of one packed file in a browser. It
+  must download without a sign-in. The names of files and folders must match exactly,
+  also in upper and lower case.
+- **"Missing map" or a different map version:** the packed file is older than the one on
+  the server. Pack and upload it again.
+- **Nothing is downloaded:** the player may have turned downloads off in the game's
+  multiplayer options.

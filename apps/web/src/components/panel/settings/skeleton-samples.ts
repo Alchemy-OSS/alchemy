@@ -1,5 +1,11 @@
 import type { NotificationChannelDto } from "@alchemy/shared/api";
 import type { CustomDomainDto } from "@alchemy/shared/domains";
+import {
+	FASTDL_MAX_FILE_BYTES,
+	FASTDL_MAX_FILES,
+	FASTDL_MAX_TOTAL_BYTES,
+	type FastDlDto,
+} from "@alchemy/shared/fastdl";
 import type { SftpServerInfoDto } from "@alchemy/shared/sftp";
 import type { SteamUpdatesDto } from "@alchemy/shared/steam-updates";
 import type { UnresponsiveSettingsDto } from "@alchemy/shared/unresponsive";
@@ -31,6 +37,25 @@ export const SAMPLE_CUSTOM_DOMAINS: CustomDomainDto[] = [
 		verifiedAt: SAMPLE_TIME,
 	},
 ];
+
+export const SAMPLE_FASTDL: FastDlDto = {
+	enabled: false,
+	fileCount: 0,
+	lastError: null,
+	lastSyncAt: null,
+	limits: {
+		maxFileBytes: FASTDL_MAX_FILE_BYTES,
+		maxFiles: FASTDL_MAX_FILES,
+		maxTotalBytes: FASTDL_MAX_TOTAL_BYTES,
+	},
+	skipped: [],
+	skippedCount: 0,
+	sourceBytes: 0,
+	state: "off",
+	storedBytes: 0,
+	unavailable: null,
+	url: null,
+};
 
 export const SAMPLE_NOTIFICATION_CHANNELS: NotificationChannelDto[] = [
 	{

@@ -76,7 +76,6 @@
   "apps/web/src/components/panel/settings/members-card.tsx": 588,
   "apps/web/src/components/panel/settings/notifications-card.tsx": 721,
   "apps/web/src/components/panel/settings/settings-index.tsx": 535,
-  "apps/web/src/components/panel/settings/settings-tab.tsx": 764,
   "apps/web/src/components/panel/state-screens.tsx": 548,
   "apps/web/src/lib/api.ts": 933,
   "apps/web/src/lib/dashboard-fleet.ts": 633,

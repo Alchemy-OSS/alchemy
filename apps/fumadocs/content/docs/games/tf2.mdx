@@ -79,8 +79,9 @@ Paste it into the `SRCDS_TOKEN` startup variable and restart.
   in one click, and has a **Game admins** list. See
   [SourceMod and CounterStrikeSharp](/docs/panel/mods#sourcemod-and-counterstrikesharp).
 - **Custom maps:** put `.bsp` files in `tf/maps/` and add them to
-  `tf/cfg/mapcycle.txt`. Players download them on join, so set up `sv_downloadurl`
-  for faster downloads.
+  `tf/cfg/mapcycle.txt`. Players download them on join; with `sv_downloadurl` they come
+  from a web address, which is much faster. See
+  [Fast map downloads](/docs/panel/fast-downloads).
 - **Updates:** Valve updates are installed when the container starts, so a
   **Restart** picks them up.
 - **SourceTV:** `tv_enable 1` in `server.cfg` lets spectators connect on port 27020.
