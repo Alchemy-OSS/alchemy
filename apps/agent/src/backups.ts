@@ -36,7 +36,9 @@ import type { FileSink } from "bun";
 import { z } from "zod";
 import { formatBytes } from "./archive-scan";
 import {
+	assertSpaceLeftForGame,
 	BACKUP_FIND_ARGS,
+	BACKUP_SPACE_CHECK_BYTES,
 	backupSpaceNeeded,
 	restoreTarSucceeded,
 } from "./backup-archive-rules";
@@ -364,16 +366,20 @@ export class BackupManager {
 		return this.options.owner?.() ?? null;
 	}
 
+	private async diskUsage(): Promise<DiskUsage | null> {
+		const sample =
+			this.options.diskUsage ??
+			(async (dir: string) => diskUsageFrom(await statfs(dir)));
+		return await sample(this.options.backupDir).catch(() => null);
+	}
+
 	/**
 	 * Free-space pre-check before `tar` (v3 H9): refuse at the `disk_full`
 	 * level, and when the free space is below {@link backupSpaceNeeded}.
 	 */
 	private async assertSpaceForBackup(existing: Metadata[]): Promise<void> {
 		await this.options.disk?.assertNotFull("create a backup");
-		const sample =
-			this.options.diskUsage ??
-			(async (dir: string) => diskUsageFrom(await statfs(dir)));
-		const usage = await sample(this.options.backupDir).catch(() => null);
+		const usage = await this.diskUsage();
 		if (!usage) {
 			return;
 		}
@@ -544,10 +550,16 @@ export class BackupManager {
 		const timer = setTimeout(killAll, BACKUP_TIMEOUT_MS);
 		const hasher = new Bun.CryptoHasher("sha256");
 		const pump = (async () => {
+			let unchecked = 0;
 			try {
 				for await (const chunk of tar.stdout) {
 					hasher.update(chunk);
 					await writeAll(output, chunk);
+					unchecked += chunk.byteLength;
+					if (unchecked >= BACKUP_SPACE_CHECK_BYTES) {
+						unchecked = 0;
+						assertSpaceLeftForGame(await this.diskUsage());
+					}
 				}
 			} catch (error) {
 				// ENOSPC and friends: stop the pipeline instead of blocking it.
@@ -819,10 +831,7 @@ export class BackupManager {
 	/** `disk_full` unless the downloaded archive fits with headroom. */
 	private async assertSpaceForFetch(sizeBytes: number): Promise<void> {
 		await this.options.disk?.assertNotFull("download a backup");
-		const sample =
-			this.options.diskUsage ??
-			(async (dir: string) => diskUsageFrom(await statfs(dir)));
-		const usage = await sample(this.options.backupDir).catch(() => null);
+		const usage = await this.diskUsage();
 		const needed = Math.ceil(sizeBytes * BACKUP_FREE_SPACE_FACTOR);
 		if (usage && usage.freeBytes < needed) {
 			throw new AgentError(

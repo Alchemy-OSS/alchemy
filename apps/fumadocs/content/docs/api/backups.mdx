@@ -68,7 +68,8 @@ The exact schemas are in the [generated reference](/docs/api/reference/backups).
   offsite copy when the slots are full.
 - Before it starts, a backup needs free space of at least 1.2 times the last
   backup's size, or 10% of the Volume, whichever is more; otherwise it fails with
-  `413 too_large`. At 98% disk usage backups, uploads and extracts are refused with
+  `413 too_large`. A backup that is being written stops with status `failed` when
+  5% of the disk (at most 5 GiB) is left. At 98% disk usage backups, uploads and extracts are refused with
   `507 disk_full`.
 
 ## Offsite

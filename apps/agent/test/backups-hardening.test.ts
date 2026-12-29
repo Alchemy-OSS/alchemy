@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
 import {
 	chmod,
 	lstat,
@@ -12,6 +13,8 @@ import {
 import { join } from "node:path";
 import type { AgentEvent, Backup } from "@alchemy/shared/protocol";
 import {
+	assertSpaceLeftForGame,
+	BACKUP_SPACE_CHECK_BYTES,
 	backupSpaceNeeded,
 	restoreTarSucceeded,
 } from "../src/backup-archive-rules";
@@ -161,6 +164,47 @@ describe("backup metadata and space checks (v3 H9)", () => {
 		expect(error).toBeInstanceOf(AgentError);
 		expect((error as AgentError).code).toBe("too_large");
 		expect(await readdir(backupDir)).toEqual([]);
+	});
+
+	test("a running backup leaves 5% of the disk to the game, at most 5 GiB", () => {
+		const usage = (freeGib: number, totalGib: number): DiskUsage => ({
+			freeBytes: freeGib * GIB,
+			totalBytes: totalGib * GIB,
+			usedBytes: (totalGib - freeGib) * GIB,
+			usedPct: 50,
+		});
+		expect(() => assertSpaceLeftForGame(null)).not.toThrow();
+		expect(() => assertSpaceLeftForGame(usage(3, 60))).not.toThrow();
+		expect(() => assertSpaceLeftForGame(usage(2, 60))).toThrow("disk was full");
+		expect(() => assertSpaceLeftForGame(usage(5, 1000))).not.toThrow();
+		expect(() => assertSpaceLeftForGame(usage(4, 1000))).toThrow();
+	});
+
+	test("a first backup stops before it fills the disk and leaves nothing behind", async () => {
+		// Random bytes don't compress, so the archive passes the check size.
+		await writeFile(
+			join(dataDir, "big.bin"),
+			randomBytes(BACKUP_SPACE_CHECK_BYTES + 4 * 1024 * 1024)
+		);
+		let samples = 0;
+		const backups = manager({
+			diskUsage: async () => {
+				samples += 1;
+				const freeBytes = samples === 1 ? 21 * GIB : GIB;
+				return {
+					freeBytes,
+					totalBytes: 66 * GIB,
+					usedBytes: 66 * GIB - freeBytes,
+					usedPct: 50,
+				};
+			},
+		});
+		const created = await backups.create("first");
+		const finished = await waitForReady(created.id);
+		expect(finished.status).toBe("failed");
+		expect(finished.error).toContain("Stopped before the disk was full");
+		expect(samples).toBe(2);
+		expect(await readdir(backupDir)).toEqual([`${created.id}.json`]);
 	});
 
 	test("without the Volume reserve only the last backup size counts", async () => {

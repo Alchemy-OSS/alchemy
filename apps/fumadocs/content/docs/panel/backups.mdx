@@ -53,8 +53,9 @@ archive is ready it shows _Uploading_ and then the **Both** badge.
   let a [schedule](/docs/panel/schedules#steps) rotate its backups with **Keep last**.
 - Local backups count towards your Volume size. Check the **Disk** stat.
 - A backup only starts when there is enough free space: at least 1.2 times the size
-  of the last backup, or 10% of the Volume, whichever is more. That way a backup
-  never fills the disk and crashes the game.
+  of the last backup, or 10% of the Volume, whichever is more. A backup that turns
+  out larger stops when 5% of the disk (at most 5 GiB) is left, so the game keeps
+  room to save. It shows as failed, and the part already written is deleted.
 - Backup archives don't keep extended attributes, ACLs, device files or FIFOs, and
   restores don't bring back stored owners or setuid bits. See
   [Security](/docs/security#file-manager-and-backups).

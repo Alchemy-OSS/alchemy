@@ -2,6 +2,14 @@ import {
 	BACKUP_FREE_SPACE_FACTOR,
 	BACKUP_MIN_FREE_RATIO,
 } from "@alchemy/shared/disk";
+import { formatBytes } from "./archive-scan";
+import type { DiskUsage } from "./disk";
+
+/** The free space is looked at each time this much of an archive is written. */
+export const BACKUP_SPACE_CHECK_BYTES = 32 * 1024 * 1024;
+/** Free space a running backup leaves to the game: 5% of the disk, up to 5 GiB. */
+const BACKUP_STOP_FREE_RATIO = 0.05;
+const BACKUP_STOP_FREE_MAX_BYTES = 5 * 1024 ** 3;
 
 const TAR_ERROR_LINE = /^tar: /;
 const TAR_EXIT_SUMMARY = /Exiting with failure status/;
@@ -81,4 +89,24 @@ export function backupSpaceNeeded(
 			totalBytes * BACKUP_MIN_FREE_RATIO
 		)
 	);
+}
+
+/**
+ * Stops a backup that is being written before it takes the last free space
+ * from the game (#131). The check before it starts can't catch this: a first
+ * backup has no earlier size to go by.
+ */
+export function assertSpaceLeftForGame(usage: DiskUsage | null): void {
+	if (!usage) {
+		return;
+	}
+	const reserve = Math.min(
+		usage.totalBytes * BACKUP_STOP_FREE_RATIO,
+		BACKUP_STOP_FREE_MAX_BYTES
+	);
+	if (usage.freeBytes < reserve) {
+		throw new Error(
+			`Stopped before the disk was full (${formatBytes(usage.freeBytes)} free). Leave large folders out of backups or free up space, then try again`
+		);
+	}
 }
