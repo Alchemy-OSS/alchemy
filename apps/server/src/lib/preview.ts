@@ -63,7 +63,10 @@ export function previewGuard(deps: PreviewDeps): MiddlewareHandler<AppEnv> {
 		}
 		const { method, path } = c.req;
 		// Hono answers HEAD with the GET route.
-		const gate = findApiRoute(method === "HEAD" ? "GET" : method, path)?.release;
+		const gate = findApiRoute(
+			method === "HEAD" ? "GET" : method,
+			path
+		)?.release;
 		if (!gateOpen(gate, deps.released)) {
 			const serverId = SERVER_PATH.exec(path)?.[1];
 			if (!(serverId && (await isComplimentary(serverId)))) {

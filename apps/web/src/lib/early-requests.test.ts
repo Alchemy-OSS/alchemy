@@ -19,7 +19,7 @@ type Early = Record<string, EarlyResponse | undefined>;
 /** Runs the page's script; returns what it asked for and what it kept. */
 function run(pathname: string, { answer = 200, signedIn = true } = {}) {
 	const asked: { credentials?: string; url: string }[] = [];
-	const page: Record<string, Early> = {};
+	const page: Record<string, Early | undefined> = {};
 	const fetchStub = (url: string, init: { credentials?: string }) => {
 		asked.push({ credentials: init.credentials, url });
 		return answer === 0
@@ -86,13 +86,14 @@ describe("the first read", () => {
 		expect(sent).toHaveLength(1);
 	});
 
-	test("asks itself when the early request failed", async () => {
-		for (const answer of [0, 401, 500]) {
+	test.each([0, 401, 500])(
+		"asks itself when the early request failed (%d)",
+		async (answer) => {
 			const sent = onPage(run("/dashboard", { answer }).early);
 			await api.listServers();
 			expect(sent).toHaveLength(1);
 		}
-	});
+	);
 
 	test("asks itself when the early answer is old", async () => {
 		const { early } = run("/dashboard");

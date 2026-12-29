@@ -18,10 +18,7 @@ const SERVER_ID = "65f0000000000000000000cc";
 const DISK = `alch-gs-${SERVER_ID}-osdisk`;
 const PATH = "planStorage.diskGb";
 
-function world(
-	first: Partial<GameServerPlanStorage> | null,
-	planId = "spark"
-) {
+function world(first: Partial<GameServerPlanStorage> | null, planId = "spark") {
 	const config = nodeNsgAzureConfig();
 	const arm = new FakeArm(config);
 	const driver = new AzureDriver({
@@ -127,7 +124,6 @@ describe("AzureDriver with extra storage", () => {
 		await run("deploy");
 		for (const gb of [50, 0]) {
 			state.planStorage = amounts(gb, 20, new Date());
-			// biome-ignore lint/performance/noAwaitInLoops: one job at a time, as the queue runs them.
 			await run("redeploy");
 			expect(diskGb()).toBe(102);
 		}
