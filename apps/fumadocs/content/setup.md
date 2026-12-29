@@ -73,6 +73,9 @@ bunx @amajorai/alchemy-sdk status <server> --json
 In code, `new Alchemy()` from `@amajorai/alchemy-sdk` reads the same two
 variables.
 
+If `bunx` reports that the package is not found, it is not published yet. Skip
+to C.
+
 If the package is not found, skip to C.
 
 ### C. REST API

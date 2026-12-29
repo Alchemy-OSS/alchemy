@@ -16,7 +16,12 @@ import {
 import { BookOpen } from "lucide-react";
 
 import { CopyButton } from "@/components/copy-button";
-import { AGENT_CLIENTS, agentApiUrl, agentSnippet } from "@/lib/agent-connect";
+import {
+	AGENT_CLIENTS,
+	agentApiUrl,
+	agentSnippet,
+	MCP_ON_NPM,
+} from "@/lib/agent-connect";
 import { SERVER_URL } from "@/lib/api-request";
 import { docsHref } from "@/lib/site";
 
@@ -52,6 +57,13 @@ export function ConnectAgentCard() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid grid-cols-1 gap-4">
+				{MCP_ON_NPM ? null : (
+					<p className="text-sm">
+						The Alchemy MCP server is not on npm yet, so these settings do not
+						work today. Until its first release, agents can use the API with
+						your key.
+					</p>
+				)}
 				<div className="grid gap-1">
 					<span className="text-[13px] text-muted-foreground">API address</span>
 					<div className="flex items-center gap-1 rounded-md border px-3 py-2">
