@@ -77,9 +77,7 @@ function world(options: TestCreditsOptions = {}) {
 		...made,
 		others,
 		paid: async (productId?: string) =>
-			await webhooks.onOrderPaid?.(
-				order(productId) as unknown as OrderPayload
-			),
+			await webhooks.onOrderPaid?.(order(productId) as unknown as OrderPayload),
 		polar,
 		refunded: async (productId?: string) =>
 			await webhooks.onOrderRefunded?.(

@@ -241,7 +241,8 @@ describe("polarCustomerLinker", () => {
 	});
 
 	test("the customer the account's own sign-up made gets the account id (#89 M7)", async () => {
-		for (const initial of [{}, { u1: "p1" }]) {
+		const starts: Record<string, string>[] = [{}, { u1: "p1" }];
+		for (const initial of starts) {
 			const fake = fakeCustomers([
 				{ email: "a@example.com", externalId: null, id: "p1", metadata },
 			]);

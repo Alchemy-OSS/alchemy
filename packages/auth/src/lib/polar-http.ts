@@ -66,7 +66,7 @@ export class PolarHttp {
 		for (const [name, value] of Object.entries(input.query ?? {})) {
 			url.searchParams.set(name, value);
 		}
-		const request = new Request(url, {
+		const request = new Request(url.toString(), {
 			body: input.body ? JSON.stringify(input.body) : undefined,
 			headers: {
 				Accept: "application/json",

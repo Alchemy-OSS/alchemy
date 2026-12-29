@@ -26,7 +26,9 @@ function subscription(id: string, productId: string): FakeSubscription {
 }
 
 function userExists(id: string) {
-	return mongoose.connection.collection("user").findOne({ _id: toObjectId(id) });
+	return mongoose.connection
+		.collection("user")
+		.findOne({ _id: toObjectId(id) });
 }
 
 describe("the Polar customer of a deleted account", () => {

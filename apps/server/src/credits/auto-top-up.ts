@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { creditsMonth, creditsToMillicredits } from "@alchemy/shared/credits";
-import type {
-	CreditPack,
-	CreditsConfig,
-} from "@alchemy/shared/credits-config";
+import type { CreditPack, CreditsConfig } from "@alchemy/shared/credits-config";
 import type {
 	AutoTopUpDto,
 	AutoTopUpInput,

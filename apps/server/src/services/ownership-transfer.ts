@@ -167,6 +167,24 @@ export function hasAddonSubscriptions(server: TransferBillingServer): boolean {
 	);
 }
 
+/** A server without a payment: billing is off, or it is complimentary. */
+function freeServerDecision(
+	platformMode: BillingMode,
+	server: TransferBillingServer
+): TransferBillingDecision {
+	if (platformMode !== "disabled" && server.extraServerOf) {
+		return blocked("extra_server");
+	}
+	if (payerBound(server)) {
+		return blocked("payer_bound");
+	}
+	return {
+		allowed: true,
+		filter: { ...UNPAID_SERVER_FILTER },
+		payment: "none",
+	};
+}
+
 /**
  * Whether billing lets this server change owner, and how the new owner pays.
  *
@@ -200,17 +218,7 @@ export function transferBillingDecision(
 		return blocked("payer_bound");
 	}
 	if (mode === "free") {
-		if (platformMode !== "disabled" && server.extraServerOf) {
-			return blocked("extra_server");
-		}
-		if (payerBound(server)) {
-			return blocked("payer_bound");
-		}
-		return {
-			allowed: true,
-			filter: { ...UNPAID_SERVER_FILTER },
-			payment: "none",
-		};
+		return freeServerDecision(platformMode, server);
 	}
 	if (platformMode === "disabled" || mode !== platformMode) {
 		return blocked("payer_bound");

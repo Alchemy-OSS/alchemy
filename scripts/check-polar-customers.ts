@@ -36,9 +36,9 @@ export type PolarLists = Pick<
 const PAGE_SIZE = 100;
 
 export interface CustomerReport {
+	shared: string[];
 	/** Customers read. */
 	total: number;
-	shared: string[];
 	unmarked: string[];
 	unnamed: string[];
 }

@@ -1,6 +1,6 @@
 ---
 title: Account
-description: 'All 20 Account routes of the Alchemy API: auth, permissions,
+description: 'All 26 Account routes of the Alchemy API: auth, permissions,
   parameters, schemas and a request playground.'
 full: true
 _openapi:
@@ -13,6 +13,24 @@ _openapi:
     - depth: 2
       title: Set the time zone the account sees times in (null = automatic)
       url: '#set-the-time-zone-the-account-sees-times-in-null--automatic'
+    - depth: 2
+      title: The account webhook (null when none is set)
+      url: '#the-account-webhook-null-when-none-is-set'
+    - depth: 2
+      title: Remove the account webhook
+      url: '#remove-the-account-webhook'
+    - depth: 2
+      title: Set the account webhook or change its URL
+      url: '#set-the-account-webhook-or-change-its-url'
+    - depth: 2
+      title: Replace the signing secret of the account webhook
+      url: '#replace-the-signing-secret-of-the-account-webhook'
+    - depth: 2
+      title: Send a signed test event to the account webhook
+      url: '#send-a-signed-test-event-to-the-account-webhook'
+    - depth: 2
+      title: Recent deliveries of the account webhook, newest first
+      url: '#recent-deliveries-of-the-account-webhook-newest-first'
     - depth: 2
       title: Trial status
       url: '#trial-status'
@@ -74,6 +92,18 @@ _openapi:
         id: the-callers-account
       - content: Set the time zone the account sees times in (null = automatic)
         id: set-the-time-zone-the-account-sees-times-in-null--automatic
+      - content: The account webhook (null when none is set)
+        id: the-account-webhook-null-when-none-is-set
+      - content: Remove the account webhook
+        id: remove-the-account-webhook
+      - content: Set the account webhook or change its URL
+        id: set-the-account-webhook-or-change-its-url
+      - content: Replace the signing secret of the account webhook
+        id: replace-the-signing-secret-of-the-account-webhook
+      - content: Send a signed test event to the account webhook
+        id: send-a-signed-test-event-to-the-account-webhook
+      - content: Recent deliveries of the account webhook, newest first
+        id: recent-deliveries-of-the-account-webhook-newest-first
       - content: Trial status
         id: trial-status
       - content: List API keys
@@ -116,6 +146,18 @@ _openapi:
         heading: the-callers-account
       - content: 'Session only: API keys get `403 session_required`. Added in API v7.'
         heading: set-the-time-zone-the-account-sees-times-in-null--automatic
+      - content: 'Session only: API keys get `403 session_required`. Added in API v7.'
+        heading: the-account-webhook-null-when-none-is-set
+      - content: 'Session only: API keys get `403 session_required`. Added in API v7.'
+        heading: remove-the-account-webhook
+      - content: 'Session only: API keys get `403 session_required`. Added in API v7.'
+        heading: set-the-account-webhook-or-change-its-url
+      - content: 'Session only: API keys get `403 session_required`. Added in API v7.'
+        heading: replace-the-signing-secret-of-the-account-webhook
+      - content: 'Session only: API keys get `403 session_required`. Added in API v7.'
+        heading: send-a-signed-test-event-to-the-account-webhook
+      - content: 'Session only: API keys get `403 session_required`. Added in API v7.'
+        heading: recent-deliveries-of-the-account-webhook-newest-first
       - content: Added in API v4.
         heading: trial-status
       - content: 'Session only: API keys get `403 session_required`. Added in API v4.'
@@ -161,7 +203,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/account","method":"get"},{"path":"/api/account","method":"patch"},{"path":"/api/account/trial","method":"get"},{"path":"/api/account/api-keys","method":"get"},{"path":"/api/account/api-keys","method":"post"},{"path":"/api/account/api-keys/{keyId}","method":"patch"},{"path":"/api/account/api-keys/{keyId}","method":"delete"},{"path":"/api/account/sftp","method":"get"},{"path":"/api/account/sftp","method":"post"},{"path":"/api/account/sftp","method":"delete"},{"path":"/api/ws-ticket","method":"post"},{"path":"/api/account/consent","method":"post"},{"path":"/api/account/export","method":"get"},{"path":"/api/account/deletion","method":"get"},{"path":"/api/account/deletion","method":"post"},{"path":"/api/account/deletion","method":"delete"},{"path":"/api/account/sessions","method":"get"},{"path":"/api/account/sessions/{sessionId}","method":"delete"},{"path":"/api/account/sessions/revoke-others","method":"post"},{"path":"/api/account/audit","method":"get"}]} showTitle showDescription />
+      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/account","method":"get"},{"path":"/api/account","method":"patch"},{"path":"/api/account/webhook","method":"get"},{"path":"/api/account/webhook","method":"delete"},{"path":"/api/account/webhook","method":"put"},{"path":"/api/account/webhook/rotate-secret","method":"post"},{"path":"/api/account/webhook/test","method":"post"},{"path":"/api/account/webhook/deliveries","method":"get"},{"path":"/api/account/trial","method":"get"},{"path":"/api/account/api-keys","method":"get"},{"path":"/api/account/api-keys","method":"post"},{"path":"/api/account/api-keys/{keyId}","method":"patch"},{"path":"/api/account/api-keys/{keyId}","method":"delete"},{"path":"/api/account/sftp","method":"get"},{"path":"/api/account/sftp","method":"post"},{"path":"/api/account/sftp","method":"delete"},{"path":"/api/ws-ticket","method":"post"},{"path":"/api/account/consent","method":"post"},{"path":"/api/account/export","method":"get"},{"path":"/api/account/deletion","method":"get"},{"path":"/api/account/deletion","method":"post"},{"path":"/api/account/deletion","method":"delete"},{"path":"/api/account/sessions","method":"get"},{"path":"/api/account/sessions/{sessionId}","method":"delete"},{"path":"/api/account/sessions/revoke-others","method":"post"},{"path":"/api/account/audit","method":"get"}]} showTitle showDescription />
     </>
   );
 }

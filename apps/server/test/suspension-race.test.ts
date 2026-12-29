@@ -20,6 +20,7 @@ function racingStore(statuses: string[]) {
 	let now = statuses[0] ?? "running";
 	let reads = 0;
 	return {
+		sets,
 		store: {
 			findById: () => {
 				reads += 1;
@@ -34,7 +35,6 @@ function racingStore(statuses: string[]) {
 				);
 			},
 		},
-		sets,
 		writes,
 	};
 }

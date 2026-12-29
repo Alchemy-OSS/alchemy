@@ -117,7 +117,7 @@ export function createCreditsServices(
 		successUrl: options.successUrl ?? "",
 	});
 	const { polar } = options;
-	const autoTopUp = new AutoTopUp({
+	const autoTopUp: AutoTopUp = new AutoTopUp({
 		config,
 		creditedUnits: async (accountId) => {
 			if (!polar) {
@@ -133,7 +133,7 @@ export function createCreditsServices(
 		topUps: options.billingEnabled && polar ? (options.topUps ?? null) : null,
 		wallets: store,
 	});
-	const wallet = new CreditsWallet({
+	const wallet: CreditsWallet = new CreditsWallet({
 		aiHoldMc: aiHoldMc(config),
 		billingEnabled: options.billingEnabled,
 		now: options.now,

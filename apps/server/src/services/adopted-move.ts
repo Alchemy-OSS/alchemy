@@ -24,7 +24,7 @@ import { ADDRESS_IN_USE_CODE, NOT_ADOPTED_CODE } from "./adopted-servers";
  */
 
 /** Statuses of a server that is gone or going. */
-const GONE = ["deleted", "deleting"];
+const GONE: GameServerFields["status"][] = ["deleted", "deleting"];
 
 /** Whether another live server has the address. */
 async function addressTaken(serverId: string, ipv4: string): Promise<boolean> {

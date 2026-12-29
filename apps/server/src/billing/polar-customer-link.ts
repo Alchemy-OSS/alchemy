@@ -115,6 +115,38 @@ export function polarCustomerLinker(
 		log.info("shared polar customer released", { userId: holder });
 	}
 
+	/**
+	 * Whether the account keeps paying through the customer it is linked to.
+	 * #89 M6: the link holds while the email matches, and after an email
+	 * change while the account's subscriptions run on it. A customer that is
+	 * gone, or that has another email and nothing of Alchemy, is unlinked.
+	 */
+	async function keepsShared(
+		store: PolarCustomerLinks,
+		user: PolarCustomerUser
+	): Promise<boolean> {
+		const shared = await store.customerIdOf(user.id);
+		if (!shared) {
+			return false;
+		}
+		const customer = await findCustomer(customers, shared);
+		if (customer && (await nameOwnCustomer(customers, customer, user.id))) {
+			await store.unlink(user.id);
+			return true;
+		}
+		if (
+			customer &&
+			(sameEmail(customer.email, user.email) || (await runsOn(shared)))
+		) {
+			return true;
+		}
+		await store.unlink(user.id);
+		log.info("shared polar customer unlinked from account", {
+			userId: user.id,
+		});
+		return false;
+	}
+
 	async function link(user: PolarCustomerUser): Promise<void> {
 		try {
 			await customers.getExternal({ externalId: user.id });
@@ -125,27 +157,8 @@ export function polarCustomerLinker(
 			}
 		}
 		const store = links();
-		const shared = await store.customerIdOf(user.id);
-		if (shared) {
-			const customer = await findCustomer(customers, shared);
-			if (customer && (await nameOwnCustomer(customers, customer, user.id))) {
-				await store.unlink(user.id);
-				return;
-			}
-			// #89 M6: the link holds while the email matches, and after an
-			// email change while the account's subscriptions run on it. A
-			// customer that is gone, or that has another email and nothing of
-			// Alchemy, is unlinked.
-			if (
-				customer &&
-				(sameEmail(customer.email, user.email) || (await runsOn(shared)))
-			) {
-				return;
-			}
-			await store.unlink(user.id);
-			log.info("shared polar customer unlinked from account", {
-				userId: user.id,
-			});
+		if (await keepsShared(store, user)) {
+			return;
 		}
 		const { result } = await customers.list({ email: user.email });
 		const [existing] = result.items;

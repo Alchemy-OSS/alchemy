@@ -60,12 +60,12 @@ function world(options: TestCreditsOptions = {}) {
 	return {
 		...made,
 		autoTopUp,
+		polar,
 		/** The balance falls below the threshold and is looked at. */
 		async runLow() {
 			made.store.seed(ACCOUNT, LOW_MC, made.clock.now());
 			await autoTopUp.check(ACCOUNT);
 		},
-		polar,
 		topUps,
 	};
 }

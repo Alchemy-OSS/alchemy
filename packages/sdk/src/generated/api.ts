@@ -271,6 +271,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account webhook (null when none is set)
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        get: operations["getApiAccountWebhook"];
+        /**
+         * Set the account webhook or change its URL
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        put: operations["putApiAccountWebhook"];
+        post?: never;
+        /**
+         * Remove the account webhook
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        delete: operations["deleteApiAccountWebhook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/webhook/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent deliveries of the account webhook, newest first
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        get: operations["getApiAccountWebhookDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/webhook/rotate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the signing secret of the account webhook
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        post: operations["postApiAccountWebhookRotateSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/webhook/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a signed test event to the account webhook
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        post: operations["postApiAccountWebhookTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts/{userId}/server-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The server limit of an account
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        get: operations["getApiAdminAccountsUserIdServerLimit"];
+        /**
+         * Raise the server limit of an account, with a reason
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        put: operations["putApiAdminAccountsUserIdServerLimit"];
+        post?: never;
+        /**
+         * Put an account back on the default server limit
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        delete: operations["deleteApiAdminAccountsUserIdServerLimit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/capacity": {
         parameters: {
             query?: never;
@@ -809,6 +925,66 @@ export interface paths {
         get: operations["getApiLegal"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/partner/servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a paid server for an outside customer and get its checkout (partner key; honours Idempotency-Key)
+         * @description Added in API v7.
+         */
+        post: operations["postApiPartnerServers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/partner/servers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel the subscription of a server the partner key created, at the end of the paid period
+         * @description Added in API v7.
+         */
+        post: operations["postApiPartnerServersIdCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/partner/servers/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume a canceled subscription before the paid period ends (partner key)
+         * @description Added in API v7.
+         */
+        post: operations["postApiPartnerServersIdResume"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3218,6 +3394,18 @@ export interface components {
             backupCodesRemaining: number | null;
             twoFactorEnabled: boolean;
         };
+        AccountServerLimitDto: {
+            defaultMaxServers: number;
+            maxServers: number;
+            raised: {
+                maxServers: number;
+                reason: string;
+                updatedAt: string;
+                updatedBy: string;
+            } | null;
+            servers: number;
+            userId: string;
+        };
         AccountSessionDto: {
             client: components["schemas"]["SessionClient"];
             createdAt: string;
@@ -3231,6 +3419,42 @@ export interface components {
         };
         AccountSessionsResponse: {
             sessions: components["schemas"]["AccountSessionDto"][];
+        };
+        AccountWebhookDeliveriesResponse: {
+            deliveries: components["schemas"]["AccountWebhookDelivery"][];
+        };
+        AccountWebhookDelivery: {
+            attempts: number;
+            createdAt: string;
+            event: components["schemas"]["AccountWebhookEvent"];
+            id: string;
+            lastError: string | null;
+            nextAttemptAt: string | null;
+            occurredAt: string;
+            sentAt: string | null;
+            serverId: string;
+            /** @enum {string} */
+            status: "pending" | "sent" | "failed";
+        };
+        AccountWebhookDto: {
+            createdAt: string;
+            id: string;
+            lastDeliveredAt: string | null;
+            lastError: string | null;
+            targetPreview: string;
+            updatedAt: string;
+        };
+        /** @enum {string} */
+        AccountWebhookEvent: "server.created" | "server.deployed" | "billing.paid" | "billing.renewed" | "billing.past_due" | "billing.canceled" | "billing.refunded" | "server.suspended" | "server.deleted";
+        AccountWebhookInput: {
+            url: string;
+        };
+        AccountWebhookResponse: {
+            webhook: components["schemas"]["AccountWebhookDto"] | null;
+        };
+        AccountWebhookTestResponse: {
+            error: string | null;
+            ok: boolean;
         };
         ActivateWorldInput: {
             /** @default true */
@@ -3364,6 +3588,7 @@ export interface components {
             };
             /** @default false */
             ownerKey: boolean;
+            partner?: components["schemas"]["PartnerScope"];
             permissions: unknown;
             serverIds: "*" | "created" | string[];
         };
@@ -3375,6 +3600,7 @@ export interface components {
             };
             /** @default false */
             ownerKey?: boolean;
+            partner?: components["schemas"]["PartnerScope"];
             permissions: components["schemas"]["Permission"][];
             serverIds: "*" | "created" | string[];
         };
@@ -3749,6 +3975,7 @@ export interface components {
         };
         /** @enum {string} */
         EgressStatus: "active" | "missing" | "unknown";
+        ExternalRef: string;
         ExtraPort: {
             label: string;
             port: number;
@@ -3940,6 +4167,7 @@ export interface components {
             };
             createdAt: string;
             eula?: components["schemas"]["ServerEulaDto"] | null;
+            externalRef?: string;
             extraPorts?: components["schemas"]["ExtraPort"][];
             gameId: components["schemas"]["GameId"];
             group?: string | null;
@@ -4204,6 +4432,9 @@ export interface components {
             version: string;
         };
         LegalVersion: string;
+        ListServersQuery: {
+            externalRef?: components["schemas"]["ExternalRef"];
+        };
         /** @enum {string} */
         LocationId: "fsn1" | "nbg1" | "hel1" | "ash" | "hil" | "sin" | "southeastasia" | "eastasia" | "malaysiawest" | "indonesiacentral" | "japaneast" | "centralindia" | "australiaeast" | "swedencentral" | "westeurope" | "eastus" | "northcentralus" | "westus2";
         MaxDelayMinutes: number;
@@ -4529,6 +4760,35 @@ export interface components {
             outcome?: components["schemas"]["TransferOutcome"];
             transfer: components["schemas"]["OwnershipTransferDto"] | null;
         };
+        PartnerCheckoutInput: {
+            /** @constant */
+            acceptEula?: true;
+            /** Format: uri */
+            cancelUrl: string;
+            /** @enum {string} */
+            capacityTier?: "value" | "performance";
+            customerEmail: string;
+            externalRef: components["schemas"]["ExternalRef"];
+            gameId: components["schemas"]["GameId"];
+            /** @default hel1 */
+            location?: components["schemas"]["LocationId"];
+            name: string;
+            planId: components["schemas"]["PlanId"];
+            /** Format: uri */
+            successUrl: string;
+            /** @default {} */
+            variables?: {
+                [key: string]: string;
+            };
+        };
+        PartnerScope: {
+            returnOrigins: string[];
+        };
+        PartnerSubscriptionResponse: {
+            cancelAtPeriodEnd: boolean;
+            currentPeriodEnd: string | null;
+            serverId: string;
+        };
         /** @enum {string} */
         Permission: "console.read" | "console.write" | "power" | "files.read" | "files.write" | "backups" | "settings" | "schedules" | "players" | "mods" | "members" | "billing" | "delete";
         /** @enum {string} */
@@ -4773,6 +5033,9 @@ export interface components {
         RevokeOtherSessionsResponse: {
             revoked: number;
         };
+        RotateAccountWebhookSecretResponse: {
+            signingSecret: string;
+        };
         SaveSourceAdminsInput: {
             admins: components["schemas"]["SourceAdminInput"][];
         };
@@ -5000,6 +5263,14 @@ export interface components {
         };
         /** @enum {string} */
         SessionClient: "web" | "native" | "extension" | "unknown";
+        SetAccountServerLimitInput: {
+            maxServers: number;
+            reason: string;
+        };
+        SetAccountWebhookResponse: {
+            signingSecret: string | null;
+            webhook: components["schemas"]["AccountWebhookDto"];
+        };
         SftpCredentialCreatedDto: {
             credential: components["schemas"]["SftpCredentialDto"];
             password: string;
@@ -6110,6 +6381,338 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrialStatusDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAccountWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountWebhookResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    putApiAccountWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountWebhookInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetAccountWebhookResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteApiAccountWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAccountWebhookDeliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountWebhookDeliveriesResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiAccountWebhookRotateSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotateAccountWebhookSecretResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiAccountWebhookTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountWebhookTestResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAdminAccountsUserIdServerLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountServerLimitDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    putApiAdminAccountsUserIdServerLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAccountServerLimitInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountServerLimitDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteApiAdminAccountsUserIdServerLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountServerLimitDto"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -7297,6 +7900,119 @@ export interface operations {
             };
         };
     };
+    postApiPartnerServers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerCheckoutInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateServerResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiPartnerServersIdCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSubscriptionResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiPartnerServersIdResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSubscriptionResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     getApiPlansAvailability: {
         parameters: {
             query?: never;
@@ -7451,7 +8167,9 @@ export interface operations {
     };
     getApiServers: {
         parameters: {
-            query?: never;
+            query?: {
+                externalRef?: components["schemas"]["ExternalRef"];
+            };
             header?: never;
             path?: never;
             cookie?: never;

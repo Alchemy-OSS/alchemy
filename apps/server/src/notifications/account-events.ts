@@ -128,7 +128,6 @@ export async function queueAccountEvents(now: Date): Promise<number> {
 		const events = server.accountEvents ?? [];
 		for (const event of events) {
 			// One after the other: the outbox keeps the order.
-			// biome-ignore lint/performance/noAwaitInLoops: ordered writes
 			await queueEvent(event, server, now);
 		}
 		await GameServer.updateOne(

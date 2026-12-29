@@ -69,7 +69,7 @@ export class CreditPackRefunds {
 		await autoTopUp.pauseForRefund(accountId, new Date(latest));
 		const ours = refunds.filter((refund) => !refund.creditsRevoked);
 		if (ours.length > 0) {
-			await this.useUp(pack, ours);
+			await this.spend(pack, ours);
 		}
 		if (ours.length < refunds.length) {
 			await this.giveBack(pack, ours);
@@ -82,7 +82,7 @@ export class CreditPackRefunds {
 		await refreshWallet(accountId);
 	}
 
-	private async useUp(
+	private async spend(
 		pack: RefundedPack,
 		refunds: readonly PackRefund[]
 	): Promise<void> {

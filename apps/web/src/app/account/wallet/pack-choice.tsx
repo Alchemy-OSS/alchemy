@@ -29,11 +29,7 @@ export function PackChoice({
 		[onChange]
 	);
 	return (
-		<RadioGroup
-			aria-label={label}
-			onValueChange={onValueChange}
-			value={value}
-		>
+		<RadioGroup aria-label={label} onValueChange={onValueChange} value={value}>
 			{packs.map((pack) => (
 				<div className="flex items-center gap-3" key={pack.id}>
 					<RadioGroupItem id={`${id}-${pack.id}`} value={pack.id} />

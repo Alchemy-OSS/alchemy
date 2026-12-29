@@ -46,9 +46,9 @@ describe("an email that is already a customer of another product (#53)", () => {
 			installPolarCustomerLinks(links);
 			return Promise.resolve();
 		});
-		expect(await checkoutCustomer({ email: "a@example.com", id: "u1" })).toEqual(
-			{ customerId: "p1" }
-		);
+		expect(
+			await checkoutCustomer({ email: "a@example.com", id: "u1" })
+		).toEqual({ customerId: "p1" });
 		expect(settled).toEqual(["u1"]);
 	});
 

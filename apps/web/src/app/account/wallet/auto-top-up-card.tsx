@@ -108,10 +108,7 @@ function TopUpFields({
 					id={`${id}-consent`}
 					onCheckedChange={onConsent}
 				/>
-				<Label
-					className="font-normal leading-normal"
-					htmlFor={`${id}-consent`}
-				>
+				<Label className="font-normal leading-normal" htmlFor={`${id}-consent`}>
 					{consentText(draft, packs)}
 				</Label>
 			</div>
@@ -181,7 +178,11 @@ function AutoTopUpForm({
 				</p>
 			) : null}
 			{draft.enabled || saved.enabled ? (
-				<Button className="justify-self-start" disabled={isPending} type="submit">
+				<Button
+					className="justify-self-start"
+					disabled={isPending}
+					type="submit"
+				>
 					{isPending ? <Loader2 className="animate-spin" /> : null}
 					Save
 				</Button>
