@@ -1,7 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
-import type { AgentFeature } from "@alchemy/shared/agent-features";
 import { DISK_FULL_PERCENT } from "@alchemy/shared/disk";
 import type {
 	ControlToAgentMessage,
@@ -13,6 +12,7 @@ import {
 	GAME_NETWORK_SUBNET,
 	PLAYERS_POLL_INTERVAL_MS,
 } from "@alchemy/shared/protocol";
+import { BUILD_FEATURES } from "./advertised-features";
 import { agentRpcHandlers } from "./agent-rpc";
 import { BackupChangeTracker } from "./backup-changes";
 import { BackupManager } from "./backups";
@@ -46,34 +46,8 @@ import { WorldManager } from "./worlds";
 
 const log = createLogger("agent");
 
-/**
- * Capabilities this agent build implements, sent in `hello.features`. Only
- * list a feature of `AGENT_FEATURES` once it is implemented: the control
- * plane gates RPCs, config fields and expected events on this list.
- */
-export const ADVERTISED_FEATURES: readonly AgentFeature[] = [
-	"players",
-	"extract-guard",
-	"streaming-upload",
-	"disk-events",
-	"owned-reads",
-	"hardened-runtime",
-	"offsite-backups",
-	"worlds",
-	"sftp",
-	"agent-health",
-	"agent-requests",
-	"prepare-shutdown",
-	"crash-report",
-	"fs-search",
-	"stop-timeout",
-	"extra-mounts",
-	"backup-exclude",
-	"backup-changes",
-	"hung-detect",
-	"databases",
-	"players-a2s",
-];
+/** What this agent sends in `hello.features`. */
+export const ADVERTISED_FEATURES = BUILD_FEATURES;
 
 export interface Agent {
 	readonly backups: BackupManager;

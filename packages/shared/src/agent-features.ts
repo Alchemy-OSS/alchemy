@@ -111,6 +111,14 @@ export const AGENT_FEATURES = [
 	 * unsupported snapshot, so the control plane asks for a redeploy instead.
 	 */
 	"players-a2s",
+	/**
+	 * Custom server images: the agent checks an image of a customer again
+	 * (registry, digest, size, platform, disk space) and runs it as the
+	 * config's `fileOwner`, with a read-only system and no capability. The
+	 * control plane never sends such a config to an agent without it. See
+	 * `@alchemy/shared/custom-image`.
+	 */
+	"custom-image",
 ] as const;
 export type AgentFeature = (typeof AGENT_FEATURES)[number];
 

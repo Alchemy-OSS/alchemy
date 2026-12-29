@@ -8,13 +8,25 @@ import {
 /**
  * Features that stay hidden until they are finished: a catalog add-on
  * (released by its `status` in `./addon-catalog`), paying with credits
- * (released by `PAY_WITH_STATUS`) or the plan add-ons ({@link
- * PLAN_ADDONS_STATUS}). Nothing else decides it: the API mounts a gated
+ * (released by `PAY_WITH_STATUS`), custom server images ({@link
+ * CUSTOM_IMAGES_STATUS}) or the plan add-ons ({@link PLAN_ADDONS_STATUS}). Nothing else decides it: the API mounts a gated
  * route group only when its feature is released, and the OpenAPI
  * document, SDK, MCP tools and docs list only released routes
  * ({@link releasedRoutes}).
  */
-export type ReleaseFeature = CatalogAddonId | "credits" | "plan-addons";
+export type ReleaseFeature =
+	| CatalogAddonId
+	| "credits"
+	| "custom-images"
+	| "plan-addons";
+
+/**
+ * Release status of custom server images (`./custom-image`). Planned: they
+ * wait for a security review, so their routes are in no document. An
+ * operator can still turn them on for a test with the API's switch
+ * `CUSTOM_IMAGES_ENABLED`, which must stay on after the release too.
+ */
+export const CUSTOM_IMAGES_STATUS: AddonStatus = "planned";
 
 /**
  * Release status of the plan add-ons (extra memory and extra servers,
@@ -38,6 +50,9 @@ export type ReleaseGate = ReleaseFeature | readonly ReleaseFeature[];
 export function isReleased(feature: ReleaseFeature): boolean {
 	if (feature === "credits") {
 		return payWithReleased("credits");
+	}
+	if (feature === "custom-images") {
+		return CUSTOM_IMAGES_STATUS === "available";
 	}
 	if (feature === "plan-addons") {
 		return PLAN_ADDONS_STATUS === "available";

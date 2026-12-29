@@ -7,9 +7,11 @@ import type { RuntimeDriver } from "./types";
 
 /**
  * What an adopted server's agent does not offer (#55): its operator owns
- * the host, so no SFTP listener, no host shutdowns and no database engines.
+ * the host, so no SFTP listener, no host shutdowns, no database engines and
+ * no container for an image of the customer.
  */
 const SYSTEMD_WITHOUT: ReadonlySet<AgentFeature> = new Set<AgentFeature>([
+	"custom-image",
 	"databases",
 	"prepare-shutdown",
 	"sftp",

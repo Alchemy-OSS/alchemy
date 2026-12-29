@@ -1,9 +1,19 @@
+import { runsCustomerImage } from "@alchemy/shared/custom-image";
 import { isDigestPinnedImage } from "@alchemy/shared/games";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
 import { GAME_NETWORK_NAME } from "@alchemy/shared/protocol";
 import { AgentError } from "../errors";
 import { createLogger } from "../log";
 import { exec, lastLine, lastLines, readLines, withTimeout } from "../util";
+import {
+	CUSTOMER_IMAGE_LABEL,
+	CUSTOMER_IMAGE_LIMITS,
+	type CustomerImageLimits,
+	dockerFreeBytes,
+	type FreeBytes,
+	installCustomerImage,
+	removeCustomerImage,
+} from "./customer-image";
 import {
 	buildRunArgs,
 	CONTAINER_NAME,
@@ -43,7 +53,11 @@ const DOCKER_RUN_ERROR_LINES = 5;
 const STOP_COMMAND_MARGIN_SECONDS = 20;
 
 interface ContainerInfo {
-	Config?: { Labels?: Record<string, string> | null; StdinOnce?: boolean };
+	Config?: {
+		Image?: string;
+		Labels?: Record<string, string> | null;
+		StdinOnce?: boolean;
+	};
 	State?: { Pid?: number; Running?: boolean; StartedAt?: string };
 }
 
@@ -53,6 +67,8 @@ export interface DockerDriverOptions {
 	 * (connects it to the database network). Never fails the start.
 	 */
 	afterCreate?: () => Promise<void>;
+	/** Custom server images: other limits and disk reader (tests). */
+	customerImages?: { freeBytes: FreeBytes; limits: CustomerImageLimits };
 	dataDir: string;
 	docker?: string;
 	/**
@@ -83,6 +99,10 @@ export interface DockerDriverOptions {
 export class DockerDriver implements RuntimeDriver {
 	readonly kind = "docker" as const;
 	private readonly afterCreate: (() => Promise<void>) | null;
+	private readonly customerImages: {
+		freeBytes: FreeBytes;
+		limits: CustomerImageLimits;
+	};
 	private readonly dataDir: string;
 	private readonly docker: string;
 	private readonly requireImageDigest: boolean;
@@ -92,6 +112,10 @@ export class DockerDriver implements RuntimeDriver {
 		this.afterCreate = options.afterCreate ?? null;
 		this.dataDir = options.dataDir;
 		this.docker = options.docker ?? "docker";
+		this.customerImages = options.customerImages ?? {
+			freeBytes: dockerFreeBytes((args) => this.run(args)),
+			limits: CUSTOMER_IMAGE_LIMITS,
+		};
 		this.pullRetryDelaysMs =
 			options.pullRetryDelaysMs ?? PULL_RATE_LIMIT_RETRY_DELAYS_MS;
 		this.requireImageDigest = options.requireImageDigest ?? false;
@@ -130,6 +154,17 @@ export class DockerDriver implements RuntimeDriver {
 		onProgress: ProgressSink,
 		signal: AbortSignal
 	): Promise<void> {
+		if (runsCustomerImage(config)) {
+			await installCustomerImage(config, {
+				...this.customerImages,
+				docker: this.docker,
+				onProgress,
+				retryDelaysMs: this.pullRetryDelaysMs,
+				run: (args) => this.run(args),
+				signal,
+			});
+			return;
+		}
 		const pinned = isDigestPinnedImage(config.image);
 		if (this.requireImageDigest && !pinned) {
 			throw new AgentError(
@@ -261,6 +296,7 @@ export class DockerDriver implements RuntimeDriver {
 			if (info) {
 				log.info("config changed, recreating container");
 				await this.remove();
+				await this.removeOldCustomerImage(info, config);
 			}
 			await this.createAndStart(config, hash);
 		}
@@ -273,6 +309,21 @@ export class DockerDriver implements RuntimeDriver {
 				: ["--since", String(Math.floor(Date.now() / 1000) - 2)],
 			stopTimeoutSecondsOf(config)
 		);
+	}
+
+	/**
+	 * A customer may change the image often: the one of the container just
+	 * removed is deleted, so old images do not fill the disk.
+	 */
+	private async removeOldCustomerImage(
+		old: ContainerInfo,
+		config: GameRuntimeConfig
+	): Promise<void> {
+		const image = old.Config?.Image;
+		const theirs = old.Config?.Labels?.[CUSTOMER_IMAGE_LABEL] === "true";
+		if (theirs && image && image !== config.image) {
+			await removeCustomerImage((args) => this.run(args), image);
+		}
 	}
 
 	private handle(

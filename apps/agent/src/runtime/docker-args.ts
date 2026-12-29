@@ -15,6 +15,7 @@ import {
 	GAME_NETWORK_NAME,
 	GAME_NETWORK_SUBNET,
 } from "@alchemy/shared/protocol";
+import { customerImageArgs } from "./customer-image";
 import { expandEnv } from "./env";
 import { extraMountVolumes, stopTimeoutSecondsOf } from "./mounts";
 import type { RuntimeUsage } from "./types";
@@ -101,8 +102,9 @@ export function hardeningArgs(container: ContainerSettings): string[] {
 
 /**
  * Hash of everything that requires recreating the container. The command,
- * the extra mounts and a stop grace other than the default are only part of
- * it when set, so containers of games without them keep their hash.
+ * the extra mounts, a stop grace other than the default and the flags of a
+ * customer's image are only part of it when set, so containers of games
+ * without them keep their hash.
  */
 export function configHash(config: GameRuntimeConfig, dataDir: string): string {
 	const env = Object.entries(expandEnv(config)).sort(([a], [b]) =>
@@ -110,11 +112,13 @@ export function configHash(config: GameRuntimeConfig, dataDir: string): string {
 	);
 	const extraMounts = extraMountVolumes(config, dataDir);
 	const stopTimeout = stopTimeoutSecondsOf(config);
+	const customer = customerImageArgs(config);
 	return createHash("sha256")
 		.update(
 			JSON.stringify({
 				command: config.command,
 				cpu: config.cpuLimit,
+				customer: customer.length > 0 ? customer : undefined,
 				dataDir,
 				env,
 				extraMounts: extraMounts.length > 0 ? extraMounts : undefined,
@@ -137,7 +141,8 @@ export function configHash(config: GameRuntimeConfig, dataDir: string): string {
 
 /**
  * The full `docker run` argument list for the game container. Throws
- * `invalid_params` when an extra mount of the config is not safe.
+ * `invalid_params` when an extra mount or a customer's image of the config
+ * is not safe.
  */
 export function buildRunArgs(
 	config: GameRuntimeConfig,
@@ -164,6 +169,7 @@ export function buildRunArgs(
 		"--log-opt",
 		"max-file=3",
 		...hardeningArgs(config.container),
+		...customerImageArgs(config),
 		"--volume",
 		`${options.dataDir}:${config.dataMountPath}`,
 	];
