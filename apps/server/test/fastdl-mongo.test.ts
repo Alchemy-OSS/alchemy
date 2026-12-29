@@ -388,6 +388,46 @@ describe("FastDL of a TF2 server", () => {
 		expect(await FastDl.countDocuments({}).exec()).toBe(0);
 	});
 
+	itMongo("is refused during a trial, not after it", async () => {
+		const trial = {
+			active: true,
+			deletionWarnedAt: null,
+			freeMinutesRemaining: 600,
+			lastActiveAt: null,
+			meteredThrough: null,
+			upgradePlanId: null,
+		};
+		const onTrial = await world({}, { trial });
+		expect((await onTrial.call("GET")).body.unavailable).toBe("trial");
+		const refused = await onTrial.call("PUT", "", { enabled: true });
+		expect(refused.status).toBe(409);
+		expect(refused.body.error?.code).toBe("trial_server");
+		// A trial that ended with an upgrade is a normal server.
+		await GameServer.updateOne(
+			{ _id: onTrial.server._id },
+			{ $set: { trial: { ...trial, active: false } } }
+		).exec();
+		expect((await onTrial.call("GET")).body.unavailable).toBeNull();
+	});
+
+	itMongo("is refused on adopted servers", async () => {
+		const w = await world(
+			{},
+			{
+				adopted: {
+					at: new Date("2026-12-18T04:00:00.000Z"),
+					by: "ops@example.test",
+					fileOwner: "1001:1001",
+					unit: "tf2.service",
+				},
+			}
+		);
+		const refused = await w.call("PUT", "", { enabled: true });
+		expect(refused.status).toBe(409);
+		expect(refused.body.error?.code).toBe("adopted_server");
+		expect(w.files.size).toBe(0);
+	});
+
 	itMongo("is refused without a public file store", async () => {
 		const w = await world();
 		w.t.deps.fastDl = new FastDlService({

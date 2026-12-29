@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fastDlGame } from "@alchemy/shared/fastdl";
 import type { FileEntry } from "@alchemy/shared/protocol";
 
+import { parsePublicFiles } from "../src/config-public-files";
 import { parseRange } from "../src/routes/fastdl-files";
 import { systemBzip2 } from "../src/services/fastdl/compress";
 import {
@@ -273,6 +274,27 @@ describe("ranges", () => {
 		expect(parseRange(undefined, 10)).toBeNull();
 		expect(() => parseRange("bytes=10-", 10)).toThrow(RangeNotSatisfiableError);
 		expect(() => parseRange("bytes=-0", 10)).toThrow(RangeNotSatisfiableError);
+	});
+});
+
+describe("the bucket settings", () => {
+	const bucket = {
+		PUBLIC_FILES_S3_ACCESS_KEY_ID: "id",
+		PUBLIC_FILES_S3_BUCKET: "public-files",
+		PUBLIC_FILES_S3_ENDPOINT: "https://s3.example.test",
+		PUBLIC_FILES_S3_REGION: "auto",
+		PUBLIC_FILES_S3_SECRET_ACCESS_KEY: "secret",
+	};
+
+	test("are off when empty and stop the start when incomplete", () => {
+		expect(parsePublicFiles({ PUBLIC_FILES_S3_BUCKET: "" })).toBeNull();
+		expect(parsePublicFiles({ BACKUP_S3_BUCKET: "backups" })).toBeNull();
+		expect(parsePublicFiles(bucket)).toMatchObject({
+			bucket: "public-files",
+			prefix: "public-files/",
+		});
+		const { PUBLIC_FILES_S3_BUCKET: _bucket, ...partial } = bucket;
+		expect(() => parsePublicFiles(partial)).toThrow("PUBLIC_FILES_S3_");
 	});
 });
 

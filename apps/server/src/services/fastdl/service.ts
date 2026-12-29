@@ -106,7 +106,7 @@ export class FastDlService {
 		if (isAdopted(server)) {
 			return "adopted";
 		}
-		if (server.trial) {
+		if (server.trial?.active === true) {
 			return "trial";
 		}
 		return this.options.driver ? null : "storage";
