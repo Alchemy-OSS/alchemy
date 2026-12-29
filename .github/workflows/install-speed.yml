@@ -17,14 +17,16 @@ jobs:
       fail-fast: false
       matrix:
         round: [1, 2, 3]
-        name: [cache, no-cache, no-cache-hoisted, no-cache-no-scripts]
+        name: [no-mongo, no-mongo-cache, web, server, shared, agent]
         include:
-          - name: cache
+          - name: no-mongo-cache
             cache: true
-          - name: no-cache-hoisted
-            args: --linker=hoisted
-          - name: no-cache-no-scripts
-            args: --ignore-scripts
+          - { name: web, args: "--filter ./ --filter web" }
+          - { name: server, args: "--filter ./ --filter server" }
+          - { name: shared, args: "--filter ./ --filter @alchemy/shared" }
+          - { name: agent, args: "--filter ./ --filter @alchemy/agent" }
+    env:
+      MONGOMS_DISABLE_POSTINSTALL: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -41,3 +43,9 @@ jobs:
           ARGS: ${{ matrix.args }}
         # shellcheck disable=SC2086
         run: time bun install --frozen-lockfile $ARGS
+      - name: What is there
+        run: |
+          du -sh node_modules
+          ls node_modules/.bin | head -30
+          ls -d apps/*/node_modules packages/*/node_modules || true
+          git status --short --ignored | head -30
