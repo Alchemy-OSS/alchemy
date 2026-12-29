@@ -24,6 +24,7 @@ import { applyPendingConfig } from "../migrations/rcon-passwords";
 import { observeWakeReady } from "../observability/wake-to-ready";
 import { IDLE_HIBERNATE_REASON, type JobQueue } from "../provisioner/queue";
 import type { ServerBus } from "../realtime/bus";
+import { recordFirstDeploy } from "../services/account-events";
 import { logActivity } from "../services/activity";
 import {
 	type RecordedCrash,
@@ -424,6 +425,15 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 				startAfterWake.add(serverId);
 			}
 			const updated = await store.update(serverId, { $set: set });
+			if (updated?.firstDeployPending) {
+				// Issue #107; a failed write is tried again on the next hello.
+				await recordFirstDeploy(serverId).catch((error) =>
+					log.warn("first deploy not recorded", {
+						error: errorMessage(error),
+						serverId,
+					})
+				);
+			}
 			if (hello.state === "running") {
 				await observeWakeReady(serverId).catch(() => null);
 			}

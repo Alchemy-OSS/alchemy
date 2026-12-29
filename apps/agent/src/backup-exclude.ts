@@ -6,6 +6,7 @@ import {
 	BackupExcludeSettingsSchema,
 	type ExcludeDecision,
 } from "@alchemy/shared/backup-exclude";
+import type { FileSink } from "bun";
 import { createLogger } from "./log";
 import { configuredHiddenNames } from "./paths";
 
@@ -252,6 +253,29 @@ export class ExcludeStreamFilter {
 			return false;
 		}
 		return true;
+	}
+}
+
+/** Pass the `find` listing through the exclude filter into `tar`'s stdin. */
+export async function feedFiltered(
+	source: ReadableStream<Uint8Array>,
+	sink: FileSink,
+	filter: ExcludeStreamFilter
+): Promise<void> {
+	try {
+		for await (const chunk of source) {
+			const kept = filter.push(chunk);
+			if (kept.byteLength > 0) {
+				await sink.write(kept);
+				await sink.flush();
+			}
+		}
+		const last = filter.end();
+		if (last.byteLength > 0) {
+			await sink.write(last);
+		}
+	} finally {
+		await sink.end();
 	}
 }
 

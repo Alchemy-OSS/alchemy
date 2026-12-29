@@ -2,7 +2,9 @@ import { isAdopted } from "@alchemy/db/adopted";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { ServerStatus } from "@alchemy/shared/api";
 
-import type { ConnectionMeta, HelloMessage } from "./hub";
+import { backupsBlockOf } from "../lib/adopted-backups";
+import type { ConnectionMeta } from "./connection-meta";
+import type { HelloMessage } from "./hub";
 
 /** Statuses the hello of a connected agent may advance to installing/active. */
 const ADVANCE_ON_HELLO: ReadonlySet<ServerStatus> = new Set([
@@ -24,6 +26,7 @@ export function helloUpdate(
 	// Complimentary and adopted servers: starts are never paused
 	// (`startsSwitchFor`).
 	meta.startsExempt = Boolean(server.complimentary) || isAdopted(server);
+	meta.backupsBlock = backupsBlockOf(server, hello.hiddenNamesSince);
 	const set: Record<string, unknown> = {
 		// v4 F4: what the fleet view shows; health events refresh egress.
 		agent: {
@@ -34,6 +37,10 @@ export function helloUpdate(
 			// v6 H1: SNAT of game egress to the Floating IP (newer agents).
 			...(hello.snat ? { snat: hello.snat } : {}),
 			features: meta.features ?? [],
+			// #89: absent for an older agent, null for one without a list.
+			...(hello.hiddenNamesSince === undefined
+				? {}
+				: { hiddenNamesSince: hello.hiddenNamesSince }),
 			hostname: hello.hostname,
 			protocolVersion: hello.protocolVersion,
 			sftpFingerprint: server.agent?.sftpFingerprint ?? null,

@@ -68,6 +68,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		betterAuthUrl: "https://api.test",
 		billingMode: "disabled",
 		corsOrigins: ["https://app.test"],
+		creditsAutoTopUp: false,
 		curseforgeApiKey: null,
 		databaseUrl: "mongodb://unused",
 		dnsZone: null,

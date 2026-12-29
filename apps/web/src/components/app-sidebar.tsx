@@ -13,6 +13,7 @@ import {
 	Blocks,
 	BookOpen,
 	ChevronsUpDown,
+	Coins,
 	CreditCard,
 	FileDown,
 	Gift,
@@ -32,6 +33,7 @@ import {
 	SlidersHorizontal,
 	Sun,
 	Tag,
+	Webhook,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -42,6 +44,7 @@ import { toast } from "sonner";
 
 import { useComplimentaryOptions } from "@/lib/admin-servers";
 import { authClient } from "@/lib/auth-client";
+import { useCreditsAvailable } from "@/lib/credits";
 import { PRIORITY_SUPPORT_RELEASED } from "@/lib/priority-support";
 import { routes } from "@/lib/routes";
 import { useSignOut } from "@/lib/sign-out";
@@ -223,6 +226,7 @@ export function AppSidebar() {
 	const pathname = usePathname();
 	const { data: session } = authClient.useSession();
 	const billingEnabled = useBillingEnabled();
+	const creditsAvailable = useCreditsAvailable();
 	const { data: account } = useAccount(Boolean(session));
 	// This column's code comes late, so the account can be known before it.
 	const shownAccount = useHydrated() ? account : undefined;
@@ -291,6 +295,16 @@ export function AppSidebar() {
 								</button>
 							</li>
 						) : null}
+						{creditsAvailable ? (
+							<li>
+								<NavLink
+									active={at(routes.accountWallet)}
+									href={routes.accountWallet}
+									icon={Coins}
+									label="Credits"
+								/>
+							</li>
+						) : null}
 						<li>
 							<NavLink
 								active={at(routes.accountSecurity)}
@@ -317,6 +331,14 @@ export function AppSidebar() {
 								/>
 							</li>
 						) : null}
+						<li>
+							<NavLink
+								active={at(routes.accountWebhook)}
+								href={routes.accountWebhook}
+								icon={Webhook}
+								label="Webhook"
+							/>
+						</li>
 						<li>
 							<NavLink
 								active={at(routes.accountAudit)}

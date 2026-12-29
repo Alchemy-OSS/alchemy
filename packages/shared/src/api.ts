@@ -391,6 +391,8 @@ export const GameServerDtoSchema = z.object({
 	 * user-initiated start, restart, redeploy or reinstall.
 	 */
 	eula: ServerEulaDtoSchema.nullable().optional(),
+	/** The partner's own id of the server (`partner.ts`, #105); absent without one. */
+	externalRef: z.string().optional(),
 	/** Extra port allocations (F13). */
 	extraPorts: z.array(ExtraPortSchema).optional(),
 	gameId: GameIdSchema,

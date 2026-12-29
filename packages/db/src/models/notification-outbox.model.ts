@@ -1,3 +1,4 @@
+import type { AccountWebhookPayload } from "@alchemy/shared/account-webhook";
 import type { NotificationPayload } from "@alchemy/shared/notifications";
 import mongoose, {
 	type HydratedDocument,
@@ -30,7 +31,7 @@ export interface NotificationOutboxFields {
 	lockedUntil: Date | null;
 	nextAttemptAt: Date;
 	/** The rendered webhook body; its `id` equals this document's id. */
-	payload: NotificationPayload;
+	payload: AccountWebhookPayload | NotificationPayload;
 	sentAt: Date | null;
 	serverId: Types.ObjectId | null;
 	status: NotificationOutboxStatus;

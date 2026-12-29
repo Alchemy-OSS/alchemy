@@ -166,9 +166,17 @@ describe("wallet routes", () => {
 		expect(wallet.map((route) => `${route.method} ${route.path}`)).toEqual([
 			"GET /api/wallet",
 			"GET /api/wallet/charges",
+			"GET /api/wallet/packs",
+			"POST /api/wallet/checkout",
+			"GET /api/wallet/auto-top-up",
+			"PUT /api/wallet/auto-top-up",
 		]);
+		// Only a signed-in person may agree to auto top-up.
+		expect(
+			wallet.filter((route) => route.auth !== "user").map((r) => r.method)
+		).toEqual(["PUT"]);
 		for (const route of wallet) {
-			expect(route.auth).toBe("user");
+			expect(route.release).toBe("credits");
 		}
 	});
 });

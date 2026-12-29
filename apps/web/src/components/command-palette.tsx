@@ -24,6 +24,7 @@ import {
 	ShieldCheck,
 	SlidersHorizontal,
 	SunMoon,
+	Webhook,
 } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
@@ -211,6 +212,13 @@ function PaletteDialog() {
 				keywords: "token api sdk cli",
 				label: "API keys",
 				run: () => go(routes.accountApiKeys),
+			},
+			{
+				icon: <Webhook />,
+				id: "go-webhook",
+				keywords: "events notifications billing integration account",
+				label: "Account webhook",
+				run: () => go(routes.accountWebhook),
 			},
 			{
 				icon: <SlidersHorizontal />,

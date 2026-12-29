@@ -9,6 +9,7 @@ const ACCOUNT_PAGES = [
 	{ label: "Security", path: "/account/security" },
 	{ label: "API keys", path: "/account/api-keys" },
 	{ label: "SFTP", path: "/account/sftp" },
+	{ label: "Webhook", path: "/account/webhook" },
 	{ label: "Audit log", path: "/account/audit" },
 	{ label: "Data & deletion", path: "/account/data" },
 ] as const;

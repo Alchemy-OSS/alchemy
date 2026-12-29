@@ -2,6 +2,14 @@ import type { PaidHostProvider } from "@alchemy/shared/paid-hosts";
 import mongoose from "mongoose";
 
 import {
+	type GameServerAccountEventFields,
+	gameServerAccountEventPaths,
+} from "./game-server-account-events";
+import {
+	type GameServerPartnerFields,
+	gameServerPartnerPaths,
+} from "./game-server-partner";
+import {
 	type GameServerTransferFields,
 	gameServerTransferPaths,
 } from "./game-server-transfer";
@@ -10,8 +18,9 @@ const { Schema } = mongoose;
 
 /**
  * Fields of `game-server.model.ts` kept in sibling files (the model is at
- * its size limit): the paid host (issue #115) and the ownership transfer
- * fields of `game-server-transfer.ts`.
+ * its size limit): the paid host (issue #115), the ownership transfer
+ * fields of `game-server-transfer.ts` and the partner checkout fields of
+ * `game-server-partner.ts` (issue #105).
  */
 
 /**
@@ -50,12 +59,23 @@ export interface GameServerHostFields {
 	host?: GameServerHost | null;
 }
 
+export interface GameServerCreateFields {
+	/** Hash of the create request `idempotencyKey` came with (#89 N2). */
+	idempotencyHash?: string;
+}
+
 /** The sibling fields of `GameServerFields`. */
-export type GameServerSiblingFields = GameServerHostFields &
+export type GameServerSiblingFields = GameServerAccountEventFields &
+	GameServerCreateFields &
+	GameServerHostFields &
+	GameServerPartnerFields &
 	GameServerTransferFields;
 
 /** Schema paths of {@link GameServerSiblingFields}. */
 export const gameServerSiblingPaths = {
+	...gameServerAccountEventPaths,
+	...gameServerPartnerPaths,
 	...gameServerTransferPaths,
 	host: { default: null, type: Schema.Types.Mixed },
+	idempotencyHash: { type: String },
 };

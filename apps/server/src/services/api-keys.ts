@@ -98,7 +98,10 @@ export async function resolveCreatedServers(
 	}
 	const servers = await GameServer.find(
 		{
-			"complimentary.createdByKeyId": keyId,
+			$or: [
+				{ "complimentary.createdByKeyId": keyId },
+				{ "partner.keyId": keyId },
+			],
 			status: { $ne: "deleted" },
 			userId,
 		},

@@ -3,9 +3,13 @@ import {
 	type GameServerDoc,
 	type GameServerFields,
 } from "@alchemy/db/models/game-server.model";
+import type { Context } from "hono";
+
+import { canonicalHash } from "../lib/canonical-hash";
 import { badRequest, conflict } from "../lib/errors";
 import { waitWithLease } from "../lib/server-action-lock";
 import { generateSlug } from "../lib/slug";
+import { newServerEventFields } from "../services/account-events";
 
 /**
  * #64: POST /api/servers applies once per user intent.
@@ -13,7 +17,8 @@ import { generateSlug } from "../lib/slug";
  * - An optional `Idempotency-Key` header (8 to 128 of `A-Z a-z 0-9 _ - : .`)
  *   is stored on the server it creates; a retry with the same key gets that
  *   server back (200) instead of a second one. A unique index on
- *   `{ userId, idempotencyKey }` backs it in the database.
+ *   `{ userId, idempotencyKey }` backs it in the database. The key stands
+ *   for one request: with another body it is refused (409, #89 N2).
  * - Creates of one account run one at a time across every API process, so
  *   two parallel requests cannot both pass the server limit or the stock
  *   check and create two servers.
@@ -23,7 +28,7 @@ const IDEMPOTENCY_KEY = /^[\w:.-]{8,128}$/;
 /** Long enough for the stock checks and the Polar checkout (15 s timeout). */
 export const CREATE_LEASE_MS = 45_000;
 
-export function readIdempotencyKey(header: string | undefined): string | null {
+function readIdempotencyKey(header: string | undefined): string | null {
 	const key = header?.trim();
 	if (!key) {
 		return null;
@@ -36,15 +41,52 @@ export function readIdempotencyKey(header: string | undefined): string | null {
 	return key;
 }
 
-/** The server an earlier request with this key created, if any. */
-export async function createdWithKey(
-	userId: string,
-	key: string | null
-): Promise<GameServerDoc | null> {
-	if (!key) {
+/** A create request's key and body hash, as stored on its server. */
+export interface CreateIntent {
+	idempotencyHash: string;
+	idempotencyKey: string;
+}
+
+/** The key of a create request with its body's hash; null without a key. */
+export async function readCreateIntent(
+	c: Context
+): Promise<CreateIntent | null> {
+	const idempotencyKey = readIdempotencyKey(c.req.header("Idempotency-Key"));
+	if (!idempotencyKey) {
 		return null;
 	}
-	return await GameServer.findOne({ idempotencyKey: key, userId }).exec();
+	// Hono keeps the body it read: the route still parses it after this.
+	const text = await c.req.text();
+	let body: unknown = text;
+	try {
+		body = JSON.parse(text);
+	} catch {
+		// Not JSON: hashed as it is; the route refuses it.
+	}
+	return { idempotencyHash: canonicalHash(body), idempotencyKey };
+}
+
+/**
+ * The server an earlier request with this key created, if any. Throws 409
+ * `idempotency_conflict` when that request had another body. A server from
+ * before the hash was stored answers its key as it did.
+ */
+export async function createdWithKey(
+	userId: string,
+	intent: CreateIntent | null
+): Promise<GameServerDoc | null> {
+	if (!intent) {
+		return null;
+	}
+	const { idempotencyHash, idempotencyKey } = intent;
+	const created = await GameServer.findOne({ idempotencyKey, userId }).exec();
+	if (created?.idempotencyHash && created.idempotencyHash !== idempotencyHash) {
+		throw conflict(
+			"This idempotency key was used with a different request",
+			"idempotency_conflict"
+		);
+	}
+	return created;
 }
 
 export function oneCreateAtATime<T>(
@@ -77,6 +119,7 @@ export async function insertWithUniqueSlug(
 			return await GameServer.create({
 				...rest,
 				...(autoHibernate ? { autoHibernate } : {}),
+				...(fields.userId ? newServerEventFields(fields.userId) : {}),
 				slug: generateSlug(fields.gameId),
 			});
 		} catch (error) {

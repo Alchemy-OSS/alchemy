@@ -25,6 +25,7 @@ import { eraseWaitlistEmail, waitlistOverview } from "../services/waitlist";
 import { xpromoClickTotals } from "../services/xpromo";
 import type { AppDeps, AppEnv } from "../types";
 import { isOperator } from "./account";
+import { mountAccountLimits } from "./admin-account-limits";
 import { keyAdoptsServers, mountAdoptedServers } from "./admin-adopted";
 import { mountPriceWatch } from "./admin-price-watch";
 import { keyCreatesServers, mountAdminServers } from "./admin-servers";
@@ -131,6 +132,7 @@ export function createAdminRoutes(deps: AppDeps) {
 	mountAdoptedServers(app, deps);
 	mountUnpaidAccounts(app);
 	mountStaff(app, deps);
+	mountAccountLimits(app, deps);
 	return app;
 }
 

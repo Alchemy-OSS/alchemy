@@ -65,6 +65,22 @@ export function polarCustomerLinks(): PolarCustomerLinks {
 	return active;
 }
 
+type CheckoutPreparation = (accountId: string) => Promise<void>;
+
+const NO_CHECKOUT_PREPARATION: CheckoutPreparation = () => Promise.resolve();
+
+let prepareCheckout = NO_CHECKOUT_PREPARATION;
+
+/**
+ * Install what settles an account's Polar customer before a checkout names
+ * it (`linkBeforeCheckout`); without an argument, nothing runs before one.
+ */
+export function installCheckoutPreparation(
+	prepare: CheckoutPreparation = NO_CHECKOUT_PREPARATION
+): void {
+	prepareCheckout = prepare;
+}
+
 export interface PolarCheckoutUser {
 	email: string;
 	id: string;
@@ -88,6 +104,7 @@ export type PolarCheckoutCustomer =
 export async function checkoutCustomer(
 	user: PolarCheckoutUser
 ): Promise<PolarCheckoutCustomer> {
+	await prepareCheckout(user.id);
 	const customerId = await active.customerIdOf(user.id);
 	if (customerId) {
 		return { customerId };
@@ -204,9 +221,9 @@ export function alchemyProductIds(
  * customer's state with only what Alchemy sold (#89). A subscription counts
  * when its product is one of Alchemy's (`productIds`), never by its
  * metadata, which the other product can set too; a meter only when one of
- * those subscriptions bills it. Alchemy grants no Polar benefits, so every
- * benefit grant of a shared customer is the other product's and none is
- * shown.
+ * those subscriptions bills it. The only benefits Alchemy grants are the
+ * credits of a pack, which the wallet shows, so no benefit grant of a shared
+ * customer is shown here.
  */
 export async function linkedCustomerState(
 	polar: Pick<PolarClient, "customers">,

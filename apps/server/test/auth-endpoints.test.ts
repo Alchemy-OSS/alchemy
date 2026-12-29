@@ -35,6 +35,10 @@ describe("closed Better Auth endpoints (API server)", () => {
 		expect(DISABLED_AUTH_PATHS).toContain("/revoke-session");
 		expect(DISABLED_AUTH_PATHS).toContain("/revoke-sessions");
 		expect(DISABLED_AUTH_PATHS).toContain("/revoke-other-sessions");
+		// #89 L3: the Billing card reads `/customer/state` only.
+		expect(DISABLED_AUTH_PATHS).toContain("/customer/benefits/list");
+		expect(DISABLED_AUTH_PATHS).toContain("/customer/orders/list");
+		expect(DISABLED_AUTH_PATHS).toContain("/customer/subscriptions/list");
 	});
 
 	test("answers 404 itself, for every method, before Better Auth", async () => {
@@ -63,6 +67,7 @@ describe("closed Better Auth endpoints (API server)", () => {
 			"/verify-email",
 			"/two-factor/verify-totp",
 			"/customer/portal",
+			"/customer/state",
 			"/polar/webhooks",
 		]) {
 			const response = await app.request(`/api/auth${path}`, {

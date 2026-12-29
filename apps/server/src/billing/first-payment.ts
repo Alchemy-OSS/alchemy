@@ -2,6 +2,7 @@ import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { GameServerHost } from "@alchemy/db/models/game-server-host";
 
 import type { JobQueue } from "../provisioner/queue";
+import { accountEvent } from "../services/account-events";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
 import type { PaymentEvent } from "./payment-binding";
@@ -40,6 +41,7 @@ export async function queueFirstDeploy(
 	const queued = await deps.store.update(
 		serverId,
 		{
+			$push: { accountEvents: accountEvent("billing.paid", server.userId) },
 			$set: {
 				desiredState: "running",
 				host,

@@ -24,6 +24,10 @@ export const routes = {
 	accountSecurity: "/account/security" as Route,
 	/** SFTP password (v4 F9). */
 	accountSftp: "/account/sftp" as Route,
+	/** Credits wallet, not found until paying with credits is released. */
+	accountWallet: "/account/wallet" as Route,
+	/** One signed webhook for the events of every server (#107). */
+	accountWebhook: "/account/webhook" as Route,
 	/** Operator fleet view (v4 F4), only for `AccountDto.isAdmin`. */
 	admin: "/admin" as Route,
 	/** Operator price watch: costs, prices, margins and paused items. */

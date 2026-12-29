@@ -53,6 +53,7 @@ import {
 	revokeResetTokens,
 } from "./lib/password-reset";
 import {
+	ALCHEMY_CUSTOMER_METADATA,
 	createPolarClient,
 	keepOwnedExternalIds,
 	type PolarServer,
@@ -227,6 +228,8 @@ export interface CreateAuthOptions {
  *   get this shortcut through a later option change.
  * - `/two-factor/get-totp-uri` shows the authenticator secret again after
  *   setup, which would copy the second factor.
+ * - `/customer/<kind>/list` are the Polar plugin's lists; the Billing card reads
+ *   `/customer/state` only, which knows what Alchemy sold (#89 L3).
  */
 export const DISABLED_AUTH_PATHS = [
 	"/list-sessions",
@@ -237,6 +240,9 @@ export const DISABLED_AUTH_PATHS = [
 	"/delete-user",
 	"/delete-user/callback",
 	"/two-factor/get-totp-uri",
+	"/customer/benefits/list",
+	"/customer/orders/list",
+	"/customer/subscriptions/list",
 ] as const;
 
 /** Session cookie cache (v3 H14): sessions are re-read from Mongo every 5 min. */
@@ -533,6 +539,9 @@ function polarPlugins(env: AuthConfig, options: CreateAuthOptions) {
 				})
 			),
 			createCustomerOnSignUp: true,
+			// #89 M7: the customer is known as Alchemy's from the start.
+			getCustomerCreateParams: () =>
+				Promise.resolve({ metadata: { ...ALCHEMY_CUSTOMER_METADATA } }),
 			use: [
 				portal(),
 				...(env.POLAR_WEBHOOK_SECRET

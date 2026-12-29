@@ -35,6 +35,11 @@ export function accountPages(page: PageEntry, sftp: boolean): CommandEntry[] {
 		...(sftp
 			? [entry("sftp", "sftp", "SFTP", routes.accountSftp, ["password", "ftp"])]
 			: []),
+		entry("webhook", "webhook", "Webhook", routes.accountWebhook, [
+			"events",
+			"billing",
+			"integration",
+		]),
 		entry("audit", "audit", "Audit log", routes.accountAudit, [
 			"history",
 			"csv",

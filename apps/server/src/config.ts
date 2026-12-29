@@ -75,6 +75,8 @@ export interface AppConfig extends AiConfig, EmailConfig, NodeConfig {
 	brand?: Brand;
 	/** Origins allowed for CORS, Better Auth trusted origins and browser WebSocket Origin checks. */
 	corsOrigins: string[];
+	/** Auto top-up may be offered: Polar allows this organization to charge saved cards. */
+	creditsAutoTopUp: boolean;
 	/** v4 F6: CurseForge API key of the search proxy (never sent to agents). */
 	curseforgeApiKey: string | null;
 	databaseUrl: string;
@@ -378,6 +380,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		billingMode: env.BILLING_MODE,
 		brand: loadServerBrand(rawEnv),
 		corsOrigins: [env.CORS_ORIGIN, ...extraOrigins],
+		creditsAutoTopUp: exactlyOne(env.CREDITS_AUTO_TOPUP),
 		curseforgeApiKey: blank(env.CF_API_KEY),
 		databaseUrl: env.DATABASE_URL,
 		dnsZone: blank(env.GS_DNS_ZONE),

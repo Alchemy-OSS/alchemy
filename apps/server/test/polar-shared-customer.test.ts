@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { keepOwnedExternalIds } from "@alchemy/auth/lib/payments";
+import {
+	ALCHEMY_CUSTOMER_METADATA,
+	keepOwnedExternalIds,
+} from "@alchemy/auth/lib/payments";
 import { Hono } from "hono";
 
 import {
 	checkoutCustomer,
+	installCheckoutPreparation,
 	installPolarCustomerLinks,
 	NO_POLAR_CUSTOMER_LINKS,
 	type PolarCustomerLinks,
@@ -22,7 +26,10 @@ const links: PolarCustomerLinks = {
 	unlink: () => Promise.resolve(),
 };
 
-afterEach(() => installPolarCustomerLinks(NO_POLAR_CUSTOMER_LINKS));
+afterEach(() => {
+	installPolarCustomerLinks(NO_POLAR_CUSTOMER_LINKS);
+	installCheckoutPreparation();
+});
 
 describe("an email that is already a customer of another product (#53)", () => {
 	test("checkouts name the shared customer by its Polar id", async () => {
@@ -30,6 +37,19 @@ describe("an email that is already a customer of another product (#53)", () => {
 		expect(
 			await checkoutCustomer({ email: "a@example.com", id: "u1", name: "A" })
 		).toEqual({ customerId: "p1" });
+	});
+
+	test("a checkout settles the account's customer before it names one (#89 M7)", async () => {
+		const settled: string[] = [];
+		installCheckoutPreparation((accountId) => {
+			settled.push(accountId);
+			installPolarCustomerLinks(links);
+			return Promise.resolve();
+		});
+		expect(await checkoutCustomer({ email: "a@example.com", id: "u1" })).toEqual(
+			{ customerId: "p1" }
+		);
+		expect(settled).toEqual(["u1"]);
 	});
 
 	test("other accounts keep checking out with their own id and email", async () => {
@@ -175,6 +195,7 @@ describe("an email that is already a customer of another product (#53)", () => {
 		];
 		const client = keepOwnedExternalIds({
 			customers: {
+				create: () => Promise.reject(new Error("not called")),
 				get: (req: { id: string }) =>
 					Promise.resolve(rows.find((row) => row.id === req.id)),
 				update: (req: {
@@ -208,5 +229,55 @@ describe("an email that is already a customer of another product (#53)", () => {
 			"other-product-account",
 			null,
 		]);
+	});
+
+	test("sign-up names the customer it has just created with the account id (#89 M7)", async () => {
+		interface Row {
+			email: string;
+			externalId: string | null;
+			id: string;
+			metadata: Record<string, unknown>;
+		}
+		type NewCustomer = Pick<Row, "email" | "metadata">;
+		const rows: Row[] = [];
+		const client = keepOwnedExternalIds({
+			customers: {
+				create: (req: NewCustomer) => {
+					const row = { ...req, externalId: null, id: "p1" };
+					rows.push(row);
+					return Promise.resolve(row);
+				},
+				get: (req: { id: string }) =>
+					Promise.resolve(rows.find((row) => row.id === req.id)),
+				update: (req: {
+					customerUpdate: { externalId: string };
+					id: string;
+				}) => {
+					const row = rows.find((r) => r.id === req.id);
+					if (row) {
+						row.externalId = req.customerUpdate.externalId;
+					}
+					return Promise.resolve(row);
+				},
+			},
+		} as never) as unknown as {
+			customers: {
+				create: (req: NewCustomer) => Promise<Row>;
+				update: (req: {
+					customerUpdate: { externalId: string };
+					id: string;
+				}) => Promise<unknown>;
+			};
+		};
+		// The plugin's order: the customer before the account, its id after.
+		const { id } = await client.customers.create({
+			email: "a@example.com",
+			metadata: { ...ALCHEMY_CUSTOMER_METADATA },
+		});
+		await client.customers.update({ customerUpdate: { externalId: "u1" }, id });
+		expect(rows[0]?.externalId).toBe("u1");
+		// Named once: later the id stays.
+		await client.customers.update({ customerUpdate: { externalId: "u2" }, id });
+		expect(rows[0]?.externalId).toBe("u1");
 	});
 });

@@ -824,6 +824,8 @@ export const AgentToControlMessageSchema = z.discriminatedUnion("type", [
 		 * names are kept (newer agents), see {@link hasAgentFeature}.
 		 */
 		features: z.array(z.string().max(NAME_MAX_CHARS)).max(64).optional(),
+		/** #88: since when (ms) the protected names list applies; null: no list; absent: older agent. */
+		hiddenNamesSince: z.number().int().nonnegative().nullable().optional(),
 		hostname: z.string().max(HOSTNAME_MAX_CHARS),
 		protocolVersion: z.number(),
 		publicIpv4: z.ipv4().nullable(),

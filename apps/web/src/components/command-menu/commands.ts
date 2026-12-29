@@ -72,6 +72,7 @@ export type CommandIcon =
 	| "stop"
 	| "support"
 	| "wake"
+	| "webhook"
 	| "worlds";
 
 export type CommandRun =

@@ -121,8 +121,9 @@ export async function bindPayment(
  * A listed upgrade checkout was paid but cannot be honoured: another
  * subscription already pays for the server (the other tab was paid first,
  * so the plan changed already). Its subscription is ended so it never
- * renews, and the payment is recorded for a refund. Returns whether the
- * event was such a payment.
+ * renews, and the payment is recorded for a refund. The checkout leaves the
+ * list last, so an event that was cut off is handled when it comes again.
+ * Returns whether the event was such a payment.
  */
 export async function endDuplicateUpgrade(
 	polar: PolarClient | null,
@@ -148,18 +149,17 @@ export async function endDuplicateUpgrade(
 		serverId,
 		type: DUPLICATE_UPGRADE_ACTIVITY,
 	});
+	if (polar) {
+		try {
+			await polar.subscriptions.revoke({ id: subscriptionId });
+		} catch (error) {
+			const what = "duplicate upgrade subscription revoke failed";
+			await revokeLater(what, { error, serverId, subscriptionId });
+		}
+	}
 	await GameServer.updateOne(
 		{ _id: server._id },
 		{ $pull: { "billing.upgradeCheckouts": { checkoutId: listed.checkoutId } } }
 	).exec();
-	if (!polar) {
-		return true;
-	}
-	try {
-		await polar.subscriptions.revoke({ id: subscriptionId });
-	} catch (error) {
-		const what = "duplicate upgrade subscription revoke failed";
-		await revokeLater(what, { error, serverId, subscriptionId });
-	}
 	return true;
 }

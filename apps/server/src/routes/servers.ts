@@ -22,6 +22,7 @@ import {
 	JAVA_RUNTIME_VARIABLE,
 	javaRuntimeIssue,
 } from "@alchemy/shared/java-runtime";
+import { ListServersQuerySchema } from "@alchemy/shared/partner";
 import { hasPermission, type ServerAccess } from "@alchemy/shared/permissions";
 import {
 	getPlan,
@@ -92,6 +93,11 @@ import {
 import { requestServerDeletion } from "../services/server-delete";
 import { planServerGroup } from "../services/server-group";
 import {
+	assertRoomForServer,
+	countOwnedServers,
+	serverLimitFor,
+} from "../services/server-limit";
+import {
 	assertCanSell,
 	assertEulaAccepted,
 	assertNotComplimentary,
@@ -110,7 +116,7 @@ import {
 	createdWithKey,
 	insertWithUniqueSlug,
 	oneCreateAtATime,
-	readIdempotencyKey,
+	readCreateIntent,
 } from "./server-create-guard";
 import { logCreated } from "./server-created-activity";
 import {
@@ -158,8 +164,13 @@ export function createServerRoutes(deps: AppDeps) {
 	const app = new Hono<AppEnv>();
 	app.use("*", requireUser(deps));
 
-	/** Owned servers plus servers shared with the user (F5), newest first. */
+	/**
+	 * Owned servers plus servers shared with the user (F5), newest first.
+	 * `?externalRef=` (#108) keeps the caller's own servers with that
+	 * partner reference; it never reaches past what the caller may list.
+	 */
 	app.get("/", async (c) => {
+		const { externalRef } = readQuery(c, ListServersQuerySchema);
 		const servers = await listScopedServers(
 			c.var.user.id,
 			c.var.principal?.scope
@@ -168,20 +179,26 @@ export function createServerRoutes(deps: AppDeps) {
 			// More games: a client without `games-v8` gets no server of a
 			// game it cannot parse (it would reject the whole list).
 			servers: servers
-				.filter(({ server }) => serverVisibleToClient(server))
+				.filter(
+					({ server }) =>
+						serverVisibleToClient(server) &&
+						(externalRef === undefined ||
+							(server.userId === c.var.user.id &&
+								server.externalRef === externalRef))
+				)
 				.map(({ access, server }) => store.toDto(server, access)),
 		});
 	});
 
 	app.post("/", async (c) => {
 		const { user } = c.var;
-		const idempotencyKey = readIdempotencyKey(c.req.header("Idempotency-Key"));
+		const intent = await readCreateIntent(c);
 		// #89 N2: a key scoped to some servers never creates one, and never
 		// reads one back through a replay either.
 		assertAccountScope(c.var.principal?.scope, "create servers");
 		// #64: one create per account at a time; a retried key gets its server.
 		return await oneCreateAtATime(user.id, async () => {
-			const replay = await createdWithKey(user.id, idempotencyKey);
+			const replay = await createdWithKey(user.id, intent);
 			if (replay) {
 				return c.json({ checkoutUrl: null, server: store.toDto(replay) }, 200);
 			}
@@ -191,19 +208,13 @@ export function createServerRoutes(deps: AppDeps) {
 			// v5 B6: creating (and paying for) servers needs the current terms.
 			// The consent and the server count are read at once; the consent
 			// refusal still comes first.
-			const [, count] = await Promise.all([
+			const [, count, limit] = await Promise.all([
 				assertConsent(user.id),
-				GameServer.countDocuments({
-					status: { $ne: "deleted" },
-					userId: user.id,
-				}).exec(),
+				countOwnedServers(user.id),
+				serverLimitFor(user.id, config),
 			]);
 			const { game, plan } = resolveCreateInput(input, billing, config);
-			if (count >= config.maxServersPerUser) {
-				throw forbidden(
-					`You can have at most ${config.maxServersPerUser} servers`
-				);
-			}
+			assertRoomForServer(count, limit);
 			// v5 B2: the Static IP add-on is opt-in (never on trials).
 			const staticIp = !input.trial && input.staticIp === true;
 			// v5 B1/B3/B5: sellable, open, in stock and below the account limits,
@@ -222,7 +233,7 @@ export function createServerRoutes(deps: AppDeps) {
 			}
 			const server = await createServerDoc(deps, input, user, clientIp(c), {
 				...fields,
-				...(idempotencyKey ? { idempotencyKey } : {}),
+				...intent,
 			});
 			deps.capacity.invalidate();
 			const serverId = server._id.toString();

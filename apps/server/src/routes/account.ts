@@ -49,6 +49,7 @@ import { subdomainAvailability } from "../services/domains";
 import { requireUser } from "../services/session";
 import { issueWsTicket } from "../services/ws-tickets";
 import type { AppDeps, AppEnv, SessionUser } from "../types";
+import { createAccountWebhookRoutes } from "./account-webhook";
 
 const KEY_ID = /^[\w-]{1,64}$/;
 const SET_COOKIE = "set-cookie";
@@ -174,7 +175,7 @@ export function createAccountRoutes(deps: AppDeps) {
 		}
 		if (!isOperator(config, c.var.user)) {
 			throw forbidden(
-				"Only Alchemy admins can make a key that creates or adopts servers"
+				"Only Alchemy admins can make a key that creates, adopts or sells servers"
 			);
 		}
 		await deps.staffSignIn.assertCritical(
@@ -329,6 +330,10 @@ export function createAccountRoutes(deps: AppDeps) {
 		await sftp.remove(c.var.user.id);
 		return c.json({ ok: true });
 	});
+
+	// ---- Account webhook (#107, session only) -------------------------------
+
+	app.route("/", createAccountWebhookRoutes(deps));
 
 	// ---- WebSocket tickets --------------------------------------------------
 

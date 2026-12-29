@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { PartnerScopeSchema } from "./partner-scope";
 import {
 	OWNER_ACCESS,
 	OWNER_ONLY_PERMISSIONS,
@@ -38,7 +39,9 @@ import {
  * complimentary servers (`POST /api/admin/servers`) up to its own limit, and
  * reaches only the servers it created. Another: an operator's key with
  * {@link ApiKeyScope.adoptServers} may adopt servers and detach the ones it
- * adopted itself. Activity entries written by key requests carry
+ * adopted itself. A third: an operator's key with {@link ApiKeyScope.partner}
+ * may sell servers to outside customers (`./partner`) and reaches only the
+ * servers it created. Activity entries written by key requests carry
  * `actorType: "api_key"` and `keyId`.
  */
 
@@ -97,6 +100,13 @@ export const ApiKeyScopeSchema = z.object({
 	 * permissions are dropped.
 	 */
 	ownerKey: z.boolean().default(false),
+	/**
+	 * Operators only: the key may open checkouts for a platform's own
+	 * customers (`POST /api/partner/servers`), which return to these origins
+	 * only, and cancel or resume those subscriptions. Goes with `serverIds:
+	 * "created"`.
+	 */
+	partner: PartnerScopeSchema.optional(),
 	permissions: z
 		.array(PermissionSchema)
 		.min(1)
@@ -116,26 +126,31 @@ export const ApiKeyScopeSchema = z.object({
 export type ApiKeyScope = z.infer<typeof ApiKeyScopeSchema>;
 
 /**
- * The scope a key is created or changed with: a key that creates or adopts
- * servers never reaches the rest of the operator's servers.
+ * The scope a key is created or changed with: a key that creates, adopts or
+ * sells servers never reaches the rest of the operator's servers.
  */
 const ApiKeyScopeInputSchema = ApiKeyScopeSchema.refine(
 	(scope) =>
-		!(scope.createServers || scope.adoptServers) ||
+		!(scope.createServers || scope.adoptServers || scope.partner) ||
 		scope.serverIds === API_KEY_CREATED_SERVERS,
 	{
-		message: 'A key that creates or adopts servers needs serverIds "created"',
+		message:
+			'A key that creates, adopts or sells servers needs serverIds "created"',
 		path: ["serverIds"],
 	}
 );
 
 /** Whether only an operator may give a key this scope. */
 export function apiKeyScopeNeedsOperator(
-	scope: Pick<ApiKeyScope, "adoptServers" | "createServers" | "serverIds">
+	scope: Pick<
+		ApiKeyScope,
+		"adoptServers" | "createServers" | "partner" | "serverIds"
+	>
 ): boolean {
 	return (
 		Boolean(scope.adoptServers) ||
 		Boolean(scope.createServers) ||
+		Boolean(scope.partner) ||
 		scope.serverIds === API_KEY_CREATED_SERVERS
 	);
 }

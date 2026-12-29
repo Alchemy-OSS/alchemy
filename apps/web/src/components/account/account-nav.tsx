@@ -4,6 +4,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useCreditsAvailable } from "@/lib/credits";
 import { PRIORITY_SUPPORT_RELEASED } from "@/lib/priority-support";
 import { routes } from "@/lib/routes";
 
@@ -11,21 +12,27 @@ const LINKS = [
 	{ href: routes.accountSecurity, label: "Security" },
 	{ href: routes.accountApiKeys, label: "API keys" },
 	{ href: routes.accountSftp, label: "SFTP" },
+	{ href: routes.accountWebhook, label: "Webhook" },
 	{ href: routes.accountAudit, label: "Audit log" },
 	// Account add-ons: priority support only, shown once it is released.
 	...(PRIORITY_SUPPORT_RELEASED
 		? [{ href: routes.accountAddons, label: "Add-ons" }]
 		: []),
+	{ href: routes.accountWallet, label: "Credits" },
 	{ href: routes.accountPreferences, label: "Preferences" },
 	{ href: routes.accountData, label: "Data & deletion" },
 ];
 
 export function AccountNav() {
 	const pathname = usePathname();
+	const creditsAvailable = useCreditsAvailable();
+	const links = LINKS.filter(
+		({ href }) => href !== routes.accountWallet || creditsAvailable
+	);
 	return (
 		<nav aria-label="Account" className="mt-6 md:hidden">
 			<ul className="flex gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-				{LINKS.map(({ href, label }) => {
+				{links.map(({ href, label }) => {
 					const active = pathname === href;
 					return (
 						<li key={href}>

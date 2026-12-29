@@ -169,14 +169,19 @@ export async function flagPastDueSubscription(
 
 /**
  * A failed payment (past due / unpaid) of a server's plan subscription or
- * of the account's usage subscription: flag the server owner's account.
+ * of the account's usage subscription: flag the server owner's account. An
+ * outside customer's failed payment (#105) is not a debt of the partner
+ * whose account owns the server: only that server stops.
  */
 export function flagFailedPayment(
 	deps: AccountUnpaidDeps,
-	owner: { userId: { toString: () => string } },
+	owner: { partner?: unknown; userId: { toString: () => string } },
 	subscriptionId: string,
 	reason: string
 ): Promise<void> {
+	if (owner.partner) {
+		return Promise.resolve();
+	}
 	const userId = owner.userId.toString();
 	return flagPastDueSubscription(deps, { reason, subscriptionId, userId });
 }

@@ -43,12 +43,14 @@ import {
 import {
 	ExcludeStreamFilter,
 	excludeFindArgs,
+	feedFiltered,
 	findWorldRoots,
 	planKeepBack,
 	readExcludeSettings,
 	withHiddenPatterns,
 	writeExcludeSettings,
 } from "./backup-exclude";
+import { assertNoHiddenEntries } from "./backup-names-check";
 import { type DiskUsage, diskUsageFrom } from "./disk";
 import { AgentError } from "./errors";
 import type { DiskGuard } from "./fs";
@@ -56,6 +58,7 @@ import type { GameManager } from "./game";
 import { createLogger } from "./log";
 import { dropsTo, type FsOp, runFsOps, spawnIdentity } from "./owned";
 import type { Owner } from "./owner";
+import { configuredHiddenNames } from "./paths";
 import {
 	assertTransferUrl,
 	FETCH_IDLE_TIMEOUT_MS,
@@ -638,8 +641,11 @@ export class BackupManager {
 		} finally {
 			await input.close();
 		}
+		// A backup older than the protected names list may hold such files: they
+		// are dropped here, and `keepExcluded` puts today's files back.
+		const hide = [...configuredHiddenNames()];
 		const [skipped] = await runFsOps(owner, [
-			{ dir: dataDir, jail: dataDir, op: "sanitize" },
+			{ dir: dataDir, hide, jail: dataDir, op: "sanitize" },
 		]);
 		if (typeof skipped === "number" && skipped > 0) {
 			log.warn("restore dropped unsafe entries", { skipped });
@@ -716,6 +722,7 @@ export class BackupManager {
 		}
 		this.transfersInFlight.add(params.id);
 		try {
+			await assertNoHiddenEntries(path, this.owner());
 			const outcome = await (this.options.transfers ?? defaultTransfers).upload(
 				{
 					attempts: UPLOAD_PART_ATTEMPTS,
@@ -1020,29 +1027,6 @@ export class BackupManager {
 			`Kept ${moved} ${moved === 1 ? "file or folder" : "files and folders"} that backups leave out.`
 		);
 		return moved === kept.length;
-	}
-}
-
-/** Pass the `find` listing through the exclude filter into `tar`'s stdin. */
-async function feedFiltered(
-	source: ReadableStream<Uint8Array>,
-	sink: FileSink,
-	filter: ExcludeStreamFilter
-): Promise<void> {
-	try {
-		for await (const chunk of source) {
-			const kept = filter.push(chunk);
-			if (kept.byteLength > 0) {
-				await sink.write(kept);
-				await sink.flush();
-			}
-		}
-		const last = filter.end();
-		if (last.byteLength > 0) {
-			await sink.write(last);
-		}
-	} finally {
-		await sink.end();
 	}
 }
 

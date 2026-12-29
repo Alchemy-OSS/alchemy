@@ -153,6 +153,11 @@ export type GameServerAgentInfo = Omit<
 > & {
 	connectedAt: Date;
 	egressCheckedAt: Date | null;
+	/**
+	 * Since when (ms) the agent's protected file names apply; null: it has
+	 * none, absent: an older agent. Read for adopted servers only.
+	 */
+	hiddenNamesSince?: number | null;
 	/** SFTP host key fingerprint last reported by the agent (F9). */
 	sftpFingerprint?: string | null;
 };

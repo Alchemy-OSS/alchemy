@@ -37,6 +37,11 @@ import type { AppDeps, AppEnv } from "../types";
 
 const WEBHOOK_SECRET_BYTES = 24;
 
+/** A new webhook signing secret (shown once, stored sealed). */
+export function newSigningSecret(): string {
+	return `${WEBHOOK_SECRET_PREFIX}${randomBytes(WEBHOOK_SECRET_BYTES).toString("base64url")}`;
+}
+
 type ChannelLean = NotificationChannelFields & { _id: Types.ObjectId };
 
 /**
@@ -196,10 +201,7 @@ export function createNotificationRoutes(deps: AppDeps) {
 			);
 		}
 		await assertDeliverable(input.kind, input.target);
-		const signingSecret =
-			input.kind === "webhook"
-				? `${WEBHOOK_SECRET_PREFIX}${randomBytes(WEBHOOK_SECRET_BYTES).toString("base64url")}`
-				: null;
+		const signingSecret = input.kind === "webhook" ? newSigningSecret() : null;
 		const created = await NotificationChannel.create({
 			createdBy: user.id,
 			enabled: input.enabled,

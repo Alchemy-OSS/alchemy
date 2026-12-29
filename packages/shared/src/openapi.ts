@@ -78,6 +78,7 @@ import { type ApiRoute, Ok, route, SERVER_PATH as S } from "./openapi-route";
 import { STEAM_UPDATE_ROUTES } from "./openapi-steam-updates";
 import { V7_ROUTES } from "./openapi-v7";
 import { WALLET_ROUTES } from "./openapi-wallet";
+import { ListServersQuerySchema } from "./partner";
 import {
 	PlayerActionInputSchema,
 	PlayerActionResponseSchema,
@@ -272,6 +273,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		auth: "user",
 		method: "GET",
 		path: "/api/servers",
+		query: ListServersQuerySchema,
 		response: ServersResponse,
 		since: "v1",
 		summary: "Owned and shared servers",

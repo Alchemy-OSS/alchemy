@@ -1,4 +1,5 @@
 import type { GameServerFields } from "@alchemy/db/models/game-server.model";
+import type { VmRoundUp } from "@alchemy/db/models/game-server-billing";
 import type { ProvisionJobDoc } from "@alchemy/db/models/provision-job.model";
 import { NETWORK_UPDATE_FAILED } from "@alchemy/shared/admin-servers";
 import { HOST_KEY_MISMATCH_CODE } from "@alchemy/shared/fleet";
@@ -6,6 +7,7 @@ import type { UpdateQuery } from "mongoose";
 
 import { createLogger } from "../lib/logger";
 import { providerRefusalOf } from "../nodes/provider-refusal";
+import { accountEvent } from "../services/account-events";
 import { PLAN_CHANGE_REASON } from "../services/plan-change";
 import type { ServerStore } from "../services/server-store";
 import {
@@ -120,6 +122,32 @@ export function destroyedFields(now: Date): Record<string, unknown> {
 		localPort: null,
 		"publicStatus.enabled": false,
 	};
+}
+
+/**
+ * What a successful job appends to its server: the ended VM lifetime for
+ * the usage meter and, the first time it is destroyed, the event for the
+ * owner's account webhook (issue #107). A destroy that runs again finds
+ * `deletedAt` set (its status is "deleting" again by then).
+ */
+export function pushedOnSuccess(
+	action: ProvisionJobDoc["action"],
+	roundUp: VmRoundUp | null,
+	server: Pick<GameServerFields, "deletedAt" | "status" | "userId"> | null
+): UpdateQuery<GameServerFields> {
+	const push: Record<string, unknown> = {};
+	if (
+		action === "destroy" &&
+		server &&
+		!server.deletedAt &&
+		server.status !== "deleted"
+	) {
+		push.accountEvents = accountEvent("server.deleted", server.userId);
+	}
+	if (roundUp) {
+		push["billing.vmRoundUps"] = roundUp;
+	}
+	return Object.keys(push).length > 0 ? { $push: push } : {};
 }
 
 /**

@@ -22,7 +22,7 @@ import {
 	OWNER_ACCESS,
 } from "@alchemy/shared/permissions";
 import { adoptedOrTrial } from "../lib/adopted";
-import { ApiHttpError, conflict, forbidden } from "../lib/errors";
+import { ApiHttpError, conflict } from "../lib/errors";
 import type { AppDeps } from "../types";
 
 /**
@@ -42,6 +42,7 @@ export type TransferBlockReason =
 	| "addons"
 	| "adopted"
 	| "extra_server"
+	| "partner"
 	| "payer_bound"
 	| "plan_change"
 	| "trial"
@@ -69,6 +70,8 @@ const BLOCK_MESSAGES: Record<TransferBlockReason, string> = {
 	adopted: "An adopted server cannot be handed over",
 	extra_server:
 		"An extra server belongs to its main server's plan, so it cannot be handed over on its own",
+	partner:
+		"This server was sold to a customer of its owner, so it cannot be handed over",
 	payer_bound:
 		"This server is still linked to the owner's payment account, so it cannot be handed over",
 	plan_change:
@@ -126,6 +129,7 @@ export interface TransferBillingServer {
 	adopted?: unknown;
 	billing?: Partial<GameServerFields["billing"]> | null;
 	extraServerOf?: string | null;
+	partner?: unknown;
 	pendingPlanId?: string | null;
 	planAddons?: Partial<NonNullable<GameServerFields["planAddons"]>> | null;
 	status?: string;
@@ -187,6 +191,9 @@ export function transferBillingDecision(
 	const kind = adoptedOrTrial(server);
 	if (kind) {
 		return blocked(kind);
+	}
+	if (server.partner) {
+		return blocked("partner");
 	}
 	if (!KNOWN_PLATFORM_MODES.has(platformMode)) {
 		// Unknown modes are refused, never guessed.
@@ -322,23 +329,6 @@ export function toTransferDto(
 
 /** Permissions the old owner keeps as a member: every grantable one. */
 export const FORMER_OWNER_PERMISSIONS = [...GRANTABLE_PERMISSIONS];
-
-/**
- * The per-account server limit of the create route, for the new owner:
- * 403 when they already own `maxServersPerUser` servers.
- */
-export async function assertBelowServerLimit(
-	userId: string,
-	maxServersPerUser: number
-): Promise<void> {
-	const count = await GameServer.countDocuments({
-		status: { $ne: "deleted" },
-		userId,
-	}).exec();
-	if (count >= maxServersPerUser) {
-		throw forbidden(`You can have at most ${maxServersPerUser} servers`);
-	}
-}
 
 /**
  * Filter of the membership rows that count as members: the owner is never

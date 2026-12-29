@@ -43,6 +43,7 @@ import { needsFreshSession } from "../src/services/session";
 import { retryPendingTrialUpgrades } from "../src/services/trial-upgrade";
 import { purgeNotifiedWaitlist } from "../src/services/waitlist";
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
+import { fakePurgePolar } from "./helpers/fake-purge-polar";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
 
 const MINUTE = 60_000;
@@ -173,6 +174,11 @@ describe("v5 fixes: small seams", () => {
 		expect(needsFreshSession("POST", "/api/ws-ticket")).toBe(true);
 		expect(needsFreshSession("GET", "/api/account/api-keys")).toBe(false);
 		expect(needsFreshSession("GET", "/api/account/sftp")).toBe(false);
+		expect(needsFreshSession("PUT", "/api/account/webhook")).toBe(true);
+		expect(
+			needsFreshSession("POST", "/api/account/webhook/rotate-secret")
+		).toBe(true);
+		expect(needsFreshSession("PUT", "/api/account/webhooks")).toBe(false);
 	});
 
 	test("a shared Firewall lookup without a cache throws", async () => {
@@ -372,23 +378,16 @@ describe("v5 fixes: account deletion", () => {
 	itMongo(
 		"the purge deletes the Polar customer first and erases email and IP",
 		async () => {
-			let deleteResult: "ok" | "404" | "500" = "500";
-			const deleted: unknown[] = [];
-			const polar = {
-				customers: {
-					deleteExternal: (args: unknown) => {
-						deleted.push(args);
-						if (deleteResult === "ok") {
-							return Promise.resolve();
-						}
-						return Promise.reject(
-							Object.assign(new Error("polar"), {
-								statusCode: deleteResult === "404" ? 404 : 500,
-							})
-						);
-					},
+			const { answers, deleted, polar } = fakePurgePolar([
+				{
+					createdAt: new Date(),
+					email: "bob@x.test",
+					externalId: null,
+					id: "p1",
+					metadata: { createdBy: "alchemy" },
 				},
-			} as unknown as PolarClient;
+			]);
+			answers.delete = 500;
 			const { deps } = createTestApp({ billingMode: "usage", polar });
 			const leaving = await createUser("bob", { email: "bob@x.test" });
 			const friend = await createUser("friend");
@@ -438,7 +437,7 @@ describe("v5 fixes: account deletion", () => {
 
 			// Polar fails: nothing is deleted, the purge is retried later.
 			expect(await purgeDueAccountDeletions(deps)).toBe(0);
-			expect(deleted).toEqual([{ anonymize: true, externalId: leaving.id }]);
+			expect(deleted).toEqual(["p1"]);
 			expect(
 				await mongoose.connection.collection("user").countDocuments(userDoc)
 			).toBe(1);
@@ -446,7 +445,7 @@ describe("v5 fixes: account deletion", () => {
 				await AccountDeletion.countDocuments({ status: "scheduled" })
 			).toBe(1);
 
-			deleteResult = "404";
+			answers.delete = 404;
 			expect(await purgeDueAccountDeletions(deps)).toBe(1);
 			expect(
 				await mongoose.connection.collection("user").countDocuments(userDoc)

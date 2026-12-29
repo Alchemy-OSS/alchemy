@@ -1,3 +1,5 @@
+import { isAdopted } from "@alchemy/db/adopted";
+import { BackupRecord } from "@alchemy/db/models/backup-record.model";
 import {
 	CreateBackupInputSchema,
 	DeleteBackupScopeSchema,
@@ -19,6 +21,10 @@ import {
 	routeParam,
 } from "../effect/hono";
 import { AgentTunnel, Deps } from "../effect/services";
+import {
+	assertBackupsAllowed,
+	assertCopyChecked,
+} from "../lib/adopted-backups";
 import { agentOutdated, conflict, notFound } from "../lib/errors";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { assertRestartAllowed, startsSwitchFor } from "../lib/starts-paused";
@@ -96,6 +102,7 @@ export function createBackupRoutes(deps: AppDeps) {
 						name: CreateBackupInputSchema.shape.name.default(defaultName),
 					})
 				);
+				yield* attemptSync(() => assertBackupsAllowed(server));
 				const wantOffsite =
 					input.offsite ??
 					(yield* attempt(() => offsite.defaultOffsite(server)));
@@ -139,9 +146,10 @@ export function createBackupRoutes(deps: AppDeps) {
 			Effect.gen(function* () {
 				const c = yield* HonoContext;
 				const user = yield* CurrentUser;
-				const { serverId } = yield* CurrentServer;
+				const { server, serverId } = yield* CurrentServer;
 				const { offsite } = yield* Deps;
 				const backupId = yield* backupIdParam;
+				yield* attemptSync(() => assertBackupsAllowed(server));
 				extendRequestTimeout(c, rpcTimeoutFor("backup.upload"));
 				const record = yield* attempt(() =>
 					offsite.upload(serverId, backupId, {
@@ -165,9 +173,18 @@ export function createBackupRoutes(deps: AppDeps) {
 			Effect.gen(function* () {
 				const c = yield* HonoContext;
 				const user = yield* CurrentUser;
-				const { serverId } = yield* CurrentServer;
+				const { server, serverId } = yield* CurrentServer;
 				const { offsite } = yield* Deps;
 				const backupId = yield* backupIdParam;
+				if (isAdopted(server)) {
+					const copy = yield* attempt(() =>
+						BackupRecord.findOne({ backupId, serverId: server._id })
+							.select({ uploadedAt: 1 })
+							.lean()
+							.exec()
+					);
+					yield* attemptSync(() => assertCopyChecked(server, copy?.uploadedAt));
+				}
 				const url = yield* attempt(() =>
 					offsite.downloadUrl(serverId, backupId)
 				);
@@ -197,6 +214,7 @@ export function createBackupRoutes(deps: AppDeps) {
 				const { server, serverId } = yield* CurrentServer;
 				const { config, offsite } = yield* Deps;
 				const backupId = yield* backupIdParam;
+				yield* attemptSync(() => assertBackupsAllowed(server));
 				// Starts paused: a restore stops a running game and starts it again.
 				yield* attemptSync(() =>
 					assertRestartAllowed(

@@ -131,7 +131,7 @@ describe("catalogue prices per location (#106)", () => {
 	it("follow a changed price book", () => {
 		installOpenLocations(AZURE_LOCATION_IDS);
 		const before = listedPrice(buildCatalog("usage"), "spark", "eastus");
-		const spark = SEED_PRICE_BOOK.plans.spark;
+		const { spark } = SEED_PRICE_BOOK.plans;
 		if (!(before && spark)) {
 			throw new Error("spark has no price");
 		}

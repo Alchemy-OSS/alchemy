@@ -23,12 +23,14 @@ import {
 	type RpcResult,
 } from "@alchemy/shared/protocol";
 
+import { backupRpcRefusal } from "../lib/adopted-backups";
 import { createLogger, errorMessage } from "../lib/logger";
 import {
 	agentRuntimeConfig,
 	callAgentRpc,
 	type StartsSwitch,
 } from "../lib/starts-paused";
+import type { ConnectionMeta } from "./connection-meta";
 import {
 	AGENT_REQUEST_BURST_SECONDS,
 	AGENT_REQUESTS_PER_SECOND,
@@ -68,17 +70,6 @@ export interface AgentSocket {
 }
 
 export type HelloMessage = Extract<AgentToControlMessage, { type: "hello" }>;
-
-export interface ConnectionMeta {
-	/** Capabilities from `hello.features` (unknown dropped); empty before the hello and for pre-v2 agents. */
-	features?: AgentFeature[];
-	/** Remote address of the tunnel (trusted X-Forwarded-For only from loopback). */
-	remoteIp?: string | null;
-	/** Complimentary server (`helloUpdate`): starts are never paused for it. */
-	startsExempt?: boolean;
-	/** True when the agent authenticated with the freshly rotated (pending) token. */
-	usedNextToken: boolean;
-}
 
 export interface AgentConnection {
 	/** Byte bucket (v3 H10); `rpc_result` frames answering a call are exempt. */
@@ -576,6 +567,10 @@ export class TunnelHub implements StartsSwitch {
 		)[method];
 		if (feature && !(conn.meta.features ?? []).includes(feature)) {
 			return Promise.reject(new FeatureMissingError(feature));
+		}
+		const refusal = backupRpcRefusal(method, conn.meta.backupsBlock);
+		if (refusal) {
+			return Promise.reject(refusal);
 		}
 		return this.startsPaused && !conn.meta.startsExempt
 			? callAgentRpc(this, conn.rpc, method, params, options)

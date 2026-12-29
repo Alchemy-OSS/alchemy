@@ -54,6 +54,7 @@ import {
 	markOpening,
 	networkFailureMessage,
 	providerRefusalHit,
+	pushedOnSuccess,
 	releasedLabel,
 	rotatesToken,
 	runningFields,
@@ -822,7 +823,7 @@ export class ProvisionerWorker {
 		const update: UpdateQuery<GameServerFields> = {
 			$set: keepAdvanced ? set : { ...set, ...next },
 			...releasedLabel(action),
-			...(vm.roundUp ? { $push: { "billing.vmRoundUps": vm.roundUp } } : {}),
+			...pushedOnSuccess(action, vm.roundUp, fresh),
 		};
 		await store.update(serverId, update);
 		jobLog.line(`[${new Date().toISOString()}] ${action} succeeded`);

@@ -1,7 +1,15 @@
-import type { PolarClient } from "@alchemy/auth/lib/payments";
+import {
+	ALCHEMY_CUSTOMER_METADATA,
+	isAlchemyCustomer,
+	type PolarClient,
+} from "@alchemy/auth/lib/payments";
 
 import { createLogger, errorMessage } from "../lib/logger";
+import { findSessionUser } from "../services/users";
+import { alchemyRunsOn } from "./polar-customer-holdings";
+import { isNotFound, type PolarCustomer } from "./polar-own-customer";
 import {
+	alchemyProductIds,
 	type PolarCustomerLinks,
 	polarCustomerLinks,
 } from "./polar-shared-customer";
@@ -17,34 +25,50 @@ export interface PolarCustomerUser {
 
 type PolarCustomers = Pick<
 	PolarClient["customers"],
-	"create" | "get" | "getExternal" | "list"
+	"create" | "get" | "getExternal" | "list" | "update"
 >;
 
-function isNotFound(error: unknown): boolean {
-	if (!error || typeof error !== "object") {
-		return false;
-	}
-	const { statusCode, error: code } = error as {
-		error?: unknown;
-		statusCode?: unknown;
-	};
-	return statusCode === 404 || code === "ResourceNotFound";
-}
+/** Whether an Alchemy subscription still runs on this Polar customer. */
+type RunsOn = (customerId: string) => Promise<boolean>;
 
-/** Whether the Polar customer with this id still exists (not deleted). */
-async function customerExists(
+/** The Polar customer with this id, or null when it is gone (deleted). */
+async function findCustomer(
 	customers: PolarCustomers,
 	id: string
-): Promise<boolean> {
+): Promise<PolarCustomer | null> {
 	try {
 		const customer = await customers.get({ id });
-		return !(customer as { deletedAt?: unknown }).deletedAt;
+		return customer.deletedAt ? null : customer;
 	} catch (error) {
 		if (isNotFound(error)) {
-			return false;
+			return null;
 		}
 		throw error;
 	}
+}
+
+/**
+ * Writes the account id onto a customer Alchemy created that still lacks it
+ * (the sign-up was cut off in between). Any other customer stays as it is.
+ */
+async function nameOwnCustomer(
+	customers: Pick<PolarCustomers, "update">,
+	customer: PolarCustomer,
+	userId: string
+): Promise<boolean> {
+	if (customer.externalId || !isAlchemyCustomer(customer)) {
+		return false;
+	}
+	await customers.update({
+		customerUpdate: { externalId: userId },
+		id: customer.id,
+	});
+	log.info("polar customer of a sign-up named", { userId });
+	return true;
+}
+
+function sameEmail(a: string | null | undefined, b: string): boolean {
+	return a?.toLowerCase() === b.toLowerCase();
 }
 
 /**
@@ -56,16 +80,40 @@ async function customerExists(
  * already exists (another A Major product's, #53, or one made outside any
  * account), links the account to it: the account pays through it by its
  * Polar id (`links`, see `./polar-shared-customer`), and its external id is
- * never changed (#89 M7).
- * Each account is checked once per process; a failure is logged and the
- * request goes on unchanged.
+ * never changed (#89 M7). Only a customer Alchemy created gets the account
+ * id when it lacks it.
+ * Each account is checked once per process and email; a failure is logged
+ * and the request goes on unchanged.
  */
 export function polarCustomerLinker(
 	customers: PolarCustomers,
-	links: () => PolarCustomerLinks = polarCustomerLinks
+	links: () => PolarCustomerLinks = polarCustomerLinks,
+	runsOn: RunsOn = () => Promise.resolve(true)
 ) {
-	const linked = new Set<string>();
+	/** Checked accounts, with the email they had. */
+	const linked = new Map<string, string>();
 	const running = new Map<string, Promise<void>>();
+
+	/**
+	 * A customer pays for one account. Another account linked to it (its
+	 * email has changed since) gives it up once nothing of it runs there.
+	 */
+	async function releaseFrom(
+		store: PolarCustomerLinks,
+		customerId: string,
+		userId: string
+	): Promise<void> {
+		const holder = await store.accountIdOf(customerId);
+		if (!holder || holder === userId) {
+			return;
+		}
+		if (await runsOn(customerId)) {
+			throw new Error("Polar customer still pays for another account");
+		}
+		await store.unlink(holder);
+		linked.delete(holder);
+		log.info("shared polar customer released", { userId: holder });
+	}
 
 	async function link(user: PolarCustomerUser): Promise<void> {
 		try {
@@ -79,10 +127,19 @@ export function polarCustomerLinker(
 		const store = links();
 		const shared = await store.customerIdOf(user.id);
 		if (shared) {
-			// #89 M6: the link holds while its customer exists, also after an
-			// email change: the account's subscriptions and renewals stay on
-			// it. Only a customer that is gone is unlinked.
-			if (await customerExists(customers, shared)) {
+			const customer = await findCustomer(customers, shared);
+			if (customer && (await nameOwnCustomer(customers, customer, user.id))) {
+				await store.unlink(user.id);
+				return;
+			}
+			// #89 M6: the link holds while the email matches, and after an
+			// email change while the account's subscriptions run on it. A
+			// customer that is gone, or that has another email and nothing of
+			// Alchemy, is unlinked.
+			if (
+				customer &&
+				(sameEmail(customer.email, user.email) || (await runsOn(shared)))
+			) {
 				return;
 			}
 			await store.unlink(user.id);
@@ -96,6 +153,7 @@ export function polarCustomerLinker(
 			await customers.create({
 				email: user.email,
 				externalId: user.id,
+				metadata: { ...ALCHEMY_CUSTOMER_METADATA },
 				name: user.name ?? undefined,
 			});
 			log.info("polar customer created for account", { userId: user.id });
@@ -104,6 +162,10 @@ export function polarCustomerLinker(
 		if (!user.emailVerified) {
 			// An unconfirmed address proves nothing about who paid with it.
 			throw new Error("Polar customer found, but the email is not verified");
+		}
+		await releaseFrom(store, existing.id, user.id);
+		if (await nameOwnCustomer(customers, existing, user.id)) {
+			return;
 		}
 		// Never move a customer between accounts, and never stamp Alchemy's
 		// account id onto a customer Alchemy did not create (#89 M7): deleting
@@ -117,14 +179,14 @@ export function polarCustomerLinker(
 	}
 
 	return async function ensure(user: PolarCustomerUser): Promise<void> {
-		if (linked.has(user.id)) {
+		if (linked.get(user.id) === user.email) {
 			return;
 		}
 		let pending = running.get(user.id);
 		if (!pending) {
 			pending = link(user)
 				.then(() => {
-					linked.add(user.id);
+					linked.set(user.id, user.email);
 				})
 				.finally(() => running.delete(user.id));
 			running.set(user.id, pending);
@@ -136,6 +198,46 @@ export function polarCustomerLinker(
 				error: errorMessage(error),
 				userId: user.id,
 			});
+		}
+	};
+}
+
+type EnsurePolarCustomer = ReturnType<typeof polarCustomerLinker>;
+
+const linkers = new WeakMap<object, EnsurePolarCustomer>();
+
+/** The linker of this Polar client; every caller shares one, with its cache. */
+export function polarCustomerLinkerFor(
+	polar: Pick<PolarClient, "customers" | "subscriptions">,
+	products: Record<string, string>
+): EnsurePolarCustomer {
+	const known = linkers.get(polar);
+	if (known) {
+		return known;
+	}
+	const productIds = alchemyProductIds(products);
+	const ensure = polarCustomerLinker(
+		polar.customers,
+		polarCustomerLinks,
+		(customerId) => alchemyRunsOn(polar, customerId, productIds)
+	);
+	linkers.set(polar, ensure);
+	return ensure;
+}
+
+/**
+ * Runs before a checkout names its customer (`installCheckoutPreparation`),
+ * so an account that has never opened its Billing card is linked too.
+ */
+export function linkBeforeCheckout(
+	polar: Pick<PolarClient, "customers" | "subscriptions">,
+	products: Record<string, string>
+) {
+	const ensure = polarCustomerLinkerFor(polar, products);
+	return async (accountId: string): Promise<void> => {
+		const user = await findSessionUser(accountId);
+		if (user?.email) {
+			await ensure(user);
 		}
 	};
 }

@@ -9,6 +9,7 @@ import {
 import { TrialClaim } from "@alchemy/db/models/trial-claim.model";
 
 import { canonicalEmail } from "../lib/canonical-email";
+import { accountEvent } from "./account-events";
 import { logActivity } from "./activity";
 import { FREE_MINUTES_TOTAL, type TrialServiceDeps } from "./trial-shared";
 
@@ -77,6 +78,14 @@ export async function endServerTrial(
 	const updated = await store.update(
 		serverId,
 		{
+			// Issue #107: only a paid upgrade sets the billing mode.
+			...("billing.mode" in extra
+				? {
+						$push: {
+							accountEvents: accountEvent("billing.paid", server.userId),
+						},
+					}
+				: {}),
 			// v5 B2: the paid server starts without the Static IP add-on (it
 			// had no Floating IP as a trial); the owner may add it later.
 			$set: {

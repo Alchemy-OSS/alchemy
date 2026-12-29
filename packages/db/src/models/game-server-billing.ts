@@ -73,8 +73,20 @@ export interface UpgradeCheckout {
 }
 
 export interface GameServerBillingReview {
+	/**
+	 * Issue #107: the canceled subscription the account webhook was told
+	 * about, so its end is not a second event. Null once it is resumed.
+	 */
+	canceledSubscriptionId?: string | null;
 	/** #117: the hours of a Flex server paid from credit; null / absent otherwise. */
 	flex?: GameServerFlex | null;
+	/** Issue #107: refunded Polar orders the account webhook was told about. */
+	refundedOrderIds?: string[];
+	/**
+	 * Issue #107: when Polar created the newest renewal order the account
+	 * webhook was told about.
+	 */
+	renewedOrderAt?: Date | null;
 	/**
 	 * Money review #5: when the owner of a server created before the Static
 	 * IP add-on was told that its Floating IP will be billed; billing starts
@@ -139,7 +151,10 @@ export interface GameServerBilling extends GameServerBillingReview {
 
 /** Schema paths of {@link GameServerBillingReview} (spread into `billing`). */
 export const gameServerBillingReviewPaths = {
+	canceledSubscriptionId: { type: String },
 	flex: { default: null, type: Schema.Types.Mixed },
+	refundedOrderIds: { default: undefined, type: [String] },
+	renewedOrderAt: { type: Date },
 	staticIpNoticeAt: { default: null, type: Date },
 	unpaidFinalBackup: { default: null, type: Schema.Types.Mixed },
 	unpaidSince: { default: null, type: Date },

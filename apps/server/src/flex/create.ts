@@ -12,10 +12,11 @@ import {
 import { type GameDefinition, gameCountsPlayers } from "@alchemy/shared/games";
 import { LOCATIONS } from "@alchemy/shared/locations";
 
-import { ApiHttpError, badRequest, forbidden } from "../lib/errors";
+import { ApiHttpError, badRequest } from "../lib/errors";
 import { assertStartsAllowed } from "../lib/starts-paused";
 import { newServerFields } from "../routes/new-server-fields";
 import {
+	type CreateIntent,
 	createdWithKey,
 	insertWithUniqueSlug,
 	oneCreateAtATime,
@@ -23,6 +24,11 @@ import {
 import { logCreated } from "../routes/server-created-activity";
 import { resolveCreateInput } from "../routes/servers";
 import { assertConsent } from "../services/account-state";
+import {
+	assertRoomForServer,
+	countOwnedServers,
+	serverLimitFor,
+} from "../services/server-limit";
 import { capacityUnavailable } from "../services/server-rules";
 import type { AppDeps } from "../types";
 import { newFlexLedger } from "./ledger";
@@ -77,8 +83,9 @@ const refusalError = (refusal: { code: string; message: string }) =>
 	);
 
 export interface FlexCreateRequest {
-	idempotencyKey: string | null;
 	input: FlexCreateInput;
+	/** The request's `Idempotency-Key` and body hash, when it had one. */
+	intent: CreateIntent | null;
 	userId: string;
 }
 
@@ -94,9 +101,9 @@ export async function createFlexServer(
 	request: FlexCreateRequest
 ): Promise<{ created: boolean; server: GameServerDoc }> {
 	const { config, flex, queue } = deps;
-	const { idempotencyKey, input, userId } = request;
+	const { input, intent, userId } = request;
 	return await oneCreateAtATime(userId, async () => {
-		const replay = await createdWithKey(userId, idempotencyKey);
+		const replay = await createdWithKey(userId, intent);
 		if (replay) {
 			return { created: false, server: replay };
 		}
@@ -112,9 +119,10 @@ export async function createFlexServer(
 			staticIp: false,
 			trial: false,
 		};
-		const [, count] = await Promise.all([
+		const [, count, limit] = await Promise.all([
 			assertConsent(userId),
-			GameServer.countDocuments({ status: { $ne: "deleted" }, userId }).exec(),
+			countOwnedServers(userId),
+			serverLimitFor(userId, config),
 		]);
 		const { game, plan } = resolveCreateInput(
 			createInput,
@@ -122,11 +130,7 @@ export async function createFlexServer(
 			config
 		);
 		assertFlexGame(game);
-		if (count >= config.maxServersPerUser) {
-			throw forbidden(
-				`You can have at most ${config.maxServersPerUser} servers`
-			);
-		}
+		assertRoomForServer(count, limit);
 		const now = new Date();
 		const ledger = newFlexLedger(size.id, now);
 		// Nothing is placed or written for an owner who cannot pay the hour.
@@ -160,7 +164,7 @@ export async function createFlexServer(
 			autoWake: { enabled: game.wakeOnConnect },
 			billing,
 			host,
-			...(idempotencyKey ? { idempotencyKey } : {}),
+			...intent,
 			status: "queued",
 			statusMessage: "Queued for provisioning",
 		});

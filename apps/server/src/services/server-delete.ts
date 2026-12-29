@@ -21,6 +21,7 @@ import { ADOPTED_SERVER_CODE } from "../lib/adopted";
 import { conflict, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
+import { accountEvent } from "./account-events";
 import { logActivity } from "./activity";
 
 const log = createLogger("server-delete");
@@ -239,16 +240,23 @@ export async function requestServerDeletion(
 	}
 	if (neverProvisioned) {
 		// Never provisioned: no DNS records exist, so the names are free now.
-		const deleted = await store.update(serverId, {
-			$set: {
-				...RELEASED_NAMES,
-				deletedAt: new Date(),
-				desiredState: "deleted",
-				status: "deleted",
-				statusMessage: null,
+		const deleted = await store.update(
+			serverId,
+			{
+				$push: {
+					accountEvents: accountEvent("server.deleted", server.userId),
+				},
+				$set: {
+					...RELEASED_NAMES,
+					deletedAt: new Date(),
+					desiredState: "deleted",
+					status: "deleted",
+					statusMessage: null,
+				},
+				$unset: { subdomain: "" },
 			},
-			$unset: { subdomain: "" },
-		});
+			{ status: "deleting" }
+		);
 		return deleted ?? claimed;
 	}
 	await queue.enqueue(serverId, "destroy", { maxAttempts: 5 });

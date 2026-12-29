@@ -6,7 +6,7 @@ import { Hono } from "hono";
 
 import { ApiHttpError, conflict } from "../lib/errors";
 import { readJson } from "../lib/validate";
-import { readIdempotencyKey } from "../routes/server-create-guard";
+import { readCreateIntent } from "../routes/server-create-guard";
 import { assertAccountScope, satisfies, serverFor } from "../services/access";
 import { requireUser } from "../services/session";
 import type { AppDeps, AppEnv } from "../types";
@@ -35,11 +35,11 @@ export function createFlexRoutes(deps: AppDeps) {
 		}
 		// #89 N2: a key scoped to some servers never creates one.
 		assertAccountScope(c.var.principal?.scope, "create servers");
-		const idempotencyKey = readIdempotencyKey(c.req.header("Idempotency-Key"));
+		const intent = await readCreateIntent(c);
 		const input = await readJson(c, FlexCreateInputSchema);
 		const { created, server } = await createFlexServer(deps, {
-			idempotencyKey,
 			input,
+			intent,
 			userId: c.var.user.id,
 		});
 		return c.json(

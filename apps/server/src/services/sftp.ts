@@ -86,6 +86,8 @@ export class SftpService {
 		refillPerSecond: SFTP_AUTH_REQUESTS_PER_MINUTE / 60,
 	});
 	private readonly loginActivity = new Map<string, number>();
+	/** Revokes the database did not take, by server: stored on the next sweep. */
+	private readonly unstoredRevokes = new Map<string, Set<string>>();
 
 	constructor(options: {
 		dnsZone: string | null;
@@ -197,7 +199,11 @@ export class SftpService {
 				{ $addToSet: { sftpRevokePending: { $each: pending } } }
 			).exec();
 		} catch (error) {
-			log.error("sftp.revoke could not be deferred", {
+			this.unstoredRevokes.set(
+				serverId,
+				new Set([...(this.unstoredRevokes.get(serverId) ?? []), ...pending])
+			);
+			log.error("sftp.revoke could not be stored; kept until the next sweep", {
 				error: errorMessage(error),
 				serverId,
 			});
@@ -208,9 +214,15 @@ export class SftpService {
 	 * Send the revokes stored while the agent was away: of `serverId` (its
 	 * agent was just welcomed), or else of every connected server (the
 	 * maintenance sweep: a standby stored them while the agent was already
-	 * back on the main API). Returns the servers flushed.
+	 * back on the main API). Revokes that could not be stored are stored
+	 * first (#89). Returns the servers flushed.
 	 */
 	async flushDeferredRevokes(serverId?: string): Promise<number> {
+		const unstored = [...this.unstoredRevokes];
+		this.unstoredRevokes.clear();
+		await Promise.all(
+			unstored.map(([id, userIds]) => this.deferRevoke(id, [...userIds]))
+		);
 		const servers = await GameServer.find({
 			...(serverId ? { _id: serverId } : {}),
 			"sftpRevokePending.0": { $exists: true },

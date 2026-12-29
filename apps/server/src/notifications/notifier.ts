@@ -5,6 +5,7 @@ import {
 	type NotificationChannelFields,
 } from "@alchemy/db/models/notification-channel.model";
 import { NotificationOutbox } from "@alchemy/db/models/notification-outbox.model";
+import { ACCOUNT_WEBHOOK_MAX_ATTEMPTS } from "@alchemy/shared/account-webhook";
 import {
 	maskNotificationTarget,
 	NOTIFICATION_EVENT_INFO,
@@ -18,7 +19,7 @@ import { assertPublicUrl, type HostResolver } from "../lib/public-host";
 import { type PlatformSecret, SecretBox } from "../lib/secret-box";
 import { countFailedNotification } from "../observability/counters";
 import { onActivity } from "../services/activity";
-import { findUser } from "../services/users";
+import { accountWebhookBackoffMs, queueAccountEvents } from "./account-events";
 import {
 	type ActivityEntry,
 	type ActivityNotification,
@@ -27,8 +28,9 @@ import {
 	crashLoopNotification,
 	notificationForActivity,
 } from "./activity-map";
+import { emailChannelDisabled } from "./channel-disabled";
 import { DeliveryError, type DeliveryTarget, deliver } from "./deliver";
-import { buildPayload, channelDisabledEmail } from "./render";
+import { buildPayload } from "./render";
 
 const log = createLogger("notifications");
 
@@ -258,6 +260,11 @@ export class Notifier {
 	 * channel that failed or was slow is skipped for the rest of the pass.
 	 */
 	async deliverDue(now = new Date()): Promise<number> {
+		await queueAccountEvents(now).catch((error) =>
+			log.warn("queueing account webhook events failed", {
+				error: errorMessage(error),
+			})
+		);
 		const busy = new Set<string>();
 		let claimed = 0;
 		let delivered = 0;
@@ -325,13 +332,6 @@ export class Notifier {
 		channel: ChannelLean,
 		server: { id: string; name: string }
 	): Promise<{ error: string | null; ok: boolean }> {
-		const target = this.deliveryTarget(channel);
-		if (!target) {
-			return {
-				error: "The stored destination cannot be read; enter it again",
-				ok: false,
-			};
-		}
 		const event = channel.events[0] ?? "server.crashed";
 		const payload = buildPayload(`test-${Date.now().toString(36)}`, {
 			data: {},
@@ -341,6 +341,21 @@ export class Notifier {
 			server,
 			test: true,
 		});
+		return await this.deliverNow(channel, payload);
+	}
+
+	/** Send a test payload right away and note the result on the channel. */
+	async deliverNow(
+		channel: ChannelLean,
+		payload: Parameters<typeof deliver>[2]
+	): Promise<{ error: string | null; ok: boolean }> {
+		const target = this.deliveryTarget(channel);
+		if (!target) {
+			return {
+				error: "The stored destination cannot be read; enter it again",
+				ok: false,
+			};
+		}
 		try {
 			await deliver(this.deliveryDeps(), target, payload);
 			await NotificationChannel.updateOne(
@@ -491,15 +506,14 @@ export class Notifier {
 		const permanent = error instanceof DeliveryError && error.permanent;
 		// Rate limits count toward the entry's attempt cap (only the channel's
 		// failCount ignores them), and never retry sooner than the floor.
-		const exhausted = permanent || attempts >= NOTIFICATION_MAX_ATTEMPTS;
+		const [maxAttempts, backoffMs] = channel.accountId
+			? [ACCOUNT_WEBHOOK_MAX_ATTEMPTS, accountWebhookBackoffMs(attempts)]
+			: [NOTIFICATION_MAX_ATTEMPTS, notificationBackoffMs(attempts)];
+		const exhausted = permanent || attempts >= maxAttempts;
 		const delayMs =
 			rateLimited && error instanceof DeliveryError
-				? Math.max(
-						error.retryAfterMs ?? 0,
-						MIN_RATE_LIMIT_DELAY_MS,
-						notificationBackoffMs(attempts)
-					)
-				: notificationBackoffMs(attempts);
+				? Math.max(error.retryAfterMs ?? 0, MIN_RATE_LIMIT_DELAY_MS, backoffMs)
+				: backoffMs;
 		await NotificationOutbox.updateOne(
 			{ _id: entry._id },
 			{
@@ -513,6 +527,14 @@ export class Notifier {
 				},
 			}
 		).exec();
+		if (channel.accountId) {
+			// The account webhook is never turned off; its entries end on their own.
+			await NotificationChannel.updateOne(
+				{ _id: channel._id },
+				{ $set: { lastError: message } }
+			).exec();
+			return;
+		}
 		if (rateLimited) {
 			// The destination is up; a rate limit is not the channel's fault.
 			return;
@@ -559,37 +581,11 @@ export class Notifier {
 			channelId: channel._id.toString(),
 			failCount: disabled.failCount,
 		});
-		await this.emailOwner(disabled);
-	}
-
-	private async emailOwner(channel: ChannelLean): Promise<void> {
-		const [owner, server] = await Promise.all([
-			findUser(channel.ownerId),
-			channel.serverId
-				? GameServer.findById(channel.serverId)
-						.select({ name: 1 })
-						.lean()
-						.exec()
-				: Promise.resolve(null),
-		]);
-		if (!(owner?.email && server)) {
-			return;
-		}
-		const message = await channelDisabledEmail({
-			channelLabel: `${channel.name ? `"${channel.name}" ` : ""}(${channel.kind}, ${this.targetPreview(channel)})`,
-			lastError: channel.lastError,
-			serverId: server._id.toString(),
-			serverName: server.name,
-			to: owner.email,
+		await emailChannelDisabled(disabled, {
+			email: this.options.email,
+			logEmailsWithoutTransport: this.options.logEmailsWithoutTransport,
+			targetPreview: this.targetPreview(disabled),
 			webUrl: this.options.webUrl,
 		});
-		if (this.options.email) {
-			await this.options.email.send(message);
-		} else if (this.options.logEmailsWithoutTransport) {
-			log.info("channel-disabled email (no email transport)", {
-				subject: message.subject,
-				to: owner.email,
-			});
-		}
 	}
 }

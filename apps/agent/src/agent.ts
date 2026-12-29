@@ -27,6 +27,7 @@ import { DiskMonitor } from "./disk";
 import { FileManager } from "./fs";
 import { GameManager } from "./game";
 import { checkEgress, checkSnat, HealthReporter, readSnatIpv4 } from "./health";
+import { hiddenNamesSince, logHiddenNames } from "./hidden-names-state";
 import { configureLog, createLogger, registerSecret } from "./log";
 import { discoverPublicIps } from "./metadata";
 import { gameFileOwnership } from "./owner";
@@ -76,19 +77,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	configureLog(config.logLevel, config.serverId);
 	registerSecret(config.token);
 	setHiddenNames(config.hiddenNames);
-	if (config.runtime === "systemd") {
-		// The config refuses a systemd agent without AGENT_HIDDEN_NAMES; an
-		// explicit "none" gets here with nothing hidden, so say it loudly.
-		if (config.hiddenNames.length === 0) {
-			log.error(
-				'adopted server with AGENT_HIDDEN_NAMES="none": no file is protected from the file manager, search, archives or backups'
-			);
-		} else {
-			log.info("protected file names set", {
-				count: config.hiddenNames.length,
-			});
-		}
-	}
+	logHiddenNames(config);
 	await waitForVolume([config.dataDir, config.backupDir]);
 	await growDataVolume(config).catch((error) =>
 		log.warn("volume filesystem grow failed", error)
@@ -96,6 +85,10 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	await mkdir(config.dataDir, { recursive: true });
 	await mkdir(config.backupDir, { recursive: true });
 	await mkdir(config.stateDir, { mode: 0o700, recursive: true });
+	const namesSince = await hiddenNamesSince(
+		config.stateDir,
+		config.hiddenNames
+	);
 	await hardenDataVolume(config).catch((error) =>
 		log.warn("volume mount hardening failed", error)
 	);
@@ -393,6 +386,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 				...(AGENT_BUILD_ID ? { buildId: AGENT_BUILD_ID } : {}),
 				egress,
 				features: [...features],
+				hiddenNamesSince: namesSince,
 				hostname: hostname(),
 				protocolVersion: AGENT_PROTOCOL_VERSION,
 				publicIpv4: ips.ipv4,

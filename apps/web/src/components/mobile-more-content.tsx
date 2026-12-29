@@ -4,6 +4,7 @@ import { GITHUB_URL } from "@alchemy/shared/github";
 import { cn } from "@alchemy/ui/lib/utils";
 import {
 	BookOpen,
+	Coins,
 	CreditCard,
 	FileDown,
 	HardDriveUpload,
@@ -18,6 +19,7 @@ import {
 	ShieldCheck,
 	SlidersHorizontal,
 	Tag,
+	Webhook,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -26,6 +28,7 @@ import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { useCreditsAvailable } from "@/lib/credits";
 import { type MobileBarMode, signInHref } from "@/lib/mobile-bar";
 import { routes } from "@/lib/routes";
 import { useSignOut } from "@/lib/sign-out";
@@ -52,6 +55,7 @@ export function MoreContent({
 	const pathname = usePathname();
 	const { data: session } = authClient.useSession();
 	const billingEnabled = useBillingEnabled();
+	const creditsAvailable = useCreditsAvailable();
 	const account = useAccount(Boolean(session));
 	const features = useFeatures();
 	const signIn = signInHref(pathname);
@@ -95,6 +99,15 @@ export function MoreContent({
 							<CreditCard aria-hidden /> Billing
 						</button>
 					) : null}
+					{creditsAvailable ? (
+						<Link
+							aria-current={page(routes.accountWallet)}
+							className={ROW}
+							href={routes.accountWallet}
+						>
+							<Coins aria-hidden /> Credits
+						</Link>
+					) : null}
 					{account.data ? (
 						<>
 							<Link
@@ -124,6 +137,13 @@ export function MoreContent({
 					) : null}
 					{account.data ? (
 						<>
+							<Link
+								aria-current={page(routes.accountWebhook)}
+								className={ROW}
+								href={routes.accountWebhook}
+							>
+								<Webhook aria-hidden /> Webhook
+							</Link>
 							<Link
 								aria-current={page(routes.accountAudit)}
 								className={ROW}

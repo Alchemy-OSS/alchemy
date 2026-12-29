@@ -25,6 +25,7 @@ export class FakeAgent {
 	readonly handlers: Record<string, RpcHandler>;
 	private readonly features: string[];
 	private readonly buildId: string | undefined;
+	private readonly hiddenNamesSince: number | null | undefined;
 
 	constructor(
 		hub: TunnelHub,
@@ -33,6 +34,8 @@ export class FakeAgent {
 			buildId?: string;
 			features?: string[];
 			handlers?: Record<string, RpcHandler>;
+			/** `hello.hiddenNamesSince`; left out like an older agent when undefined. */
+			hiddenNamesSince?: number | null;
 		} = {}
 	) {
 		this.hub = hub;
@@ -40,6 +43,7 @@ export class FakeAgent {
 		this.handlers = options.handlers ?? {};
 		this.features = options.features ?? [];
 		this.buildId = options.buildId;
+		this.hiddenNamesSince = options.hiddenNamesSince;
 	}
 
 	async connect(state = "running"): Promise<void> {
@@ -62,6 +66,9 @@ export class FakeAgent {
 				agentVersion: "test",
 				...(this.buildId ? { buildId: this.buildId } : {}),
 				features: this.features,
+				...(this.hiddenNamesSince === undefined
+					? {}
+					: { hiddenNamesSince: this.hiddenNamesSince }),
 				hostname: "vm",
 				protocolVersion: 1,
 				publicIpv4: "1.2.3.4",

@@ -20,6 +20,8 @@ export type NotificationDisabledReason =
 
 /** A destination for a server's event notifications (v3 F1). */
 export interface NotificationChannelFields {
+	/** Issue #107: the account whose one webhook this is; absent on a server's channels. */
+	accountId?: string;
 	createdAt: Date;
 	/** User who created the channel. */
 	createdBy: string;
@@ -37,7 +39,7 @@ export interface NotificationChannelFields {
 	ownerId: string;
 	/** Webhook signing secret, encrypted like `target`; null for other kinds. */
 	secret: string | null;
-	/** The server; null is reserved for account-wide channels (later). */
+	/** The server; null for the account webhook. */
 	serverId: Types.ObjectId | null;
 	/** Webhook URL or email address, encrypted at rest (never returned). */
 	target: string;
@@ -46,6 +48,7 @@ export interface NotificationChannelFields {
 
 const notificationChannelSchema = new Schema<NotificationChannelFields>(
 	{
+		accountId: { type: String },
 		createdBy: { required: true, type: String },
 		disabledReason: {
 			default: null,
@@ -69,6 +72,15 @@ const notificationChannelSchema = new Schema<NotificationChannelFields>(
 
 /** A server's channels in creation order; the notifier's event lookup. */
 notificationChannelSchema.index({ serverId: 1, createdAt: 1 });
+/** Issue #107: one webhook per account. */
+notificationChannelSchema.index(
+	{ accountId: 1 },
+	{
+		name: "account_webhook_unique",
+		partialFilterExpression: { accountId: { $type: "string" } },
+		unique: true,
+	}
+);
 
 export type NotificationChannelDoc =
 	HydratedDocument<NotificationChannelFields>;

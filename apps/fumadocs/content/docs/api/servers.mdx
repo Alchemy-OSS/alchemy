@@ -13,7 +13,7 @@ icon: Server
 | GET | `/api/account` | | `AccountDto` (user, `isAdmin`, trial status) | |
 | GET | `/api/account/trial` | | `TrialStatusDto` | |
 | GET | `/api/subdomains/:label/available` | | `SubdomainAvailability` | |
-| GET | `/api/servers` | | `{ servers: GameServerDto[] }` (owned and shared, newest first) | |
+| GET | `/api/servers?externalRef=order-42` | | `{ servers: GameServerDto[] }` (owned and shared, newest first; with `externalRef` only your own servers with that [partner reference](/docs/api/partners)) | |
 | POST | `/api/servers` | `CreateServerInput` | `CreateServerResponse` | |
 | GET | `/api/servers/:id` | | `GameServerDto` | any |
 | PATCH | `/api/servers/:id` | `UpdateServerInput` | `GameServerDto` | `settings` |
@@ -132,6 +132,7 @@ interface GameServerDto {
   extraPorts?: { label: string; port: number; protocol: "tcp" | "udp"; preset: string | null }[];
   sftpEnabled?: boolean;
   publicStatus?: { enabled: boolean; publicWake: boolean; showPlayerNames: boolean };
+  externalRef?: string;              // your own id of a server sold with a partner key
   cpu?: { shared: boolean; vcpu?: number }; // the server's own machine; absent: the plan's CPU in its location
   trial?: { freeHoursRemaining: number; deletionScheduledAt: string | null } | null; // self-hosted trial servers only
 }
@@ -172,6 +173,11 @@ another new server still waits for its first payment). Any paid create answers
 plan), even with no server left. The checkout endpoints and every change that raises
 what the owner pays (a larger plan, more add-on units) answer `402 payment_required`
 too while that invoice is open; a change that costs the same or less does not.
+
+Send an `Idempotency-Key` header (8 to 128 characters) to repeat a create safely. The
+same key with the same body answers `200` with the server the first request made; the
+same key with another body answers `409 idempotency_conflict`.
+
 Validation rules:
 
 - `location` is optional: without it the platform picks one of its open locations, so
@@ -182,8 +188,9 @@ Validation rules:
 - The plan must support the game (enough RAM and Volume space). For example, CS2
   needs Medium or larger.
 - Variables must be defined by the game and editable.
-- A user can own at most `MAX_SERVERS_PER_USER` servers (default 5). Servers
-  shared with them don't count.
+- A user can own at most `MAX_SERVERS_PER_USER` servers (default 5). An operator can
+  raise it [for one account](/docs/api/partners#server-limit). Servers shared with
+  them don't count.
 
 Send `"capacityTier": "value"` to buy the plan's [Value](/docs/value) offer, on
 spare cloud capacity at a lower price. It needs subscription billing, a plan and

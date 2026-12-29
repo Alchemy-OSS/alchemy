@@ -1,7 +1,9 @@
 import { isAdopted } from "@alchemy/db/adopted";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
+import type { GameServerAccountEvent } from "@alchemy/db/models/game-server-account-events";
 
 import type { JobQueue } from "../provisioner/queue";
+import { accountEvent } from "../services/account-events";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
 import { UNPAID_CLOCK_CLEARED, unpaidClockStart } from "./unpaid-grace";
@@ -71,6 +73,7 @@ export async function liftSuspension(
 	const lifted = await deps.store.update(
 		serverId,
 		{
+			$push: { accountEvents: accountEvent("billing.paid", server.userId) },
 			$set: {
 				desiredState: "running",
 				statusMessage: "Payment received, waking up",
@@ -94,6 +97,9 @@ export async function liftSuspension(
 /** Attempts before a suspension that keeps losing a race gives up. */
 const SUSPEND_ATTEMPTS = 3;
 
+/** A suspension younger than this may still be queueing its hibernation. */
+const SUSPENDING_MS = 10_000;
+
 /** True when a lapse may (still) suspend this server. */
 function suspendable(server: GameServerDoc): boolean {
 	return !(
@@ -110,7 +116,8 @@ function suspendable(server: GameServerDoc): boolean {
  * change in between (the server woke or slept meanwhile) made it miss and
  * the lapse was dropped while the webhook still answered OK. Now a miss
  * re-reads the server and tries again; one that never lands throws, so the
- * webhook fails and Polar delivers the event again.
+ * webhook fails and Polar delivers the event again. An event for a server
+ * that is suspended already makes sure its hibernation is queued.
  */
 export async function suspendServer(
 	deps: SuspensionDeps,
@@ -121,6 +128,7 @@ export async function suspendServer(
 	let current: GameServerDoc | null = server;
 	for (let attempt = 0; attempt < SUSPEND_ATTEMPTS; attempt += 1) {
 		if (!(current && suspendable(current))) {
+			await ensureHibernating(deps, serverId, current);
 			return;
 		}
 		if (await suspendOnce(deps, current, lapse)) {
@@ -135,6 +143,33 @@ export async function suspendServer(
 	}
 }
 
+/**
+ * An earlier event suspended the server but may have been cut off before it
+ * queued the hibernation: queue it when the server still runs without one.
+ */
+async function ensureHibernating(
+	deps: SuspensionDeps,
+	serverId: string,
+	seen: GameServerDoc | null
+): Promise<void> {
+	const since = seen?.suspendedAt?.getTime();
+	if (since === undefined || Date.now() - since < SUSPENDING_MS) {
+		return;
+	}
+	// Read again: a payment may have lifted the suspension meanwhile.
+	const server = await deps.store.findById(serverId);
+	if (
+		!server?.suspendedAt ||
+		server.status === "hibernated" ||
+		NOT_SUSPENDABLE.has(server.status) ||
+		isAdopted(server) ||
+		(await deps.queue.hasPendingJob(serverId, ["hibernate"]))
+	) {
+		return;
+	}
+	await deps.queue.enqueue(serverId, "hibernate");
+}
+
 /** One guarded suspension write; false when the server changed meanwhile. */
 async function suspendOnce(
 	deps: SuspensionDeps,
@@ -144,10 +179,18 @@ async function suspendOnce(
 	const serverId = server._id.toString();
 	const alreadyHibernated = server.status === "hibernated";
 	const now = new Date();
+	// Issue #107: reported in the same write that suspends.
+	const events = [
+		...(lapse.paymentFailed
+			? [accountEvent("billing.past_due", server.userId, now)]
+			: []),
+		accountEvent("server.suspended", server.userId, now),
+	];
 	// #64: only the first of parallel lapse events suspends (and queues).
 	const suspended = await deps.store.update(
 		serverId,
 		{
+			$push: { accountEvents: { $each: events } },
 			$set: {
 				desiredState: "hibernated",
 				statusMessage: `Suspended: ${lapse.reason}`,
@@ -163,8 +206,7 @@ async function suspendOnce(
 		return false;
 	}
 	if (!alreadyHibernated) {
-		await deps.queue.cancelQueued(serverId, "Superseded by billing suspension");
-		await deps.queue.enqueue(serverId, "hibernate");
+		await queueHibernation(deps, server, now, events);
 	}
 	await (deps.logActivity ?? logActivity)({
 		message: `Server suspended: ${lapse.reason}`,
@@ -176,4 +218,37 @@ async function suspendOnce(
 		type: "billing.suspended",
 	});
 	return true;
+}
+
+/**
+ * Queue the hibernation of a server just suspended at `suspendedAt`. When
+ * that fails the suspension is taken back, so the retried webhook or the
+ * next sweep of unpaid servers does all of it again; `events` not sent to
+ * the account webhook yet go with it, so that run reports them once.
+ */
+async function queueHibernation(
+	deps: SuspensionDeps,
+	server: GameServerDoc,
+	suspendedAt: Date,
+	events: readonly GameServerAccountEvent[]
+): Promise<void> {
+	const serverId = server._id.toString();
+	try {
+		await deps.queue.cancelQueued(serverId, "Superseded by billing suspension");
+		await deps.queue.enqueue(serverId, "hibernate");
+	} catch (error) {
+		await deps.store.update(
+			serverId,
+			{
+				$pull: { accountEvents: { id: { $in: events.map(({ id }) => id) } } },
+				$set: {
+					desiredState: server.desiredState,
+					suspendedAt: null,
+					...UNPAID_CLOCK_CLEARED,
+				},
+			},
+			{ suspendedAt }
+		);
+		throw error;
+	}
 }

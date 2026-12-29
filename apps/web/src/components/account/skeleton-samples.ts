@@ -2,6 +2,10 @@ import type {
 	AccountAuditEntryDto,
 	AccountSecurityDto,
 } from "@alchemy/shared/account-security";
+import type {
+	AccountWebhookDelivery,
+	AccountWebhookResponse,
+} from "@alchemy/shared/account-webhook";
 import type { AccountDto, GameServerDto } from "@alchemy/shared/api";
 import type { ApiKeyDto } from "@alchemy/shared/api-keys";
 import type { PrioritySupportDto } from "@alchemy/shared/priority-support";
@@ -147,3 +151,33 @@ export const SAMPLE_SFTP: SftpCredentialDto = {
 	lastUsedAt: SAMPLE_TIME,
 	sftpId: "sample1",
 };
+
+export const SAMPLE_ACCOUNT_WEBHOOK: AccountWebhookResponse = {
+	webhook: {
+		createdAt: SAMPLE_TIME,
+		id: "sample-webhook",
+		lastDeliveredAt: SAMPLE_TIME,
+		lastError: null,
+		targetPreview: "https://hooks.example.com/…",
+		updatedAt: SAMPLE_TIME,
+	},
+};
+
+const SAMPLE_DELIVERY: AccountWebhookDelivery = {
+	attempts: 1,
+	createdAt: SAMPLE_TIME,
+	event: "server.deployed",
+	id: "sample-delivery-1",
+	lastError: null,
+	nextAttemptAt: null,
+	occurredAt: SAMPLE_TIME,
+	sentAt: SAMPLE_TIME,
+	serverId: "0123456789abcdef01234567",
+	status: "sent",
+};
+
+export const SAMPLE_WEBHOOK_DELIVERIES: AccountWebhookDelivery[] = [
+	SAMPLE_DELIVERY,
+	{ ...SAMPLE_DELIVERY, event: "billing.paid", id: "sample-delivery-2" },
+	{ ...SAMPLE_DELIVERY, event: "server.created", id: "sample-delivery-3" },
+];

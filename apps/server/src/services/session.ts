@@ -100,6 +100,8 @@ const FRESH_SESSION_ROUTES: readonly [method: string, pattern: RegExp][] = [
 	["POST", /^\/api\/account\/(?:api-keys|sftp)\/?$/],
 	["PATCH", /^\/api\/account\/api-keys\/[^/]+\/?$/],
 	["POST", /^\/api\/ws-ticket\/?$/],
+	// The account webhook (#107): its secret and URL outlive the session.
+	["*", /^\/api\/account\/webhook(?:\/|$)/],
 	// Operator routes (complimentary servers, fleet): a revoked session or a
 	// removed operator email must not act from the cookie cache.
 	["*", /^\/api\/admin(?:\/|$)/],

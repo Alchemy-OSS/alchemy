@@ -2,6 +2,7 @@ import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { UpgradeCheckout } from "@alchemy/db/models/game-server-billing";
 
 import { createLogger } from "../lib/logger";
+import { payerMatches } from "./partner-checkout";
 
 /**
  * How a Polar payment event binds to a server record: the fields it
@@ -59,7 +60,8 @@ export function listedUpgradeCheckout(
 /**
  * Check that a payment event really belongs to this server: the product must
  * be one of `expected` (the server's plan products), the paying customer its
- * owner, and the subscription/checkout the ones recorded for it (any open
+ * owner (for a server sold by a partner: `payerMatches`), and the
+ * subscription/checkout the ones recorded for it (any open
  * trial-upgrade checkout counts as recorded, #89). Metadata alone never binds. `product_mismatch`: everything fits but the product, on
  * the subscription already recorded for the server (`resolveProductMismatch`).
  */
@@ -73,7 +75,7 @@ export function verifyBinding(
 	const productMatches = Boolean(
 		ev.productId && expected.includes(ev.productId)
 	);
-	const ownerMatches = ev.externalCustomerId === server.userId.toString();
+	const ownerMatches = payerMatches(server, ev);
 	if (
 		!productMatches &&
 		ownerMatches &&

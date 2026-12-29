@@ -19,6 +19,7 @@ import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
+import { withAccountBillingEvents } from "./account-billing-events";
 import {
 	type AccountUnpaidDeps,
 	assertAccountPaid,
@@ -32,6 +33,7 @@ import {
 import { withServerId } from "./checkout-url";
 import { type FirstPaymentDeps, queueFirstDeploy } from "./first-payment";
 import { lapseIsStale } from "./lapse-order";
+import { assertCheckoutReplaceable, partnerCheckout } from "./partner-checkout";
 import { type PaymentEvent, verifyBinding } from "./payment-binding";
 import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
@@ -301,7 +303,8 @@ export class BillingService {
 	 * account has an unpaid invoice, even with no server left.
 	 */
 	async createCheckout(
-		server: Pick<GameServerDoc, "_id" | "location" | "planId" | "slug">,
+		server: Pick<GameServerDoc, "_id" | "location" | "planId" | "slug"> &
+			Partial<Pick<GameServerDoc, "partner">>,
 		user: CheckoutUser
 	): Promise<{ id: string; url: string }> {
 		const { polar } = this.options;
@@ -322,10 +325,12 @@ export class BillingService {
 		const serverId = server._id.toString();
 		try {
 			const checkout = await polar.checkouts.create({
-				...(await checkoutCustomer(user)),
+				...(partnerCheckout(server, serverId) ?? {
+					...(await checkoutCustomer(user)),
+					successUrl: withServerId(this.options.successUrl, serverId),
+				}),
 				metadata: { planId: server.planId, serverId, slug: server.slug },
 				products: [productId],
-				successUrl: withServerId(this.options.successUrl, serverId),
 			});
 			return { id: checkout.id, url: checkout.url };
 		} catch (error) {
@@ -451,6 +456,7 @@ export class BillingService {
 				if (error instanceof ApiHttpError) {
 					throw error;
 				}
+				assertCheckoutReplaceable(server);
 				log.warn("checkout lookup failed; creating a new one", {
 					checkoutId,
 					error: errorMessage(error),
@@ -833,7 +839,7 @@ export class BillingService {
 
 	/** Better Auth Polar `webhooks` plugin handlers. */
 	webhookHandlers(): PolarWebhookHandlers {
-		return {
+		return withAccountBillingEvents({
 			onOrderPaid: async (payload) => {
 				const order = payload.data;
 				await this.markPaid({
@@ -971,7 +977,7 @@ export class BillingService {
 					await settleRecoveredSubscription(this.unpaid, sub.id);
 				}
 			},
-		};
+		});
 	}
 
 	/** Remember that the app itself is moving `subscriptionId` to `productId`. */

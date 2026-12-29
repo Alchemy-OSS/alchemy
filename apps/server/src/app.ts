@@ -18,7 +18,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import {
 	type PolarCustomerUser,
-	polarCustomerLinker,
+	polarCustomerLinkerFor,
 } from "./billing/polar-customer-link";
 import { sharedCustomerAnswer } from "./billing/shared-customer-routes";
 import { BUILD_SHA } from "./lib/build-info";
@@ -64,6 +64,7 @@ import { createMemberRoutes } from "./routes/members";
 import { createModRoutes } from "./routes/mods";
 import { createNotificationRoutes } from "./routes/notifications";
 import { createOpenApiRoutes } from "./routes/openapi";
+import { createPartnerRoutes } from "./routes/partner";
 import { createPlanAddonsRoutes } from "./routes/plan-addons";
 import { createPlatformRoutes } from "./routes/platform";
 import { createPlayerRoutes } from "./routes/players";
@@ -392,7 +393,7 @@ export function createApp(deps: AppDeps) {
 	app.use("/api/auth/*", signupsPausedGuard(config));
 	const { polar } = deps.billing;
 	if (polar) {
-		const ensure = polarCustomerLinker(polar.customers);
+		const ensure = polarCustomerLinkerFor(polar, config.polarProducts);
 		app.use("/api/auth/customer/*", async (c, next) => {
 			const session = await lookupSession(auth, c.req.raw.headers).catch(
 				() => null
@@ -454,6 +455,7 @@ export function createApp(deps: AppDeps) {
 	// Renown cross-promo (signed-in users).
 	app.route("/", createXpromoRoutes(deps));
 	app.route("/api/admin", createAdminRoutes(deps));
+	app.route("/api/partner", createPartnerRoutes(deps));
 	app.route("/api/invites", createInviteRoutes(deps));
 	// Socket route before the generic server routes (it authenticates itself during the upgrade).
 	app.route("/api/servers", createSocketRoutes(deps));
@@ -472,9 +474,7 @@ export function createApp(deps: AppDeps) {
 	if (released("plan-addons")) {
 		app.route("/api/servers", createPlanAddonsRoutes(deps));
 	}
-	// v7 P1: crash incidents.
 	app.route("/api/servers", createCrashRoutes(deps));
-	// Hung server detection setting.
 	app.route("/api/servers", createUnresponsiveRoutes(deps));
 	// Databases add-on: MySQL, PostgreSQL and Redis beside the game.
 	if (released(["database-mysql", "database-postgres", "database-redis"])) {

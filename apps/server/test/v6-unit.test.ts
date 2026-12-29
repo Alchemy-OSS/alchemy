@@ -479,6 +479,9 @@ describe("v6 L8 auth plumbing", () => {
 		expect(accountEventMessage("account.sign_in", { method: "totp" })).toBe(
 			"Signed in with an authenticator code"
 		);
+		expect(
+			accountEventMessage("account.webhook_set", { target: "https://a.b/…" })
+		).toBe("Account webhook set to https://a.b/…");
 	});
 
 	test("wake sources", () => {

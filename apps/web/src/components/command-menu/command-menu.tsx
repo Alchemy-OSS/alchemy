@@ -48,6 +48,7 @@ import {
 	Sunrise,
 	Terminal,
 	Users,
+	Webhook,
 } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
@@ -128,6 +129,7 @@ const ICONS: Record<CommandIcon, LucideIcon> = {
 	stop: Square,
 	support: LifeBuoy,
 	wake: Sunrise,
+	webhook: Webhook,
 	worlds: Globe,
 };
 

@@ -1,10 +1,9 @@
-import { createHash } from "node:crypto";
-
 import type { NodeLean } from "@alchemy/db/models/node.model";
 import { nodePublicUrl } from "@alchemy/shared/node-https";
 import type { NodeRequest, NodeView } from "@alchemy/shared/nodes";
 
 import type { NodeHttpsConfig } from "../config-node-https";
+import { canonicalHash } from "../lib/canonical-hash";
 import { httpsInbound } from "./node-https";
 import type { ProviderNode } from "./node-provider";
 
@@ -14,24 +13,7 @@ import type { ProviderNode } from "./node-provider";
  * request stored before the field existed still answers its key.
  */
 export function requestHash(request: NodeRequest): string {
-	const body = { ...request, https: request.https || undefined };
-	const canonical = (value: unknown): unknown => {
-		if (Array.isArray(value)) {
-			return value.map(canonical);
-		}
-		if (value && typeof value === "object") {
-			return Object.fromEntries(
-				Object.entries(value as Record<string, unknown>)
-					.filter(([, entry]) => entry !== undefined)
-					.sort(([a], [b]) => a.localeCompare(b))
-					.map(([key, entry]) => [key, canonical(entry)])
-			);
-		}
-		return value;
-	};
-	return createHash("sha256")
-		.update(JSON.stringify(canonical(body)))
-		.digest("hex");
+	return canonicalHash({ ...request, https: request.https || undefined });
 }
 
 const iso = (date: Date | null | undefined): string | null =>

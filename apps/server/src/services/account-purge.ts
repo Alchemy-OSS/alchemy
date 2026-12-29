@@ -1,9 +1,12 @@
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
 import { AccountAddon } from "@alchemy/db/models/account-addon.model";
+import { AccountLimit } from "@alchemy/db/models/account-limit.model";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { AddonCredits } from "@alchemy/db/models/addon-credits.model";
 import { CrashIncident } from "@alchemy/db/models/crash-incident.model";
+import { CreditAutoTopUp } from "@alchemy/db/models/credit-auto-top-up.model";
+import { CreditWallet } from "@alchemy/db/models/credit-wallet.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { PolarCustomerLink } from "@alchemy/db/models/polar-customer-link.model";
 import { PrioritySupportAddon } from "@alchemy/db/models/priority-support-addon.model";
@@ -19,7 +22,18 @@ import { WaitlistEntry } from "@alchemy/db/models/waitlist-entry.model";
 import { DELETED_USER_NAME } from "@alchemy/shared/account-deletion";
 import mongoose from "mongoose";
 
+import {
+	orderedElsewhere,
+	runningSubscriptions,
+} from "../billing/polar-customer-holdings";
+import {
+	createdForAccount,
+	customerOfAccount,
+	deleteCustomer,
+} from "../billing/polar-own-customer";
+import { alchemyProductIds } from "../billing/polar-shared-customer";
 import { createLogger } from "../lib/logger";
+import { findSessionUser } from "./users";
 
 /**
  * The last step of an account deletion (`./account-deletion`): the Polar
@@ -36,39 +50,58 @@ function escapeRegExp(text: string): string {
 	return text.replace(REGEX_SPECIAL, "\\$&");
 }
 
-function polarStatus(error: unknown): number | null {
-	const status = (error as { statusCode?: unknown } | null)?.statusCode;
-	return typeof status === "number" ? status : null;
-}
-
-const HTTP_NOT_FOUND = 404;
-
 /**
- * Delete (and anonymize) the user's Polar customer: Polar cancels its
- * subscriptions and revokes its benefits, covering any revoke that failed
- * during the teardown. 404 = already gone; any other failure aborts the
- * purge before local data is touched, so the next sweep retries it.
- * A customer shared with another A Major product (#53) is found by its
- * external id, which is the other product's, so it is never deleted here:
- * only the account's link to it goes (`purgeAccount`).
+ * Delete (and anonymize) the user's Polar customer by its Polar id: Polar
+ * cancels its subscriptions and revokes its benefits, covering any revoke
+ * that failed during the teardown. No customer = nothing to do; a failure
+ * aborts the purge before local data is touched, so the next sweep retries.
+ *
+ * Only a customer Alchemy created goes, and only when nothing on it is
+ * another A Major product's: no running subscription and no order of a
+ * product outside `POLAR_PRODUCTS` (#89 M7). Any other one stays: Alchemy's
+ * own subscriptions on it end. A shared customer (#53) carries the other
+ * product's id and is not found here: only the account's link to it goes
+ * (`purgeAccount`).
  */
 async function deletePolarCustomer(
 	polar: PolarClient | null,
-	userId: string
+	userId: string,
+	email: string | null,
+	products: Record<string, string>
 ): Promise<void> {
 	if (!polar) {
 		return;
 	}
-	try {
-		await polar.customers.deleteExternal({
-			anonymize: true,
-			externalId: userId,
-		});
-	} catch (error) {
-		if (polarStatus(error) !== HTTP_NOT_FOUND) {
-			throw error;
-		}
+	const user = await findSessionUser(userId);
+	const account = {
+		createdAt: user?.createdAt,
+		email: user?.email || email,
+		id: userId,
+	};
+	const customer = await customerOfAccount(polar.customers, account);
+	if (!customer) {
+		return;
 	}
+	const productIds = alchemyProductIds(products);
+	const running = await runningSubscriptions(polar, {
+		customerId: customer.id,
+	});
+	const own = running.filter((sub) => productIds.has(sub.productId));
+	if (
+		createdForAccount(customer, account) &&
+		own.length === running.length &&
+		!(await orderedElsewhere(polar, customer.id, productIds))
+	) {
+		await deleteCustomer(polar.customers, customer.id);
+		return;
+	}
+	for (const { id } of own) {
+		await polar.subscriptions.revoke({ id });
+	}
+	log.warn("polar customer kept: it is not Alchemy's alone", {
+		customerId: customer.id,
+		userId,
+	});
 }
 
 /**
@@ -122,14 +155,16 @@ async function redactActivity(
 /**
  * Delete the user and its personal data; activity entries are kept for
  * the other members of shared servers but anonymized (`userId: null`,
- * actor {@link DELETED_USER_NAME}, no email or SFTP address).
+ * actor {@link DELETED_USER_NAME}, no email or SFTP address). `products`
+ * (`POLAR_PRODUCTS`) tells Alchemy's subscriptions from other products'.
  */
 export async function purgeAccount(
 	polar: PolarClient | null,
 	userId: string,
-	email: string | null
+	email: string | null,
+	products: Record<string, string> = {}
 ): Promise<void> {
-	await deletePolarCustomer(polar, userId);
+	await deletePolarCustomer(polar, userId, email, products);
 	const db = mongoose.connection;
 	const servers = await GameServer.find({ userId })
 		.select({ _id: 1 })
@@ -159,8 +194,11 @@ export async function purgeAccount(
 		UsageRecord.deleteMany({ userId }).exec(),
 		UsageMinimum.deleteMany({ userId }).exec(),
 		AccountAddon.deleteMany({ accountId: userId }).exec(),
+		AccountLimit.deleteOne({ _id: userId }).exec(),
 		PrioritySupportAddon.deleteMany({ userId }).exec(),
 		AddonCredits.deleteMany({ accountId: userId }).exec(),
+		CreditAutoTopUp.deleteOne({ _id: userId }).exec(),
+		CreditWallet.deleteOne({ _id: userId }).exec(),
 		PolarCustomerLink.deleteMany({ accountId: userId }).exec(),
 		SftpCredential.deleteMany({ userId }).exec(),
 		ServerMember.deleteMany({ userId }).exec(),

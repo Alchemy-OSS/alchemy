@@ -198,6 +198,7 @@ export function toGameServerDto(
 		connectAddress: connectAddress(server, options),
 		createdAt: iso(server.createdAt) ?? new Date(0).toISOString(),
 		eula: serverEulaDto(server),
+		...(server.externalRef ? { externalRef: server.externalRef } : {}),
 		gameId: server.gameId,
 		group: server.group ?? null,
 		id: server._id.toString(),

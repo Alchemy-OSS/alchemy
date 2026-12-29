@@ -7,7 +7,10 @@ import {
 	type CreditsConfig,
 } from "@alchemy/shared/credits-config";
 
-import { createCreditsServices } from "../../src/credits";
+import {
+	type CreditsServicesOptions,
+	createCreditsServices,
+} from "../../src/credits";
 import {
 	type DailySpendRecord,
 	type DailySpendStore,
@@ -16,10 +19,9 @@ import {
 import type { Hold } from "../../src/credits/holds";
 import type {
 	CreditUsageEvent,
+	PackRefund,
 	PolarCredits,
 	PolarCreditsBalance,
-	TopUpRequest,
-	TopUpResult,
 } from "../../src/credits/polar-credits";
 import {
 	type DebitOutcome,
@@ -32,6 +34,7 @@ import {
 	type WalletStore,
 } from "../../src/credits/wallet-store";
 import type { OpsEvent } from "../../src/services/platform-watchdog";
+import { MemoryAutoTopUpStore } from "./credits-top-up-fakes";
 
 /**
  * Test doubles of the credits wallet (unit tests only, never wired into
@@ -287,6 +290,8 @@ export class FakePolarCredits implements PolarCredits {
 	readonly consumed = new Map<string, number>();
 	/** Every event of every ingest call, in order (resends included). */
 	readonly ingestCalls: CreditUsageEvent[][] = [];
+	/** Refunds of pack orders, by order id. */
+	readonly refunds = new Map<string, PackRefund[]>();
 	readonly refundCalls: {
 		accountId: string;
 		externalId: string;
@@ -347,6 +352,12 @@ export class FakePolarCredits implements PolarCredits {
 		return Promise.resolve();
 	}
 
+	packRefunds(orderId: string): Promise<PackRefund[]> {
+		return this.failWith
+			? Promise.reject(this.failWith)
+			: Promise.resolve(this.refunds.get(orderId) ?? []);
+	}
+
 	creditRefund(
 		accountId: string,
 		units: number,
@@ -361,14 +372,6 @@ export class FakePolarCredits implements PolarCredits {
 			this.grant(accountId, units);
 		}
 		return Promise.resolve();
-	}
-
-	/** Auto top-up is not part of these tests: a top-up is always refused. */
-	startTopUp(_request: TopUpRequest): Promise<TopUpResult> {
-		return Promise.resolve({
-			reason: "not_enabled_by_polar",
-			status: "refused",
-		});
 	}
 }
 
@@ -391,12 +394,22 @@ export const TEST_CREDITS_CONFIG: CreditsConfig = {
 };
 export const TEST_MODEL = "test-model";
 
-export interface TestCreditsOptions {
+/** `POLAR_PRODUCTS` with every credit pack on sale. */
+export const TEST_PACK_PRODUCTS: Readonly<Record<string, string>> = {
+	"credits-pack-1000": "product-1000",
+	"credits-pack-2500": "product-2500",
+	"credits-pack-5000": "product-5000",
+};
+
+export interface TestCreditsOptions
+	extends Pick<CreditsServicesOptions, "checkouts" | "products" | "topUps"> {
 	billingEnabled?: boolean;
 	config?: CreditsConfig;
 	/** Null: no Polar credits port configured. */
 	polar?: FakePolarCredits | null;
 	start?: string;
+	/** Accounts with an unpaid invoice. */
+	unpaid?: ReadonlySet<string>;
 }
 
 /** The credits services on in-memory stores, a fake Polar and a hand clock. */
@@ -405,6 +418,7 @@ export function createTestCredits(options: TestCreditsOptions = {}) {
 	const polar =
 		options.polar === undefined ? new FakePolarCredits() : options.polar;
 	const store = new MemoryWalletStore();
+	const autoTopUps = new MemoryAutoTopUpStore();
 	const dailySpend = new MemoryDailySpendStore();
 	const alerts: OpsEvent[] = [];
 	const lease = { held: true };
@@ -413,16 +427,38 @@ export function createTestCredits(options: TestCreditsOptions = {}) {
 			alerts.push(event);
 			return Promise.resolve();
 		},
+		autoTopUps,
 		billingEnabled: options.billingEnabled ?? true,
+		checkouts: options.checkouts,
 		config: options.config ?? TEST_CREDITS_CONFIG,
 		dailySpend,
+		invoices: {
+			hasOpen: (accountId) =>
+				Promise.resolve(options.unpaid?.has(accountId) ?? false),
+			hasOpenPastDue: () => Promise.resolve(false),
+			open: () => Promise.resolve(),
+			settleOrder: () => Promise.resolve(0),
+			settlePastDue: () => Promise.resolve(0),
+		},
 		lease: {
 			acquire: () => Promise.resolve(lease.held),
 			release: () => Promise.resolve(),
 		},
 		now: clock.now,
 		polar,
+		products: options.products,
 		store,
+		successUrl: "https://alchemy.test/account/wallet?credits=added",
+		topUps: options.topUps,
 	});
-	return { alerts, clock, credits, dailySpend, lease, polar, store };
+	return {
+		alerts,
+		autoTopUps,
+		clock,
+		credits,
+		dailySpend,
+		lease,
+		polar,
+		store,
+	};
 }

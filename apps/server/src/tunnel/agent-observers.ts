@@ -5,7 +5,7 @@ import type {
 	Stats,
 } from "@alchemy/shared/protocol";
 
-import type { ConnectionMeta } from "./hub";
+import type { ConnectionMeta } from "./connection-meta";
 
 /** v4 services the tunnel feeds (all optional). */
 export interface AgentHookObservers {

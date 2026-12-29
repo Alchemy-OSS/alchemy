@@ -8,4 +8,11 @@
  */
 export const POLAR_API_VERSION = "2026-10";
 
+/**
+ * The version of the credits calls the SDK has no method for
+ * (`./polar-http.ts`): 2027-01 is the first with manual meter credits
+ * (`POST /v1/customer-meters/credits`) and orders by external customer id.
+ */
+export const POLAR_CREDITS_API_VERSION = "2027-01";
+
 export const POLAR_VERSION_HEADER = "Polar-Version";

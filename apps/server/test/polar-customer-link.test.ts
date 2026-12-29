@@ -7,6 +7,7 @@ interface FakeCustomer {
 	email: string;
 	externalId: string | null;
 	id: string;
+	metadata?: Record<string, unknown>;
 }
 
 function fakeCustomers(initial: FakeCustomer[] = []) {
@@ -17,12 +18,17 @@ function fakeCustomers(initial: FakeCustomer[] = []) {
 		statusCode: 404,
 	});
 	const customers = {
-		create: (req: { email: string; externalId?: string | null }) => {
+		create: (req: {
+			email: string;
+			externalId?: string | null;
+			metadata?: Record<string, unknown>;
+		}) => {
 			calls.create += 1;
 			const row = {
 				email: req.email,
 				externalId: req.externalId ?? null,
 				id: `c${rows.length + 1}`,
+				metadata: req.metadata ?? {},
 			};
 			rows.push(row);
 			return Promise.resolve(row);
@@ -75,10 +81,14 @@ function fakeLinks(initial: Record<string, string> = {}) {
 
 function polarCustomerLinker(
 	customers: Parameters<typeof linker>[0],
-	links = fakeLinks()
+	links = fakeLinks(),
+	runsOn?: Parameters<typeof linker>[2]
 ) {
-	return linker(customers, () => links.store);
+	return linker(customers, () => links.store, runsOn);
 }
+
+/** What Alchemy writes on the customers it creates. */
+const metadata = { createdBy: "alchemy" };
 
 const user = {
 	email: "a@example.com",
@@ -92,7 +102,7 @@ describe("polarCustomerLinker", () => {
 		const fake = fakeCustomers();
 		await polarCustomerLinker(fake.customers)(user);
 		expect(fake.rows).toEqual([
-			{ email: "a@example.com", externalId: "u1", id: "c1" },
+			{ email: "a@example.com", externalId: "u1", id: "c1", metadata },
 		]);
 	});
 
@@ -171,6 +181,93 @@ describe("polarCustomerLinker", () => {
 		expect(fake.calls.create + fake.calls.update).toBe(0);
 	});
 
+	test("a changed email leaves a shared customer nothing of Alchemy runs on (#89 M6)", async () => {
+		const fake = fakeCustomers([
+			{
+				email: "old@example.com",
+				externalId: "other-product-account",
+				id: "p1",
+			},
+		]);
+		const links = fakeLinks({ u1: "p1" });
+		await polarCustomerLinker(fake.customers, links, () =>
+			Promise.resolve(false)
+		)(user);
+		expect(links.rows.size).toBe(0);
+		expect(fake.rows[0]?.externalId).toBe("other-product-account");
+		expect(fake.rows[1]).toEqual({
+			email: "a@example.com",
+			externalId: "u1",
+			id: "c2",
+			metadata,
+		});
+	});
+
+	test("an account is looked at again once its email has changed (#89 M6)", async () => {
+		const fake = fakeCustomers([
+			{ email: "old@example.com", externalId: null, id: "p1" },
+		]);
+		const links = fakeLinks();
+		const ensure = polarCustomerLinker(fake.customers, links, () =>
+			Promise.resolve(false)
+		);
+		await ensure({ ...user, email: "old@example.com" });
+		expect(links.rows.get("u1")).toBe("p1");
+		await ensure(user);
+		expect(links.rows.size).toBe(0);
+		expect(fake.rows[1]?.externalId).toBe("u1");
+	});
+
+	test("the account that verified the email takes over a customer another one no longer uses (#89 M6)", async () => {
+		const fake = fakeCustomers([
+			{ email: "a@example.com", externalId: "other-product-account", id: "p1" },
+		]);
+		const links = fakeLinks({ u0: "p1" });
+		await polarCustomerLinker(fake.customers, links, () =>
+			Promise.resolve(false)
+		)(user);
+		expect([...links.rows]).toEqual([["u1", "p1"]]);
+	});
+
+	test("a customer another account's subscriptions run on stays with that account (#89 M6)", async () => {
+		const fake = fakeCustomers([
+			{ email: "a@example.com", externalId: "other-product-account", id: "p1" },
+		]);
+		const links = fakeLinks({ u0: "p1" });
+		await polarCustomerLinker(fake.customers, links, () =>
+			Promise.resolve(true)
+		)(user);
+		expect([...links.rows]).toEqual([["u0", "p1"]]);
+	});
+
+	test("the customer the account's own sign-up made gets the account id (#89 M7)", async () => {
+		for (const initial of [{}, { u1: "p1" }]) {
+			const fake = fakeCustomers([
+				{ email: "a@example.com", externalId: null, id: "p1", metadata },
+			]);
+			const links = fakeLinks(initial);
+			await polarCustomerLinker(fake.customers, links)(user);
+			expect(fake.rows).toHaveLength(1);
+			expect(fake.rows[0]?.externalId).toBe("u1");
+			expect(links.rows.size).toBe(0);
+		}
+	});
+
+	test("a customer that does not say Alchemy made it is linked, never named (#89 M7)", async () => {
+		const fake = fakeCustomers([
+			{
+				email: "a@example.com",
+				externalId: null,
+				id: "p1",
+				metadata: { createdBy: "another product" },
+			},
+		]);
+		const links = fakeLinks();
+		await polarCustomerLinker(fake.customers, links)(user);
+		expect(fake.rows[0]?.externalId).toBeNull();
+		expect(links.rows.get("u1")).toBe("p1");
+	});
+
 	test("a shared customer that is gone is unlinked and replaced by the account's own", async () => {
 		const fake = fakeCustomers();
 		const links = fakeLinks({ u1: "p-gone" });
@@ -180,6 +277,7 @@ describe("polarCustomerLinker", () => {
 			email: "a@example.com",
 			externalId: "u1",
 			id: "c1",
+			metadata,
 		});
 	});
 

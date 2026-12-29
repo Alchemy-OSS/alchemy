@@ -17,7 +17,7 @@ import type { AiModelPrice } from "./credits-config";
  *   GET /api/wallet/charges    -> WalletChargesResponse (query WalletChargesQuery)
  *
  * Both take a session, or an owner API key scoped to all servers that holds
- * the `billing` permission.
+ * the `billing` permission. Buying credits: `./credits-top-up.ts`.
  *
  * Amounts are whole millicredits inside the API (a thousandth of a credit),
  * so a small AI answer is charged without rounding to a whole cent. The API
@@ -127,6 +127,14 @@ export const WALLET_ERROR_CODES = [
 	"ai_price_missing",
 	/** 409: this add-on cannot be paid with credits. */
 	"addon_not_credit_paid",
+	/** 404: no such credit pack, or it is not on sale here. */
+	"credit_pack_unavailable",
+	/** 409: this site offers no auto top-up. */
+	"auto_top_up_unavailable",
+	/** 422: turning auto top-up on needs `consent: true`. */
+	"auto_top_up_consent_required",
+	/** 422: the monthly cap is lower than the price of the pack. */
+	"auto_top_up_cap_too_low",
 ] as const;
 export const WalletErrorCodeSchema = z.enum(WALLET_ERROR_CODES);
 export type WalletErrorCode = z.infer<typeof WalletErrorCodeSchema>;

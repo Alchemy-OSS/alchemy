@@ -135,6 +135,7 @@ describe("server 0/1 flags through varlock", () => {
 		expect(FLAGS.map((flag) => flag.name)).toEqual(
 			expect.arrayContaining([
 				"ALLOW_UNBILLED_PRODUCTION",
+				"CREDITS_AUTO_TOPUP",
 				"INFRA_HOST_KEYS",
 				"PRICE_WATCH_POLAR_WRITE",
 				"SERVER_STARTS_PAUSED",

@@ -123,6 +123,9 @@ export function buildCreateKeyInput(draft: KeyDraft): KeyDraftResult {
 
 /** The servers of a key that reaches only what it brought in itself. */
 function ownServersSummary(scope: ApiKeyScope): string {
+	if (scope.partner) {
+		return "Servers it sells to customers";
+	}
 	if (scope.createServers) {
 		const creates = `Servers it creates, up to ${scope.createServers.max}`;
 		return scope.adoptServers ? `${creates}, and adopts servers` : creates;

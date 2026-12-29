@@ -59,6 +59,9 @@ describe("what customers see while features are hidden", () => {
 		const paths = Object.keys(document.paths as Record<string, unknown>);
 		expect(paths).not.toContain("/api/wallet");
 		expect(paths).not.toContain("/api/wallet/charges");
+		expect(paths).not.toContain("/api/wallet/packs");
+		expect(paths).not.toContain("/api/wallet/checkout");
+		expect(paths).not.toContain("/api/wallet/auto-top-up");
 		expect(paths).not.toContain("/api/account/addons/priority-support");
 		expect(paths).not.toContain("/api/admin/priority-support");
 		expect(paths.some((path) => path.includes("/databases"))).toBe(false);

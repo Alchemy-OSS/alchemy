@@ -5,6 +5,7 @@ import {
 	type AccountDeletionFields,
 } from "@alchemy/db/models/account-deletion.model";
 import { ClientError } from "@alchemy/db/models/client-error.model";
+import { CreditAutoTopUp } from "@alchemy/db/models/credit-auto-top-up.model";
 import {
 	GameServer,
 	type GameServerDoc,
@@ -247,6 +248,8 @@ async function removeAccountAccess(
 	}
 	await Promise.all([
 		ClientError.deleteMany({ userId: user.id }).exec(),
+		// Ends the consent to charge the saved payment method.
+		CreditAutoTopUp.deleteOne({ _id: user.id }).exec(),
 		ServerInvite.deleteMany({
 			$or: [{ invitedBy: user.id }, { email: user.email.toLowerCase() }],
 			status: "pending",
@@ -353,7 +356,7 @@ export async function retryStuckTeardowns(
  * retried first. Returns the number of accounts purged.
  */
 export async function purgeDueAccountDeletions(
-	deps: AccountPurgeDeps,
+	deps: AccountPurgeDeps & Pick<AppDeps, "config">,
 	now = new Date()
 ): Promise<number> {
 	const scheduled = await AccountDeletion.find({ status: "scheduled" })
@@ -392,7 +395,12 @@ export async function purgeDueAccountDeletions(
 			continue;
 		}
 		try {
-			await purgeAccount(deps.billing.polar, deletion.userId, deletion.email);
+			await purgeAccount(
+				deps.billing.polar,
+				deletion.userId,
+				deletion.email,
+				deps.config.polarProducts
+			);
 			// The erasure record keeps no link to the user (shared contract).
 			await AccountDeletion.updateOne(
 				{ _id: deletion._id },

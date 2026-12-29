@@ -64,22 +64,35 @@ export function isForgedPolarWebhook(
 	}
 }
 
-type CustomerUpdate = Parameters<PolarClient["customers"]["update"]>;
+type Customers = PolarClient["customers"];
+type CustomerUpdate = Parameters<Customers["update"]>;
+
+/** Metadata of every Polar customer Alchemy creates (#89 M7). */
+export const ALCHEMY_CUSTOMER_METADATA = { createdBy: "alchemy" } as const;
+
+/** Whether Alchemy created this Polar customer (its metadata says so). */
+export function isAlchemyCustomer(customer: {
+	metadata?: Record<string, unknown> | null;
+}): boolean {
+	return customer.metadata?.createdBy === ALCHEMY_CUSTOMER_METADATA.createdBy;
+}
 
 /**
  * #53: Alchemy shares its Polar organization with other A Major products,
  * and Polar keeps one customer per email there, holding one external
  * (account) id. The Polar plugin's sign-up hook writes the new account's id
  * onto any customer with the same email, before the address is verified.
- * That took another product's customer away from it (#53), and stamped an
- * unverified account onto a customer made outside any account, which
- * deleting that account then deleted (#89 M7). With this, the client never
- * changes the external id of an existing customer: it creates its own when
- * there is none, and once the email is verified the account pays through an
- * existing one by its Polar id (`apps/server/src/billing/polar-customer-link.ts`).
+ * With this, the client never changes the external id of a customer another
+ * product made: sign-up creates one when there is none, and once the email
+ * is verified the account pays through an existing one by its Polar id
+ * (`apps/server/src/billing/polar-customer-link.ts`).
+ *
+ * The plugin creates the customer before the account exists, without an
+ * external id, and writes the id right after (#89 M7). So a customer that
+ * Alchemy created (`isAlchemyCustomer`) takes its first external id here.
  */
 export function keepOwnedExternalIds<
-	T extends { customers: Pick<PolarClient["customers"], "get" | "update"> },
+	T extends { customers: Pick<Customers, "get" | "update"> },
 >(client: T): T {
 	const { customers } = client;
 	const update = customers.update.bind(customers);
@@ -88,7 +101,8 @@ export function keepOwnedExternalIds<
 		const { externalId } = request.customerUpdate;
 		if (externalId) {
 			const current = await customers.get({ id: request.id });
-			if (current.externalId !== externalId) {
+			const unnamed = !current.externalId && isAlchemyCustomer(current);
+			if (!unnamed && current.externalId !== externalId) {
 				return current;
 			}
 		}

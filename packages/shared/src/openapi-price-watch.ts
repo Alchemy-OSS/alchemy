@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ADMIN_SERVER_ROUTES } from "./openapi-admin-servers";
 import { ADOPTED_SERVER_ROUTES } from "./openapi-adopted-servers";
+import { ACCOUNT_LIMIT_ROUTES, PARTNER_ROUTES } from "./openapi-partner";
 import { type ApiRoute, route } from "./openapi-route";
 import { STAFF_ROUTES } from "./openapi-staff";
 import { UNPAID_ACCOUNT_ROUTES } from "./openapi-unpaid-accounts";
@@ -58,4 +59,7 @@ export const PRICE_WATCH_ROUTES: readonly ApiRoute[] = [
 	...STAFF_ROUTES,
 	// Issue #99: the Value stock, a public catalog route.
 	...VALUE_ROUTES,
+	// #105 and #108: servers sold by a platform, and an account's server limit.
+	...PARTNER_ROUTES,
+	...ACCOUNT_LIMIT_ROUTES,
 ];

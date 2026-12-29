@@ -10,6 +10,7 @@ import type { Types } from "mongoose";
 import { ApiHttpError, conflict, paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
+import { accountEvent } from "../services/account-events";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
 import { assertAccountPaid, type UnpaidInvoicePort } from "./account-unpaid";
@@ -239,6 +240,7 @@ export async function joinUsageAccount(
 	const queued = await deps.store.update(
 		serverId,
 		{
+			$push: { accountEvents: accountEvent("billing.paid", server.userId) },
 			$set: {
 				"billing.currentPeriodEnd":
 					live.currentPeriodEnd ?? account.currentPeriodEnd,

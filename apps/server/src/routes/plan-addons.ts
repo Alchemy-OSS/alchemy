@@ -8,6 +8,7 @@ import { getPlan } from "@alchemy/shared/plans";
 import { Hono } from "hono";
 
 import { assertOwnerPaid } from "../billing/account-unpaid";
+import { assertNotPartnerSold } from "../billing/partner-checkout";
 import { PolarPlanAddonPayments } from "../billing/plan-addon-polar";
 
 import { conflict, notFound } from "../lib/errors";
@@ -90,6 +91,9 @@ export function defaultPlanAddons(deps: AppDeps): {
 	return { records, service };
 }
 
+const NO_PARTNER_ADDONS =
+	"This server was sold to a customer, who pays for its plan, so it cannot take add-ons";
+
 export function createPlanAddonsRoutes(
 	deps: AppDeps,
 	{ records, service } = defaultPlanAddons(deps)
@@ -111,6 +115,7 @@ export function createPlanAddonsRoutes(
 	app.put("/:id/plan-addons", async (c) => {
 		const { user } = c.var;
 		const { server } = await serverFor(c, "owner");
+		assertNotPartnerSold(server, NO_PARTNER_ADDONS);
 		await assertConsent(user.id);
 		const input = await readJson(c, PlanAddonsApplyInputSchema);
 		// #64: one change per server at a time, so a double submit never pays
@@ -136,6 +141,7 @@ export function createPlanAddonsRoutes(
 		// Starts paused: refused before a server that cannot start is created.
 		assertStartsAllowed(deps.config);
 		const { server } = await serverFor(c, "owner");
+		assertNotPartnerSold(server, NO_PARTNER_ADDONS);
 		await assertConsent(user.id);
 		// Security review: no new server while the account owes an invoice.
 		await assertOwnerPaid(deps.billing, user.id);

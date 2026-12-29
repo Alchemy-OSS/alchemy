@@ -11,6 +11,7 @@ import {
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
 import {
+	Coins,
 	CreditCard,
 	FileDown,
 	HardDriveUpload,
@@ -21,6 +22,7 @@ import {
 	Shield,
 	ShieldCheck,
 	SlidersHorizontal,
+	Webhook,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,6 +31,7 @@ import { SkeletonBox } from "skullet/react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { useCreditsAvailable } from "@/lib/credits";
 import { routes } from "@/lib/routes";
 import { useSignOut } from "@/lib/sign-out";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
@@ -46,6 +49,7 @@ export default function UserMenu() {
 	const pathname = usePathname();
 	const { data: session, isPending } = authClient.useSession();
 	const billingEnabled = useBillingEnabled();
+	const creditsAvailable = useCreditsAvailable();
 	const account = useAccount(useSessionLikely());
 	const features = useFeatures();
 
@@ -128,6 +132,11 @@ export default function UserMenu() {
 							<CreditCard /> Billing
 						</DropdownMenuItem>
 					) : null}
+					{creditsAvailable ? (
+						<DropdownMenuItem render={<Link href={routes.accountWallet} />}>
+							<Coins /> Credits
+						</DropdownMenuItem>
+					) : null}
 					{account.data ? (
 						<DropdownMenuItem render={<Link href={routes.accountSecurity} />}>
 							<ShieldCheck /> Security
@@ -141,6 +150,11 @@ export default function UserMenu() {
 					{account.data && features.sftp ? (
 						<DropdownMenuItem render={<Link href={routes.accountSftp} />}>
 							<HardDriveUpload /> SFTP
+						</DropdownMenuItem>
+					) : null}
+					{account.data ? (
+						<DropdownMenuItem render={<Link href={routes.accountWebhook} />}>
+							<Webhook /> Webhook
 						</DropdownMenuItem>
 					) : null}
 					{account.data ? (

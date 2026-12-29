@@ -2,6 +2,7 @@ import type { LookupAddress } from "node:dns";
 
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
+import type { AccountWebhookPayload } from "@alchemy/shared/account-webhook";
 import type { Brand } from "@alchemy/shared/branding";
 import {
 	computeWebhookSignature,
@@ -369,12 +370,42 @@ async function postJson(
 	check(result);
 }
 
+/** A signed webhook POST (a server's channel or the account webhook). */
+async function deliverSigned(
+	deps: DeliveryDeps,
+	channel: DeliveryTarget,
+	payload: AccountWebhookPayload | NotificationPayload
+): Promise<void> {
+	if (!channel.secret) {
+		throw new DeliveryError("The channel has no signing secret");
+	}
+	const body = JSON.stringify(payload);
+	const timestamp = Math.floor(Date.now() / 1000);
+	const signature = await computeWebhookSignature(
+		channel.secret,
+		timestamp,
+		body
+	);
+	await postJson(deps, channel.target, body, {
+		[DELIVERY_HEADER]: payload.id,
+		[EVENT_HEADER]: payload.event,
+		[SIGNATURE_HEADER]: formatSignatureHeader(timestamp, signature),
+	});
+}
+
 /** Deliver one payload to one channel. Throws `DeliveryError` on failure. */
 export async function deliver(
 	deps: DeliveryDeps,
 	channel: DeliveryTarget,
-	payload: NotificationPayload
+	payload: AccountWebhookPayload | NotificationPayload
 ): Promise<void> {
+	if (channel.kind === "webhook") {
+		await deliverSigned(deps, channel, payload);
+		return;
+	}
+	if (!("message" in payload)) {
+		throw new DeliveryError("Account events are only sent to a webhook");
+	}
 	switch (channel.kind) {
 		case "discord":
 			await postJson(
@@ -398,24 +429,6 @@ export async function deliver(
 				acceptSlack
 			);
 			return;
-		case "webhook": {
-			if (!channel.secret) {
-				throw new DeliveryError("The channel has no signing secret");
-			}
-			const body = JSON.stringify(payload);
-			const timestamp = Math.floor(Date.now() / 1000);
-			const signature = await computeWebhookSignature(
-				channel.secret,
-				timestamp,
-				body
-			);
-			await postJson(deps, channel.target, body, {
-				[DELIVERY_HEADER]: payload.id,
-				[EVENT_HEADER]: payload.event,
-				[SIGNATURE_HEADER]: formatSignatureHeader(timestamp, signature),
-			});
-			return;
-		}
 		case "email": {
 			const message = await notificationEmail(
 				channel.target,

@@ -149,6 +149,27 @@ POST /api/account/api-keys
   of the key.
 - It stops working when you are no longer an operator.
 
+## A partner key
+
+A platform that sells servers to its own customers uses a key with `partner` in its
+scope. It opens checkouts for your customers and sees only the servers it created.
+Only an operator (`ADMIN_EMAILS`) can make one, after confirming it's them:
+
+```json
+{
+  "name": "Shop",
+  "scope": {
+    "partner": { "returnOrigins": ["https://shop.example"] },
+    "serverIds": "created",
+    "permissions": ["power", "console.read"]
+  }
+}
+```
+
+`returnOrigins` lists where a checkout may send the customer back to: 1 to 10 exact
+`https` origins, without a path or a wildcard. See
+[Sell servers to your customers](/docs/api/partners).
+
 ## WebSocket tickets
 
 Browsers can't set an `Authorization` header on a WebSocket. To open the

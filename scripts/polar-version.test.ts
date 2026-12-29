@@ -7,8 +7,10 @@ import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { z } from "zod";
 
 import { createPolarClient } from "../packages/auth/src/lib/payments";
+import { PolarHttp } from "../packages/auth/src/lib/polar-http";
 
 const ROOT = join(import.meta.dir, "..");
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
@@ -18,6 +20,7 @@ const POLAR_ACCESS = /\bnew Polar\(|\bapi\.polar\.sh/;
 /** The files that may, because the tests here and their own cover the header. */
 const PINNED_FILES = [
 	"packages/auth/src/lib/payments.ts",
+	"packages/auth/src/lib/polar-http.ts",
 	"scripts/plan-addon-products.ts",
 ];
 
@@ -68,6 +71,29 @@ describe("Polar API version", () => {
 			expect(request.headers.get("Polar-Version")).toBe("2026-10");
 			expect(request.headers.get("Authorization")).toBe("Bearer test-token");
 		}
+	});
+
+	test("the credits client pins its own version", async () => {
+		const requests: Request[] = [];
+		const client = new PolarHttp({
+			accessToken: "test-token",
+			fetcher: (request) => {
+				requests.push(request);
+				return Promise.resolve(new Response("{}", { status: 404 }));
+			},
+			server: "production",
+		});
+		await expect(
+			client.request({
+				method: "GET",
+				path: "/v1/customer-meters/",
+				response: z.unknown(),
+			})
+		).rejects.toMatchObject({ statusCode: 404 });
+		expect(requests).toHaveLength(1);
+		expect(requests[0]?.url).toStartWith("https://api.polar.sh/");
+		expect(requests[0]?.headers.get("Polar-Version")).toBe("2027-01");
+		expect(requests[0]?.headers.get("Authorization")).toBe("Bearer test-token");
 	});
 
 	test("no other file reaches Polar around the pinned clients", () => {

@@ -12,6 +12,13 @@ import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import mongoose from "mongoose";
 
+import {
+	type CustomerAccount,
+	createdForAccount,
+	customerOfAccount,
+	deleteCustomer,
+	type PolarCustomer,
+} from "../billing/polar-own-customer";
 import { createVerificationSender, type EmailTransport } from "../lib/email";
 import { createLogger, errorMessage } from "../lib/logger";
 
@@ -29,7 +36,6 @@ const log = createLogger("unverified-accounts");
 export const UNVERIFIED_ACCOUNT_TTL_MS = 48 * 60 * 60_000;
 /** Accounts looked at per run. */
 const BATCH = 100;
-const HTTP_NOT_FOUND = 404;
 
 export type UnverifiedCleanupPolar = Pick<
 	PolarClient,
@@ -38,11 +44,8 @@ export type UnverifiedCleanupPolar = Pick<
 
 interface StaleUser {
 	_id: mongoose.Types.ObjectId;
-}
-
-function polarStatus(error: unknown): number | null {
-	const status = (error as { statusCode?: unknown } | null)?.statusCode;
-	return typeof status === "number" ? status : null;
+	createdAt: Date;
+	email?: string;
 }
 
 /** Whether anything local ties `userId` to servers, money or a session. */
@@ -67,37 +70,47 @@ async function holdsAnything(userId: string, now: Date): Promise<boolean> {
 }
 
 /**
- * Whether the account's own Polar customer (external id = account id) has
- * an order or a subscription. A customer of another product is not found
- * by this id and is never touched.
+ * The account's own Polar customer (never one shared with another product)
+ * and whether it has an order or a subscription.
  */
-async function billedInPolar(
-	polar: UnverifiedCleanupPolar,
-	userId: string
-): Promise<boolean> {
+async function ownCustomer(
+	polar: UnverifiedCleanupPolar | null,
+	account: CustomerAccount
+): Promise<{ billed: boolean; customer: PolarCustomer | null }> {
+	const customer = polar
+		? await customerOfAccount(polar.customers, account)
+		: null;
+	if (!(polar && customer)) {
+		return { billed: false, customer: null };
+	}
 	const [orders, subscriptions] = await Promise.all([
-		polar.orders.list({ externalCustomerId: userId, limit: 1 }),
-		polar.subscriptions.list({ externalCustomerId: userId, limit: 1 }),
+		polar.orders.list({ customerId: customer.id, limit: 1 }),
+		polar.subscriptions.list({ customerId: customer.id, limit: 1 }),
 	]);
-	return (
-		orders.result.items.length > 0 || subscriptions.result.items.length > 0
-	);
+	return {
+		billed:
+			orders.result.items.length > 0 || subscriptions.result.items.length > 0,
+		customer,
+	};
 }
 
-/** Deletes the empty Polar customer created at sign-up (404 = none). */
-async function deletePolarCustomer(
-	polar: UnverifiedCleanupPolar,
-	userId: string
+/** Deletes the empty Polar customer Alchemy made at sign-up. */
+async function deleteOwnCustomer(
+	polar: UnverifiedCleanupPolar | null,
+	account: CustomerAccount,
+	customer: PolarCustomer | null
 ): Promise<void> {
+	if (!(polar && customer && createdForAccount(customer, account))) {
+		return;
+	}
 	try {
-		await polar.customers.deleteExternal({
-			anonymize: true,
-			externalId: userId,
-		});
+		await deleteCustomer(polar.customers, customer.id);
 	} catch (error) {
-		if (polarStatus(error) !== HTTP_NOT_FOUND) {
-			throw error;
-		}
+		log.error("polar customer of a deleted unverified account remains", {
+			customerId: customer.id,
+			error: errorMessage(error),
+			userId: account.id,
+		});
 	}
 }
 
@@ -158,12 +171,17 @@ export async function deleteStaleUnverifiedAccounts(
 				createdAt: { $lt: cutoff },
 				emailVerified: false,
 			},
-			{ limit: BATCH, projection: { _id: 1 }, sort: { createdAt: 1 } }
+			{
+				limit: BATCH,
+				projection: { _id: 1, createdAt: 1, email: 1 },
+				sort: { createdAt: 1 },
+			}
 		)
 		.toArray();
 	let deleted = 0;
-	for (const { _id } of stale) {
+	for (const { _id, createdAt, email } of stale) {
 		const userId = _id.toString();
+		const account = { createdAt, email: email ?? null, id: userId };
 		if (!isObjectIdString(userId)) {
 			continue;
 		}
@@ -171,28 +189,18 @@ export async function deleteStaleUnverifiedAccounts(
 			if (await holdsAnything(userId, now)) {
 				continue;
 			}
-			if (deps.polar && (await billedInPolar(deps.polar, userId))) {
-				continue;
-			}
-			if (!(await deleteUser(_id))) {
+			const { billed, customer } = await ownCustomer(deps.polar, account);
+			if (billed || !(await deleteUser(_id))) {
 				continue;
 			}
 			deleted += 1;
 			log.info("unverified account deleted", { userId });
+			await deleteOwnCustomer(deps.polar, account, customer);
 		} catch (error) {
 			log.warn("unverified account cleanup skipped", {
 				error: errorMessage(error),
 				userId,
 			});
-			continue;
-		}
-		if (deps.polar) {
-			await deletePolarCustomer(deps.polar, userId).catch((error) =>
-				log.error("polar customer of a deleted unverified account remains", {
-					error: errorMessage(error),
-					userId,
-				})
-			);
 		}
 	}
 	return deleted;

@@ -7,7 +7,9 @@ import {
 	PlanAddonWebhooks,
 	withPlanAddonWebhooks,
 } from "./billing/plan-addon-webhooks";
+import { linkBeforeCheckout } from "./billing/polar-customer-link";
 import {
+	installCheckoutPreparation,
 	installPolarCustomerLinks,
 	mongoPolarCustomerLinks,
 	withSharedCustomerEvents,
@@ -19,7 +21,8 @@ import {
 	withTransferWebhooks,
 } from "./billing/transfer-webhooks";
 import { type AppConfig, loadConfig } from "./config";
-import { createCreditsServices } from "./credits";
+import type { CreditsServices } from "./credits";
+import { creditPackWebhooksFor, creditsFor } from "./credits/wiring";
 import { ENV } from "./env.server";
 import { createFeatureServices } from "./feature-services";
 import { createFlex } from "./flex/wiring";
@@ -99,6 +102,10 @@ export async function createServices(
 				})
 			)
 		: null;
+	// #89: a checkout names the customer the account really pays through.
+	installCheckoutPreparation(
+		polar ? linkBeforeCheckout(polar, config.polarProducts) : undefined
+	);
 	// Issue #115: paid servers' hosts, picked once their payment cleared.
 	const paidHosts = paidHostsFor(config);
 	const billing = new BillingService({
@@ -126,6 +133,8 @@ export async function createServices(
 	// Set once the services below exist; a password is only replaced at
 	// request time, long after that.
 	let revokeCredentials: ((userId: string) => Promise<void>) | null = null;
+	// Same: the credits wallet is built after the webhooks that change it.
+	let builtCredits: CreditsServices | null = null;
 	const auth = createAuth(
 		{
 			BETTER_AUTH_SECRET: config.betterAuthSecret,
@@ -167,12 +176,16 @@ export async function createServices(
 			// A linked customer's events read as its Alchemy account's (#53).
 			// Then transfer payments first: they are paid by the server's next owner.
 			webhooks: withSharedCustomers(
-				withTransferWebhooks(
-					withPlanAddonWebhooks(
-						billing.webhookHandlers(),
-						new PlanAddonWebhooks({ queue, store })
+				creditPackWebhooksFor(
+					config,
+					withTransferWebhooks(
+						withPlanAddonWebhooks(
+							billing.webhookHandlers(),
+							new PlanAddonWebhooks({ queue, store })
+						),
+						new TransferWebhooks({ billing, bus })
 					),
-					new TransferWebhooks({ billing, bus })
+					() => builtCredits
 				)
 			),
 		}
@@ -206,7 +219,9 @@ export async function createServices(
 			userId,
 		});
 	};
-	const credits = createCreditsServices({
+	// Null Polar ports until a credit pack product is configured: with billing
+	// on, the wallet then refuses every paid spend with `credits_unavailable`.
+	const credits = creditsFor({
 		alert: (event) =>
 			sendOpsEvent(
 				{
@@ -216,11 +231,10 @@ export async function createServices(
 				},
 				event
 			),
-		billingEnabled: config.billingMode !== "disabled",
-		// No Polar credits adapter is part of this build: with billing on, the
-		// wallet refuses every paid AI answer with `credits_unavailable`.
-		polar: null,
+		config,
+		polar,
 	});
+	builtCredits = credits;
 	// #117: Flex hours, paid from the credits wallet.
 	const flex = createFlex({
 		config,

@@ -23,6 +23,7 @@ import { createLogger } from "../lib/logger";
 import { generateAgentToken, hashToken } from "../lib/tokens";
 import { insertWithUniqueSlug } from "../routes/server-create-guard";
 import type { AppDeps } from "../types";
+import { accountEvent } from "./account-events";
 import { logActivity } from "./activity";
 import { RELEASED_NAMES, removeCollaboration } from "./server-delete";
 import { eulaRequired } from "./server-rules";
@@ -176,6 +177,7 @@ export async function detachServer(
 	const detached = await deps.store.update(
 		serverId,
 		{
+			$push: { accountEvents: accountEvent("server.deleted", server.userId) },
 			$set: {
 				...RELEASED_NAMES,
 				agentConnected: false,

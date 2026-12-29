@@ -11,6 +11,7 @@ import {
 } from "@alchemy/shared/unresponsive";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
+import { addAccountEventsIndex } from "./game-server-account-events";
 import {
 	BILLING_MODES,
 	type GameServerBilling,
@@ -486,6 +487,7 @@ gameServerSchema.index(
 gameServerSchema.index({ "agent.buildId": 1 }, { sparse: true });
 /** v4 F10: trial metering and inactivity sweeps. */
 gameServerSchema.index({ "trial.active": 1 }, { sparse: true });
+addAccountEventsIndex(gameServerSchema);
 
 /** Pre-v3 index with alphabetised keys; dropped by `syncIndexes`. */
 export const OBSOLETE_GAME_SERVER_INDEXES = ["createdAt_-1_userId_1"];

@@ -9,13 +9,23 @@ import {
 	type CreditsConfig,
 } from "@alchemy/shared/credits-config";
 
+import {
+	mongoUnpaidInvoices,
+	type UnpaidInvoicePort,
+} from "../billing/account-unpaid";
 import type { Wallet } from "../billing/wallet-port";
 import type { OpsEvent } from "../services/platform-watchdog";
 import { AiGate } from "./ai-gate";
 import { aiHoldMc } from "./ai-pricing";
+import { AutoTopUp } from "./auto-top-up";
+import type { AutoTopUpStore } from "./auto-top-up-store";
+import { MongoAutoTopUpStore } from "./auto-top-up-store-mongo";
 import type { DailySpendStore } from "./daily-spend-store";
 import { MongoDailySpendStore } from "./daily-spend-store-mongo";
-import type { PolarCredits } from "./polar-credits";
+import { creditsUnavailable } from "./errors";
+import { CreditPackRefunds } from "./pack-refunds";
+import { CreditPackSales, type CreditPackSalesOptions } from "./packs";
+import type { PolarCredits, PolarTopUps } from "./polar-credits";
 import {
 	CREDITS_OUTBOX_LEASE_MS,
 	CREDITS_OUTBOX_LOCK,
@@ -31,9 +41,15 @@ import { MongoWalletStore } from "./wallet-store-mongo";
 export interface CreditsServices {
 	/** Gate of every AI answer (price, daily cap, wallet hold). */
 	ai: AiGate;
+	/** Auto top-up on the customer's saved payment method. */
+	autoTopUp: AutoTopUp;
 	config: CreditsConfig;
 	/** Usage outbox loop; null when nothing can be charged (billing off or no Polar port). */
 	outbox: CreditsOutbox | null;
+	/** Takes back the credits of refunded packs; null like `outbox`. */
+	packRefunds: CreditPackRefunds | null;
+	/** The credit packs on sale and their checkout. */
+	packs: CreditPackSales;
 	wallet: CreditsWallet;
 	/** The agent purchases `Wallet` port. */
 	walletPort: Wallet;
@@ -42,11 +58,17 @@ export interface CreditsServices {
 export interface CreditsServicesOptions {
 	/** One-off operator alert (mail and ops webhook). */
 	alert: (event: OpsEvent) => Promise<void>;
+	/** Defaults to MongoDB. */
+	autoTopUps?: AutoTopUpStore;
 	/** False with `BILLING_MODE=disabled`. */
 	billingEnabled: boolean;
+	/** Polar's checkouts; without them no credit pack is offered. */
+	checkouts?: CreditPackSalesOptions["polar"];
 	config?: CreditsConfig;
 	/** Defaults to MongoDB. */
 	dailySpend?: DailySpendStore;
+	/** Defaults to MongoDB. */
+	invoices?: UnpaidInvoicePort;
 	/** Defaults to the `platform_locks` lease. */
 	lease?: OutboxLease;
 	now?: () => Date;
@@ -55,8 +77,14 @@ export interface CreditsServicesOptions {
 	 * every paid AI answer and charge is refused with `credits_unavailable`.
 	 */
 	polar: PolarCredits | null;
+	/** `POLAR_PRODUCTS`: a credit pack without a product is not offered. */
+	products?: Readonly<Record<string, string>>;
 	/** Defaults to MongoDB. */
 	store?: WalletStore;
+	/** Page a customer returns to after buying a pack. */
+	successUrl?: string;
+	/** Null or missing: this site offers no auto top-up. */
+	topUps?: PolarTopUps | null;
 }
 
 /** The outbox lease on `platform_locks`, held by this process. */
@@ -78,21 +106,58 @@ export function createCreditsServices(
 	options: CreditsServicesOptions
 ): CreditsServices {
 	const config = options.config ?? CREDITS_CONFIG;
+	const invoices = options.invoices ?? mongoUnpaidInvoices;
 	const store = options.store ?? new MongoWalletStore();
+	const packs = new CreditPackSales({
+		billingEnabled: options.billingEnabled,
+		config,
+		invoices,
+		polar: options.checkouts ?? null,
+		products: options.products ?? {},
+		successUrl: options.successUrl ?? "",
+	});
+	const { polar } = options;
+	const autoTopUp = new AutoTopUp({
+		config,
+		creditedUnits: async (accountId) => {
+			if (!polar) {
+				throw creditsUnavailable();
+			}
+			return (await polar.readBalance(accountId)).creditedUnits;
+		},
+		invoices,
+		now: options.now,
+		offered: () => packs.offered(),
+		refreshWallet: (accountId) => wallet.refresh(accountId),
+		store: options.autoTopUps ?? new MongoAutoTopUpStore(),
+		topUps: options.billingEnabled && polar ? (options.topUps ?? null) : null,
+		wallets: store,
+	});
 	const wallet = new CreditsWallet({
 		aiHoldMc: aiHoldMc(config),
 		billingEnabled: options.billingEnabled,
 		now: options.now,
-		polar: options.polar,
+		onBalanceRead: autoTopUp.available
+			? (accountId) => autoTopUp.start(accountId)
+			: undefined,
+		polar,
 		store,
 	});
 	const outbox =
-		options.billingEnabled && options.polar
+		options.billingEnabled && polar
 			? new CreditsOutbox({
 					alert: options.alert,
 					lease: options.lease ?? platformOutboxLease(),
-					polar: options.polar,
+					polar,
 					store,
+				})
+			: null;
+	const packRefunds =
+		options.billingEnabled && polar
+			? new CreditPackRefunds({
+					autoTopUp,
+					polar,
+					refreshWallet: (accountId) => wallet.refresh(accountId),
 				})
 			: null;
 	return {
@@ -103,8 +168,11 @@ export function createCreditsServices(
 			now: options.now,
 			wallet,
 		}),
+		autoTopUp,
 		config,
 		outbox,
+		packRefunds,
+		packs,
 		wallet,
 		walletPort: new CreditsWalletAdapter(wallet, options.now),
 	};

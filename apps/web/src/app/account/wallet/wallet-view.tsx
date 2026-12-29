@@ -3,6 +3,7 @@
 import type { WalletChargeDto, WalletDto } from "@alchemy/shared/credits";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -10,11 +11,14 @@ import {
 } from "@alchemy/ui/components/card";
 import { cn } from "@alchemy/ui/lib/utils";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { SkeletonOf } from "@/components/skullet";
 import { routes } from "@/lib/routes";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
+import { AddCreditsButton } from "./add-credits";
+import { AutoTopUpCard } from "./auto-top-up-card";
 import { useWallet, useWalletCharges } from "./wallet-api";
 import {
 	chargeAmountText,
@@ -56,6 +60,9 @@ function BalanceCard() {
 					Credits pay for Ask Alchemy and for add-ons you choose to pay with
 					credits.
 				</CardDescription>
+				<CardAction>
+					<AddCreditsButton />
+				</CardAction>
 			</CardHeader>
 			<CardContent className="grid gap-1 text-sm">
 				<SkeletonOf
@@ -168,11 +175,20 @@ function ChargesCard() {
 	);
 }
 
-/** Account > Credits: the credits balance and the latest charges. */
+/** Account > Credits: the balance, adding credits and the latest charges. */
 export function WalletView() {
+	// Set by the checkout's return address (`apps/server/src/credits/wiring.ts`).
+	const paid = useSearchParams().get("credits") === "added";
 	return (
 		<div className="grid gap-6">
+			{paid ? (
+				<p className="text-sm" role="status">
+					Thank you. New credits show in your balance within a few minutes of
+					the payment.
+				</p>
+			) : null}
 			<BalanceCard />
+			<AutoTopUpCard />
 			<ChargesCard />
 		</div>
 	);

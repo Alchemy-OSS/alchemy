@@ -20,6 +20,7 @@ import { gameForNewServer } from "../lib/game-rules";
 import { waitWithLease } from "../lib/server-action-lock";
 import { generateSlug } from "../lib/slug";
 import type { JobQueue } from "../provisioner/queue";
+import { newServerEventFields } from "./account-events";
 import { logActivity } from "./activity";
 import type { PlanAddonsStore } from "./plan-addons-store";
 import { eulaRequired } from "./server-rules";
@@ -158,6 +159,7 @@ async function insert(
 		try {
 			return await GameServer.create({
 				...fields,
+				...(fields.userId ? newServerEventFields(fields.userId) : {}),
 				slug: generateSlug(fields.gameId),
 			});
 		} catch (error) {

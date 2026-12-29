@@ -85,6 +85,12 @@ export function accountEventMessage(
 			return "Account deletion requested";
 		case "account.deletion_canceled":
 			return "Account deletion canceled";
+		case "account.webhook_set":
+			return `Account webhook set to ${String(metadata.target ?? "")}`;
+		case "account.webhook_removed":
+			return "Account webhook removed";
+		case "account.webhook_secret_rotated":
+			return "Account webhook secret replaced (the old one stopped working)";
 		default:
 			return type;
 	}

@@ -20,10 +20,15 @@ const itMongo = registerMongoSuite({
 	models: [ActivityLog, GameServer, PendingRevoke, ProvisionJob],
 });
 
-const polar = { checkouts: 0, revoked: [] as string[] };
+const polar = {
+	checkouts: 0,
+	onRevoke: (): Promise<unknown> => Promise.resolve(),
+	revoked: [] as string[],
+};
 
 beforeEach(() => {
 	polar.checkouts = 0;
+	polar.onRevoke = () => Promise.resolve();
 	polar.revoked.length = 0;
 });
 
@@ -39,7 +44,7 @@ const fakePolar = {
 		get: ({ id }: { id: string }) => Promise.resolve({ id, status: "active" }),
 		revoke: ({ id }: { id: string }) => {
 			polar.revoked.push(id);
-			return Promise.resolve({});
+			return polar.onRevoke();
 		},
 	},
 } as unknown as PolarClient;
@@ -159,6 +164,25 @@ describe("trial-upgrade checkouts (#89 L1)", () => {
 				planId: "blaze",
 				subscriptionId: "sub_2",
 			});
+		}
+	);
+
+	itMongo(
+		"a second paid checkout leaves the list after its subscription ended",
+		async () => {
+			const { server, t } = await trialWithTwoCheckouts();
+			const handlers = t.deps.billing.webhookHandlers();
+			await handlers.onOrderPaid?.(order(server, "chk_1", "ember", "sub_1"));
+			let listed: unknown;
+			polar.onRevoke = async () => {
+				listed = (await fresh(server)).billing.upgradeCheckouts;
+				throw new Error("polar is down");
+			};
+			await handlers.onOrderPaid?.(order(server, "chk_2", "blaze", "sub_2"));
+			expect(listed).toMatchObject([{ checkoutId: "chk_2" }]);
+			expect((await fresh(server)).billing.upgradeCheckouts).toEqual([]);
+			// The failed end is queued and tried again.
+			expect(await PendingRevoke.countDocuments({ _id: "sub_2" })).toBe(1);
 		}
 	);
 

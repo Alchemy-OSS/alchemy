@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, spyOn } from "bun:test";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
@@ -61,6 +61,30 @@ describe("deferred SFTP revokes", () => {
 		await agent.connect();
 		await waitFor(() => revokes(agent).length > 0, { message: "revoke" });
 		expect(revokes(agent)).toEqual([{ method: "sftp.revoke", params: {} }]);
+	});
+
+	itMongo("the sweep keeps what the database did not take (#89)", async () => {
+		const { deps } = createTestApp();
+		const owner = await createUser("sftp-unstored");
+		const server = await createGameServer(owner.id, { sftpEnabled: true });
+		const serverId = server._id.toString();
+		const updateOne = spyOn(GameServer, "updateOne").mockImplementation(() => {
+			throw new Error("database is away");
+		});
+		try {
+			expect(await deps.sftp.revoke(serverId, ["member-1"])).toBe(0);
+			expect(await deps.sftp.revoke(serverId, ["member-2"])).toBe(0);
+			// Still away on the next sweep: nothing is lost.
+			expect(await deps.sftp.flushDeferredRevokes()).toBe(0);
+		} finally {
+			updateOne.mockRestore();
+		}
+		expect(await pendingOf(server._id)).toEqual([]);
+		await deps.sftp.flushDeferredRevokes();
+		expect((await pendingOf(server._id)).sort()).toEqual([
+			"member-1",
+			"member-2",
+		]);
 	});
 
 	itMongo("the sweep sends what a standby stored; failures stay", async () => {

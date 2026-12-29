@@ -51,6 +51,7 @@ export function requiresSession(method: string, path: string): boolean {
 	return (
 		path.startsWith("/api/admin/") ||
 		path.startsWith("/api/account/api-keys") ||
-		path.startsWith("/api/account/sftp")
+		path.startsWith("/api/account/sftp") ||
+		path.startsWith("/api/account/webhook")
 	);
 }

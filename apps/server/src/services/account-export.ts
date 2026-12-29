@@ -93,8 +93,10 @@ export async function buildAccountExport(
 		}
 		return entries;
 	});
+	// A partner server's payer is an outside customer, not this account (#105).
+	const ownServers = servers.filter((server) => !server.partner);
 	const customerId =
-		servers.find((server) => server.billing?.polarCustomerId)?.billing
+		ownServers.find((server) => server.billing?.polarCustomerId)?.billing
 			?.polarCustomerId ?? null;
 	const body: AccountExportDto = {
 		account: {

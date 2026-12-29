@@ -350,8 +350,14 @@ export const ACCOUNT_AUDIT_EVENT_TYPES = [
 	"account.critical_action",
 	"account.deletion_requested",
 	"account.deletion_canceled",
+	// The signed webhook of the account (#107).
+	"account.webhook_set",
+	"account.webhook_removed",
+	"account.webhook_secret_rotated",
 	// An operator cleared the unpaid mark of an account (in the operator's log).
 	"account.unpaid_cleared",
+	// An operator set the server limit of an account (in the operator's log).
+	"account.server_limit_changed",
 ] as const;
 export const AccountAuditEventTypeSchema = z.enum(ACCOUNT_AUDIT_EVENT_TYPES);
 export type AccountAuditEventType = z.infer<typeof AccountAuditEventTypeSchema>;

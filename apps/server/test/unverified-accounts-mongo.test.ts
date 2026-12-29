@@ -109,8 +109,7 @@ function fakePolar(
 	failing: Set<string> = new Set()
 ): FakePolar {
 	const deleted: string[] = [];
-	const page = (externalCustomerId: unknown) => {
-		const id = String(externalCustomerId);
+	const page = (id: string) => {
 		if (failing.has(id)) {
 			return Promise.reject(new Error("polar down"));
 		}
@@ -120,14 +119,21 @@ function fakePolar(
 	};
 	const polar = {
 		customers: {
-			deleteExternal: ({ externalId }: { externalId: string }) => {
-				deleted.push(externalId);
+			delete: ({ id }: { id: string }) => {
+				deleted.push(id);
 				return Promise.resolve();
 			},
+			// Sign-up made it with the account; its Polar id is the account's here.
+			getExternal: ({ externalId }: { externalId: string }) =>
+				Promise.resolve({
+					createdAt: OLD,
+					externalId,
+					id: externalId,
+					metadata: {},
+				}),
 		},
 		orders: {
-			list: ({ externalCustomerId }: { externalCustomerId?: unknown }) =>
-				page(externalCustomerId),
+			list: ({ customerId }: { customerId: string }) => page(customerId),
 		},
 		subscriptions: {
 			list: () => Promise.resolve({ result: { items: [] } }),

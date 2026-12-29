@@ -134,6 +134,17 @@ describe("launch guard: the Platform plan requires live billing", () => {
 		expect(workflow).not.toContain(name);
 	});
 
+	test("auto top-up of credits reaches the API only through the explicit override", () => {
+		const name = "CREDITS_AUTO_TOPUP";
+		const live = { ...baseEnv, ...billingEnv };
+		expect(
+			collectApiEnv({ ...live, [name]: "1" }, hosts)[name]
+		).toBeUndefined();
+		expect(
+			collectApiEnv({ ...live, [`PLATFORM_API_ENV_${name}`]: "1" }, hosts)[name]
+		).toBe("1");
+	});
+
 	test("the deploy workflow passes both variables without a default", () => {
 		const workflow = readFileSync(
 			join(repoRoot, ".github/workflows/platform.yml"),

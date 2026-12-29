@@ -57,6 +57,7 @@ const world = async () => {
 			"fs.writeText": ok,
 			"power.restart": ok,
 		},
+		hiddenNamesSince: 1,
 	});
 	await agent.connect("running");
 	return {

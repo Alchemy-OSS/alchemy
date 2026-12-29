@@ -68,6 +68,7 @@ describe("v4 route registry", () => {
 		).toBe("/api/servers/{id}/members/invites/{inviteId}");
 		expect(requiresSession("POST", "/api/account/api-keys")).toBe(true);
 		expect(requiresSession("GET", "/api/account/sftp")).toBe(true);
+		expect(requiresSession("PUT", "/api/account/webhook")).toBe(true);
 		expect(requiresSession("GET", "/api/admin/fleet")).toBe(true);
 		expect(requiresSession("GET", "/api/servers")).toBe(false);
 		expect(requiresSession("POST", "/api/ws-ticket")).toBe(false);

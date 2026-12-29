@@ -89,6 +89,30 @@ describe("server create (Idempotency-Key)", () => {
 		expect(await GameServer.countDocuments({ userId: owner.id })).toBe(1);
 	});
 
+	itMongo("a key stands for one request (#89)", async () => {
+		const t = createTestApp();
+		const owner = await createUser("owner");
+		const create = (body: Record<string, unknown>) =>
+			t.request(owner, "POST", "/api/servers", body, {
+				"Idempotency-Key": "create-key-0002",
+			});
+		expect((await create(CREATE)).status).toBe(201);
+
+		const other = await create({ ...CREATE, name: "Another" });
+		expect(other.status).toBe(409);
+		expect(await other.text()).toContain("idempotency_conflict");
+
+		// The order of the fields does not matter.
+		const reversed = Object.fromEntries(Object.entries(CREATE).reverse());
+		expect((await create(reversed)).status).toBe(200);
+		expect(await GameServer.countDocuments({ userId: owner.id })).toBe(1);
+
+		// A server from before the request was remembered answers its key.
+		await GameServer.updateMany({}, { $unset: { idempotencyHash: "" } });
+		expect((await create({ ...CREATE, name: "Another" })).status).toBe(200);
+		expect(await GameServer.countDocuments({ userId: owner.id })).toBe(1);
+	});
+
 	itMongo("parallel creates never pass the server limit", async () => {
 		const t = createTestApp({ config: { maxServersPerUser: 1 } });
 		const owner = await createUser("owner");

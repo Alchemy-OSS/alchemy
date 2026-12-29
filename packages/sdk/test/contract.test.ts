@@ -46,6 +46,10 @@ const REQUEST_ONLY = new Set([
 	// Plan add-ons: covered by the generated `client.routes` methods.
 	"GET /api/servers/{id}/plan-addons",
 	"POST /api/servers/{id}/plan-addons/quote",
+	// Servers sold by a platform: covered by the generated `client.routes`.
+	"POST /api/partner/servers",
+	"POST /api/partner/servers/{id}/cancel",
+	"POST /api/partner/servers/{id}/resume",
 	"GET /health/live",
 	"GET /health/ready",
 ]);

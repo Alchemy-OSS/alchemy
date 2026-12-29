@@ -37,6 +37,8 @@ export interface CreditsWalletOptions {
 	/** False with `BILLING_MODE=disabled`: nothing is charged, Polar is never called. */
 	billingEnabled: boolean;
 	now?: () => Date;
+	/** Called after each balance read from Polar (auto top-up). Must not throw. */
+	onBalanceRead?: (accountId: string) => void;
 	/** Polar's credits port; null when none is configured (every paid spend is refused). */
 	polar: PolarCredits | null;
 	store: WalletStore;
@@ -56,6 +58,7 @@ export class CreditsWallet {
 	readonly billingEnabled: boolean;
 	private readonly aiHoldMc: number;
 	private readonly now: () => Date;
+	private readonly onBalanceRead: ((accountId: string) => void) | undefined;
 	private readonly polar: PolarCredits | null;
 	private readonly store: WalletStore;
 	/** One Polar read per account at a time. */
@@ -65,6 +68,7 @@ export class CreditsWallet {
 		this.aiHoldMc = options.aiHoldMc;
 		this.billingEnabled = options.billingEnabled;
 		this.now = options.now ?? (() => new Date());
+		this.onBalanceRead = options.onBalanceRead;
 		this.polar = options.polar;
 		this.store = options.store;
 	}
@@ -317,6 +321,7 @@ export class CreditsWallet {
 				startedAt,
 				new Date(startedAt.getTime() - POLAR_COUNT_LAG_MS)
 			);
+			this.onBalanceRead?.(accountId);
 			return true;
 		} catch (error) {
 			log.warn("polar credits balance read failed", {

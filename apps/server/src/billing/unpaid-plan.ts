@@ -12,6 +12,7 @@ import { outsideBilling } from "../lib/adopted";
 import { conflict, paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ServerStore } from "../services/server-store";
+import { assertNotPartnerSold } from "./partner-checkout";
 import { type SuspensionDeps, suspendServer } from "./suspension";
 
 /**
@@ -133,9 +134,13 @@ export function startRefusal(
  * (402), or it is an extra server, whose plan is its main server's (409).
  */
 export function assertPlanChangePaid(
-	server: BilledServer,
+	server: BilledServer & Partial<Pick<GameServerDoc, "partner">>,
 	platformMode: BillingMode
 ): void {
+	assertNotPartnerSold(
+		server,
+		"This server was sold to a customer, who pays for its plan, so the plan cannot be changed"
+	);
 	// #117: a Flex server's hourly price follows its size, so it keeps it.
 	if (server.billing?.flex) {
 		throw conflict("A Flex server keeps its size", "plan_flex_fixed");

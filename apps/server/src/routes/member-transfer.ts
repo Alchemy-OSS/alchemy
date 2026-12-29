@@ -27,7 +27,6 @@ import { logActivity } from "../services/activity";
 import type { MemberLean } from "../services/member-invites";
 import {
 	applyOwnershipTransfer,
-	assertBelowServerLimit,
 	invalidTransferTarget,
 	nameConfirmed,
 	newTransfer,
@@ -40,6 +39,7 @@ import {
 	transferOutcome,
 	transferUnavailable,
 } from "../services/ownership-transfer";
+import { assertBelowServerLimit } from "../services/server-limit";
 import { sessionRequired } from "../services/session";
 import { lastTransferOutcome } from "../services/transfer-outcome";
 import { findUser, findUsers } from "../services/users";
@@ -310,7 +310,7 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		}
 		// The same conditions as for creating a server.
 		await assertConsent(user.id);
-		await assertBelowServerLimit(user.id, config.maxServersPerUser);
+		await assertBelowServerLimit(user.id, config);
 		const previousOwnerId = server.userId;
 		if (decision.payment !== "none") {
 			// A paid server moves once the target pays with their own billing.

@@ -253,6 +253,7 @@ describe("entries and pages", () => {
 		expect(all).toContain("Deploy a new server");
 		expect(all).toContain("Security");
 		expect(all).toContain("Preferences");
+		expect(all).toContain("Webhook");
 		expect(all).toContain("SFTP");
 		expect(all).toContain("Operator");
 		expect(all).toContain("Docs");

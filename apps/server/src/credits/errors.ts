@@ -65,3 +65,39 @@ export function addonNotCreditPaid(addonId: string): ApiHttpError {
 		`The add-on "${addonId}" cannot be paid with credits`
 	);
 }
+
+/** 404: no such credit pack, or it has no Polar product here. */
+export function creditPackUnavailable(): ApiHttpError {
+	return walletError(
+		404,
+		"credit_pack_unavailable",
+		"This credit pack is not on sale."
+	);
+}
+
+/** 409: this site offers no auto top-up. */
+export function autoTopUpUnavailable(): ApiHttpError {
+	return walletError(
+		409,
+		"auto_top_up_unavailable",
+		"Auto top-up is not available."
+	);
+}
+
+/** 422: auto top-up was turned on without agreeing to the charges. */
+export function autoTopUpConsentRequired(): ApiHttpError {
+	return walletError(
+		422,
+		"auto_top_up_consent_required",
+		"To turn on auto top-up, agree that your saved payment method is charged."
+	);
+}
+
+/** 422: the monthly cap does not cover one pack. */
+export function autoTopUpCapTooLow(): ApiHttpError {
+	return walletError(
+		422,
+		"auto_top_up_cap_too_low",
+		"The monthly limit is lower than the price of the pack."
+	);
+}

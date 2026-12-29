@@ -11,6 +11,10 @@ export const queryKeys = {
 	accountSessions: ["account", "sessions"] as const,
 	/** `GET /api/auth/step-up/status` (#119); follows every account change. */
 	accountStaffStatus: ["account", "staff-status"] as const,
+	/** `GET /api/account/webhook` (#107); also the start of its deliveries. */
+	accountWebhook: ["account", "webhook"] as const,
+	/** `GET /api/account/webhook/deliveries` (#107). */
+	accountWebhookDeliveries: ["account", "webhook", "deliveries"] as const,
 	/** Everything under `/api/admin`. */
 	admin: ["admin"] as const,
 	adminFleet: ["admin", "fleet"] as const,

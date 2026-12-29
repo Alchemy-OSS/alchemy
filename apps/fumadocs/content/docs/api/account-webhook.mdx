@@ -1,0 +1,255 @@
+---
+title: Account webhook
+description: One signed webhook for the server and billing events of every server you own, with retries and a delivery list.
+icon: Webhook
+---
+
+An account has one webhook. It hears what happens to **every server you own**:
+created, up for the first time, paid, renewed, suspended, deleted. Use it to keep
+your own shop, panel or bot in step with your servers.
+
+For crashes, backups and other events of a single server, use the channels of that
+server instead: see [Notifications](/docs/api/notifications).
+
+## Set it up
+
+Open **Account → Webhook** (`/account/webhook`), click **Add webhook** and enter a
+public `https` URL. Your signing secret is shown **once**, so save it right away.
+Then click **Send test** to check your endpoint.
+
+The same page changes the URL, makes a new secret, removes the webhook and lists the
+latest deliveries. You can also use the API:
+
+| Method | Path | Body | Response |
+| --- | --- | --- | --- |
+| GET | `/api/account/webhook` | | `{ webhook: AccountWebhookDto \| null }` |
+| PUT | `/api/account/webhook` | `{ url: string }` | `{ webhook, signingSecret }` |
+| DELETE | `/api/account/webhook` | | `{ ok: true }` |
+| POST | `/api/account/webhook/rotate-secret` | | `{ signingSecret: string }` |
+| POST | `/api/account/webhook/test` | | `{ ok: boolean, error: string \| null }` |
+| GET | `/api/account/webhook/deliveries` | | `{ deliveries: AccountWebhookDelivery[] }` |
+
+<Callout title="Signed-in session only">
+  These routes need a signed-in session. API keys get `403 session_required`, so a
+  leaked key can't send your events somewhere else.
+</Callout>
+
+```ts
+interface AccountWebhookDto {
+  id: string;
+  targetPreview: string;           // masked; the full URL is never returned
+  lastDeliveredAt: string | null;
+  lastError: string | null;        // why the last attempt failed; null after a delivery
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface AccountWebhookDelivery {
+  id: string;                      // the delivery id, also in X-Alchemy-Delivery
+  event: AccountWebhookEvent;
+  serverId: string;
+  status: "pending" | "sent" | "failed";
+  attempts: number;
+  lastError: string | null;
+  nextAttemptAt: string | null;    // null once sent or given up
+  occurredAt: string;
+  createdAt: string;
+  sentAt: string | null;
+}
+```
+
+- `PUT` returns `signingSecret` (it starts with `whsec_`) only when it creates the
+  webhook. When it changes the URL, the secret stays the same and the field is
+  `null`. Waiting deliveries go to the new URL.
+- `rotate-secret` replaces the secret **at once**: the old one stops working, and
+  retries are signed with the new one.
+- `DELETE` also drops the deliveries that are still waiting.
+- The delivery list holds 7 days, and at most the newest 50. Test deliveries are not
+  in it.
+- A private or internal address is refused with `400`. The address is checked again
+  at every delivery.
+
+## Events
+
+| Event | Sent when |
+| --- | --- |
+| `server.created` | A server was created |
+| `server.deployed` | The server is up for the first time. Sent once per server, and not for servers made before this webhook existed |
+| `billing.paid` | The first payment, a free server that became paid, or a payment that ended a suspension. In that last case `billing.renewed` can come too |
+| `billing.renewed` | The next month was paid |
+| `billing.past_due` | A renewal failed and the server was stopped. Comes together with `server.suspended` |
+| `billing.canceled` | The plan was canceled. The server runs until the paid time ends |
+| `billing.refunded` | A payment was refunded in full. Partial refunds send nothing |
+| `server.suspended` | The server was stopped because it is not paid |
+| `server.deleted` | The server was deleted |
+
+Events are only recorded while a webhook is set. What happened before that is not
+sent later. Closing your account removes the webhook.
+
+## Payload
+
+Each event is sent as `POST <your URL>` with a JSON body:
+
+```json
+{
+  "version": 1,
+  "id": "66f2a1c09b1e8a5d3c7f4e21",
+  "event": "billing.paid",
+  "occurredAt": "2026-10-04T09:12:31.000Z",
+  "server": {
+    "id": "66f29f7d9b1e8a5d3c7f4d10",
+    "externalRef": "order-1042"
+  },
+  "test": false
+}
+```
+
+- `server.externalRef` is your own reference of the server. It is left out when the
+  server has none.
+- `test` is `true` for **Send test**. A test has the event `server.created` and a
+  server id of 24 zeros.
+- The body never holds email addresses, passwords or other secrets. Read the rest
+  with `GET /api/servers/:id`.
+
+| Header | Value |
+| --- | --- |
+| `Content-Type` | `application/json` |
+| `X-Alchemy-Event` | The event name, for example `billing.paid` |
+| `X-Alchemy-Delivery` | The delivery id, the same as `id` in the body |
+| `X-Alchemy-Signature` | `t=<unix seconds>,v1=<hex signature>` |
+
+## Verify and handle a delivery
+
+The signature is `hex(HMAC_SHA256(signingSecret, "<t>.<raw body>"))`, the same as for
+the [webhooks of a single server](/docs/api/notifications#verifying-the-signature).
+Your endpoint should:
+
+1. Check the signature over the **raw body**, in constant time, before parsing it.
+2. Refuse a `t` that is more than **300 seconds** away from your clock. Every retry
+   has a new `t`, so late retries still pass.
+3. Skip a delivery id it already handled. The same event can arrive more than once,
+   always with the same id.
+4. Answer with a `2xx` within 10 seconds, and do slow work after that.
+
+<Tabs items={["TypeScript (Bun / Node)", "Python"]}>
+<Tab value="TypeScript (Bun / Node)">
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+const TOLERANCE_SECONDS = 300;
+
+function verifyAlchemySignature(
+  secret: string,
+  header: string | null,
+  rawBody: string,
+): boolean {
+  if (!header) return false;
+  let timestamp: number | null = null;
+  const signatures: string[] = [];
+  for (const part of header.split(",")) {
+    const [key = "", value = ""] = part.split("=", 2).map((s) => s.trim());
+    if (key === "t" && /^\d+$/.test(value)) timestamp = Number(value);
+    if (key === "v1" && /^[a-f0-9]{64}$/.test(value)) signatures.push(value);
+  }
+  if (timestamp === null || signatures.length === 0) return false;
+  if (Math.abs(Date.now() / 1000 - timestamp) > TOLERANCE_SECONDS) return false;
+
+  const expected = createHmac("sha256", secret)
+    .update(`${timestamp}.${rawBody}`)
+    .digest();
+  return signatures.some((signature) =>
+    timingSafeEqual(expected, Buffer.from(signature, "hex")),
+  );
+}
+
+const secret = process.env.ALCHEMY_WEBHOOK_SECRET;
+if (!secret) throw new Error("Set ALCHEMY_WEBHOOK_SECRET");
+
+// Example: a Bun server
+Bun.serve({
+  port: 8080,
+  async fetch(request) {
+    const body = await request.text(); // the raw body, before JSON.parse
+    const signature = request.headers.get("X-Alchemy-Signature");
+    if (!verifyAlchemySignature(secret, signature, body)) {
+      return new Response("invalid signature", { status: 401 });
+    }
+    const delivery = JSON.parse(body);
+    // Your own code: store the id with a unique index and queue the work in the
+    // same transaction. An id that is already there changes nothing.
+    await saveOnce(delivery.id, delivery);
+    return new Response(null, { status: 204 });
+  },
+});
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+import hashlib
+import hmac
+import os
+import re
+import time
+
+from flask import Flask, request
+
+TOLERANCE_SECONDS = 300
+HEX_SIGNATURE = re.compile(r"[a-f0-9]{64}")
+SECRET = os.environ["ALCHEMY_WEBHOOK_SECRET"]
+
+app = Flask(__name__)
+
+
+def verify_alchemy_signature(secret: str, header: str | None, raw_body: bytes) -> bool:
+    if not header:
+        return False
+    timestamp = None
+    signatures = []
+    for part in header.split(","):
+        key, _, value = part.strip().partition("=")
+        if key == "t" and value.isdecimal():
+            timestamp = int(value)
+        elif key == "v1" and HEX_SIGNATURE.fullmatch(value):
+            signatures.append(value)
+    if timestamp is None or not signatures:
+        return False
+    if abs(time.time() - timestamp) > TOLERANCE_SECONDS:
+        return False
+    signed = f"{timestamp}.".encode() + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    return any(hmac.compare_digest(expected, s) for s in signatures)
+
+
+@app.post("/hooks/alchemy")
+def alchemy_webhook():
+    body = request.get_data()  # the raw body, before parsing
+    if not verify_alchemy_signature(SECRET, request.headers.get("X-Alchemy-Signature"), body):
+        return "invalid signature", 401
+    delivery = request.get_json()
+    # Your own code: store the id with a unique index and queue the work in the
+    # same transaction. An id that is already there changes nothing.
+    save_once(delivery["id"], delivery)
+    return "", 204
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="warn" title="Keep the secret on the server">
+  Anyone with the signing secret can forge deliveries. Keep it out of client-side
+  code and logs. If it leaks, click **New secret** on the webhook page.
+</Callout>
+
+## Retries and order
+
+- Any `2xx` counts as delivered. Other answers, timeouts (10 seconds) and redirects
+  count as failures. Redirects are never followed.
+- A failed delivery is tried up to **20 times**. The wait starts at 30 seconds and
+  doubles up to 6 hours, about two and a half days in total. After that the delivery
+  is `failed` and not sent again.
+- Failures never switch the webhook off. The next event is sent as usual.
+- The order is not guaranteed, since a retry can arrive after a newer event. Compare
+  `occurredAt`, or read the current state with `GET /api/servers/:id`.
