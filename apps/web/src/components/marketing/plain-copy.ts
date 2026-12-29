@@ -1,3 +1,4 @@
+import { cpuLabel, isSharedCpuSize } from "@alchemy/shared/cpu-label";
 import { OFFERED_GAMES } from "@alchemy/shared/offered-games";
 import {
 	gameMemoryMb,
@@ -60,34 +61,38 @@ export function planPlainLine(
 	return [planMemoryText(plan), planStorageText(plan)].join(separator);
 }
 
-/**
- * CPU count as the catalog has it ("4 shared"). The plans on sale share
- * processor time with other machines, and the label always says so.
- */
-export function planCpuText(plan: Pick<Plan, "dedicatedCpu" | "vcpu">): string {
-	return `${plan.vcpu} ${plan.dedicatedCpu ? "dedicated" : "shared"}`;
-}
-
 export interface PlanSpec {
 	label: string;
-	value: (plan: Plan) => string;
+	/** `sold` is the plan as sold in an open region (`planAsSold`). */
+	value: (plan: Plan, sold: Plan) => string;
 }
 
 /** The figures behind "Show specs", in reading order. */
 export const PLAN_SPECS: readonly PlanSpec[] = [
 	{ label: "Memory", value: (plan) => formatMemory(plan.memoryMb) },
 	{ label: "For the game", value: (plan) => formatMemory(gameMemoryMb(plan)) },
-	{ label: "CPUs", value: planCpuText },
+	{ label: "CPU", value: (_plan, sold) => cpuLabel(sold) },
 	{ label: "Storage", value: (plan) => `${plan.volumeGb} GB` },
 	{ label: "System disk", value: (plan) => `${plan.diskGb} GB` },
 ];
 
-/** What the figures mean, shown once under the specs. */
-export const PLAN_SPECS_NOTES = [
-	`${formatMemory(SYSTEM_RESERVED_MEMORY_MB)} of memory runs the system. The rest is for your game.`,
-	"Shared CPUs share processor time with other machines on the same host, so speed can vary a little at busy times.",
-	"Storage keeps your world and files, also while the server sleeps.",
-] as const;
+/**
+ * What the figures mean, shown once under the specs. Shared CPUs are
+ * explained only when a plan listed there (as sold) has them.
+ */
+export function planSpecsNotes(
+	sold: readonly Pick<Plan, "hetznerServerType">[]
+): string[] {
+	return [
+		`${formatMemory(SYSTEM_RESERVED_MEMORY_MB)} of memory runs the system. The rest is for your game.`,
+		...(sold.some((plan) => isSharedCpuSize(plan.hetznerServerType))
+			? [
+					"Shared CPUs share processor time with other machines on the same host, so speed can vary a little at busy times.",
+				]
+			: []),
+		"Storage keeps your world and files, also while the server sleeps.",
+	];
+}
 
 /**
  * Static IP add-on wording with "sleep" and "wake" (the shared strings in

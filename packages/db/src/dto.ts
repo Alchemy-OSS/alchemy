@@ -32,6 +32,7 @@ import {
 import { TRIAL } from "@alchemy/shared/trial";
 
 import { isAdopted } from "./adopted";
+import { machineDtoFields } from "./machine-cpu";
 import type {
 	GameServerFields,
 	GameServerLastCrash,
@@ -192,13 +193,10 @@ export function toGameServerDto(
 			mode: server.billing?.mode ?? "free",
 			subscriptionId: server.billing?.subscriptionId ?? null,
 		},
-		...(server.capacityTier === "value"
-			? { capacityTier: "value" as const }
-			: {}),
+		...machineDtoFields(server),
 		complimentary: complimentaryDto(server.complimentary),
 		connectAddress: connectAddress(server, options),
 		createdAt: iso(server.createdAt) ?? new Date(0).toISOString(),
-		// v5 B7.
 		eula: serverEulaDto(server),
 		gameId: server.gameId,
 		group: server.group ?? null,

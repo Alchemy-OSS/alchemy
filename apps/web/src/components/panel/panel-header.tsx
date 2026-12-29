@@ -1,6 +1,7 @@
 "use client";
 
 import type { GameServerDto } from "@alchemy/shared/api";
+import { cpuLabel } from "@alchemy/shared/cpu-label";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
 import {
@@ -38,7 +39,7 @@ import {
 import { ADDRESS_COPIED_EVENT } from "@/lib/panel/getting-started";
 import { switchServerHref } from "@/lib/panel/sections";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
-import { cpuLabel, shortPlanName } from "@/lib/plans-view";
+import { shortPlanName } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
@@ -464,8 +465,8 @@ export function PanelHeader() {
 						<p className="hidden truncate text-[13px] text-muted-foreground sm:block">
 							{game.name} ·{" "}
 							<LocationFlag className={INLINE_FLAG} location={location} />
-							{location.city} · {plan.name} · {cpuLabel(plan)} ·{" "}
-							{formatMemory(plan.memoryMb)}
+							{location.city} · {plan.name} ·{" "}
+							{cpuLabel(plan, server.cpu)} · {formatMemory(plan.memoryMb)}
 						</p>
 					</div>
 				</div>

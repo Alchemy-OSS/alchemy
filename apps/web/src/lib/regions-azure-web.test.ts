@@ -4,8 +4,10 @@ import { LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
 import { installOpenLocations } from "@alchemy/shared/open-locations";
 import { type LocationId, PLANS } from "@alchemy/shared/plans";
 
+import { PLAN_SPECS, planSpecsNotes } from "@/components/marketing/plain-copy";
 import {
 	defaultPlanFor,
+	planAsSold,
 	planOnSale,
 	planRegionsLabel,
 	plansOnSale,
@@ -72,6 +74,22 @@ describe("plans on sale in the Azure regions", () => {
 		expect(
 			planZonePrices(PLANS.spark, LAUNCH_LOCATIONS).map((row) => row.zone.name)
 		).toEqual(["Europe"]);
+	});
+
+	test("issue #113: the pricing page says shared only where the plan is", () => {
+		const cpu = (open: readonly LocationId[]) =>
+			PLAN_SPECS.find((spec) => spec.label === "CPU")?.value(
+				PLANS.spark,
+				planAsSold(PLANS.spark, open)
+			);
+		const notes = (open: readonly LocationId[]) =>
+			planSpecsNotes([planAsSold(PLANS.spark, open)]).join(" ");
+		expect(cpu(AZURE_OPEN)).toBe("2 vCPU");
+		expect(notes(AZURE_OPEN)).not.toContain("Shared CPUs");
+		expect(cpu(LAUNCH_LOCATIONS)).toBe("2 shared vCPU");
+		expect(notes(LAUNCH_LOCATIONS)).toContain("Shared CPUs");
+		// Sold in no open region: the plan itself.
+		expect(planAsSold(PLANS.colossus, AZURE_OPEN)).toBe(PLANS.colossus);
 	});
 
 	test("the default plan is one on sale", () => {

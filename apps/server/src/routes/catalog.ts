@@ -28,6 +28,12 @@ import {
 	type SalePauses,
 } from "@alchemy/shared/sale-pauses";
 import { MinecraftVersionsQuerySchema } from "@alchemy/shared/versions";
+import {
+	type LocationPriceZones,
+	locationPriceZones,
+	type PlanPricesByZone,
+	planPricesByZone,
+} from "@alchemy/shared/zone-prices";
 import { Effect } from "effect";
 import { Hono } from "hono";
 import { addonCatalogAnswer, catalogAddons } from "../addons";
@@ -68,6 +74,11 @@ export interface CatalogResponse {
 	features?: CatalogFeatures;
 	games: GameDefinition[];
 	/**
+	 * The price zone of each listed location, the key into a plan's
+	 * `zonePrices` (issue #106; optional, new).
+	 */
+	locationPriceZones?: LocationPriceZones;
+	/**
 	 * The open regions only (`isLocationOpen`); closed ones are never listed.
 	 * Each Azure region carries its `pingUrl` (#83), the address browsers
 	 * time to show their delay to it.
@@ -79,8 +90,15 @@ export interface CatalogResponse {
 	 * `isLocationOpen` follows the API.
 	 */
 	openLocations?: LocationId[];
-	/** Plans that can run at least one game. */
-	plans: (Plan & { supportedGames: string[] })[];
+	/**
+	 * Plans that can run at least one game. Each plan's own prices are the
+	 * Europe base; `zonePrices` has them in every price zone that sells the
+	 * plan (issue #106; optional, new).
+	 */
+	plans: (Plan & {
+		supportedGames: string[];
+		zonePrices?: PlanPricesByZone;
+	})[];
 	/** The live price book (optional, new; clients install it). */
 	priceBook?: PriceBook;
 	/** Items paused for new sales by the price watch (optional, new). */
@@ -97,13 +115,16 @@ export function buildCatalog(billingMode: BillingMode): CatalogResponse {
 		supportedGames: OFFERED_GAME_LIST.filter((game) =>
 			planSupportsGame(plan, game)
 		).map((g) => g.id),
+		zonePrices: planPricesByZone(plan),
 	}))
 		.filter((plan) => plan.supportedGames.length > 0)
 		.sort((a, b) => a.priceMonthlyCents - b.priceMonthlyCents);
+	const locations = openLocationList();
 	return {
 		billingMode: billingMode === "disabled" ? "free" : billingMode,
 		games: [...OFFERED_GAME_LIST],
-		locations: openLocationList(),
+		locationPriceZones: locationPriceZones(locations),
+		locations,
 		openLocations: [...currentOpenLocations()],
 		plans,
 	};
@@ -223,11 +244,18 @@ export function createCatalogRoutes(deps: AppDeps) {
 				const seen = (location: LocationId) =>
 					locationVisibleToClient(location, capabilities);
 				const plans = plansForClient(catalog.plans, capabilities)
-					.map((plan) => ({
-						...plan,
-						locations: plan.locations.filter(seen),
-						supportedGames: plan.supportedGames.filter((id) => gameIds.has(id)),
-					}))
+					.map((plan) => {
+						const locations = plan.locations.filter(seen);
+						return {
+							...plan,
+							locations,
+							supportedGames: plan.supportedGames.filter((id) =>
+								gameIds.has(id)
+							),
+							// Only the zones of the locations this client sees.
+							zonePrices: planPricesByZone({ ...plan, locations }),
+						};
+					})
 					.filter((plan) => plan.supportedGames.length > 0);
 				return c.json({
 					...catalog,
@@ -284,12 +312,17 @@ export function createCatalogRoutes(deps: AppDeps) {
 export function locationsForClient(
 	catalog: Pick<CatalogResponse, "locations" | "openLocations">,
 	capabilities: ReadonlySet<ClientCapability>
-): Pick<CatalogResponse, "locations" | "openLocations"> {
+): Pick<
+	CatalogResponse,
+	"locationPriceZones" | "locations" | "openLocations"
+> {
 	const seen = (location: LocationId) =>
 		locationVisibleToClient(location, capabilities);
 	const openLocations = (catalog.openLocations ?? []).filter(seen);
+	const locations = catalog.locations.filter((location) => seen(location.id));
 	return {
-		locations: catalog.locations.filter((location) => seen(location.id)),
+		locationPriceZones: locationPriceZones(locations),
+		locations,
 		openLocations: openLocations.length > 0 ? openLocations : undefined,
 	};
 }

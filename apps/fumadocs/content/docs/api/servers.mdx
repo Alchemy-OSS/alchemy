@@ -8,7 +8,7 @@ icon: Server
 
 | Method | Path | Body | Response | Permission |
 | --- | --- | --- | --- | --- |
-| GET | `/api/catalog` (public) | | `{ billingMode, games, plans, locations, wakerLocations?, features? }` | |
+| GET | `/api/catalog` (public) | | `{ billingMode, games, plans, locations, locationPriceZones?, wakerLocations?, features? }`, see [Prices in the catalog](#prices-in-the-catalog) | |
 | GET | `/api/catalog/minecraft/versions?type=PAPER` (public) | | `MinecraftVersionsResponse` | |
 | GET | `/api/account` | | `AccountDto` (user, `isAdmin`, trial status) | |
 | GET | `/api/account/trial` | | `TrialStatusDto` | |
@@ -60,6 +60,35 @@ interface CatalogFeatures {
 
 Treat a missing `features` (older APIs) as everything off.
 
+## Prices in the catalog
+
+Every location of a price zone costs the same. `locationPriceZones` maps each listed
+location to its zone (`eu`, `us` or `sin`, which covers Asia-Pacific), and each plan's
+`zonePrices` has its prices there, in USD cents. They come from the same code as the
+prices in the panel and at checkout, so you don't need to work them out:
+
+```ts
+interface CatalogZonePrices {
+  locationPriceZones?: Record<string, "eu" | "us" | "sin">;
+  plans: {
+    zonePrices?: Partial<Record<"eu" | "us" | "sin", {
+      priceMonthlyCents: number;
+      priceHourlyCents: number;    // charged only when billingMode is "usage"
+    }>>;
+  }[];
+}
+
+const zone = catalog.locationPriceZones?.[location];
+const price = zone ? plan.zonePrices?.[zone]?.priceMonthlyCents : undefined;
+```
+
+- A zone is listed only where a new server of the plan can be bought. A plan that is
+  no longer sold has an empty `zonePrices`.
+- A plan's own `priceMonthlyCents` and `priceHourlyCents` are its Europe prices.
+- Tax and add-ons are not included. Value offers have their own prices in
+  `GET /api/catalog/value`.
+- Both fields are missing on older APIs.
+
 ## GameServerDto
 
 ```ts
@@ -103,6 +132,7 @@ interface GameServerDto {
   extraPorts?: { label: string; port: number; protocol: "tcp" | "udp"; preset: string | null }[];
   sftpEnabled?: boolean;
   publicStatus?: { enabled: boolean; publicWake: boolean; showPlayerNames: boolean };
+  cpu?: { shared: boolean; vcpu?: number }; // the server's own machine; absent: the plan's CPU in its location
   trial?: { freeHoursRemaining: number; deletionScheduledAt: string | null } | null; // self-hosted trial servers only
 }
 

@@ -73,6 +73,8 @@ were notified.
 
 - The codes in the last column of the table are the values of `location` in the
   [API](/docs/api/servers).
+- `GET /api/catalog` has the price of every plan in each region, see
+  [Prices in the catalog](/docs/api/servers#prices-in-the-catalog).
 - Each Azure region in `locations` of `GET /api/catalog` has a `pingUrl`, the
   address the panel times. It sends no CORS headers, so time it with
   `fetch(pingUrl, { mode: "no-cors", cache: "no-store" })` and keep the lowest

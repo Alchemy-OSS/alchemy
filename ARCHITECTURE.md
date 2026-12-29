@@ -284,7 +284,8 @@ comes from `planServerTypeIn` (`HETZNER_OFFERS` in `hetzner-offers.ts`; the US
 sells only cpx21/31/41/51), and its prices from `planPricesIn` /
 `planInLocation` in `location-prices.ts`, which multiply the Europe base by
 Hetzner's per-plan ratio (`locationPriceRatio`) and keep the asleep price the
-same everywhere. The waitlist remains for sold-out plans. The capacity gauge
+same everywhere. `GET /api/catalog` lists them per plan and price zone
+(`zone-prices.ts`). The waitlist remains for sold-out plans. The capacity gauge
 counts resources against `HETZNER_LIMIT_*`: alert at 80%, refuse creates at
 90%. Hetzner limits span the whole account, so the gauge adds the platform
 project's usage (`PLATFORM_HCLOUD_TOKEN` on the API, read-only is enough) to

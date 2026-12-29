@@ -3,8 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { planCompareRows, planPlainLine, planSpecsLine } from "./settings-plan";
 
 const SMALL = {
-	dedicatedCpu: false,
 	diskGb: 40,
+	hetznerServerType: "cpx22",
 	memoryMb: 4096,
 	priceHourlyCents: 2,
 	priceMonthlyCents: 800,
@@ -12,8 +12,8 @@ const SMALL = {
 	volumeGb: 15,
 };
 const LARGE = {
-	dedicatedCpu: false,
 	diskGb: 80,
+	hetznerServerType: "cpx32",
 	memoryMb: 8192,
 	priceHourlyCents: 4,
 	priceMonthlyCents: 1600,
@@ -25,9 +25,9 @@ describe("settings plan", () => {
 	test("a plan reads as memory and storage", () => {
 		expect(planPlainLine(SMALL)).toBe("4 GB memory · 15 GB storage");
 		expect(planSpecsLine(SMALL)).toBe("2 shared vCPU · 40 GB system disk");
-		expect(planSpecsLine({ ...SMALL, dedicatedCpu: true })).toBe(
-			"2 vCPU · 40 GB system disk"
-		);
+		expect(
+			planSpecsLine({ ...SMALL, hetznerServerType: "Standard_D2als_v6" })
+		).toBe("2 vCPU · 40 GB system disk");
 	});
 
 	test("a subscription compares memory, storage and the monthly price", () => {

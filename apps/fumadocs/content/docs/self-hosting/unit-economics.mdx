@@ -135,8 +135,10 @@ billing can charge its own prices:
 The API logs every listed zone that stays closed, with the reason, at start.
 `GET /api/catalog` lists only the open locations and carries them as
 `openLocations`; the web app and the other clients install that list, so they show
-exactly the regions the API sells. An unknown zone in `OPEN_PRICE_ZONES` stops the
-API at boot.
+exactly the regions the API sells. Each plan's `zonePrices` has its prices in every
+zone that sells it, see
+[Prices in the catalog](/docs/api/servers#prices-in-the-catalog). An unknown zone in
+`OPEN_PRICE_ZONES` stops the API at boot.
 
 ## The automatic price watch
 

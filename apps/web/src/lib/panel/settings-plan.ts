@@ -1,4 +1,5 @@
 import type { GameServerDto } from "@alchemy/shared/api";
+import { cpuLabel } from "@alchemy/shared/cpu-label";
 import { formatCents, type Plan } from "@alchemy/shared/plans";
 
 import { formatMemory, formatRate } from "@/lib/format";
@@ -12,8 +13,8 @@ import type { DiffDirection, PlanDiffRow } from "./plan-change";
 
 type PlanFigures = Pick<
 	Plan,
-	| "dedicatedCpu"
 	| "diskGb"
+	| "hetznerServerType"
 	| "memoryMb"
 	| "priceHourlyCents"
 	| "priceMonthlyCents"
@@ -28,19 +29,11 @@ export function planPlainLine(
 	return `${formatMemory(plan.memoryMb)} memory · ${plan.volumeGb} GB storage`;
 }
 
-/**
- * CPU of a plan for the specs view. Plans share the host's CPU; the few
- * retired plans that do not are shown as a plain count.
- */
-export function planCpuSpec(plan: Pick<Plan, "dedicatedCpu" | "vcpu">): string {
-	return plan.dedicatedCpu ? `${plan.vcpu} vCPU` : `${plan.vcpu} shared vCPU`;
-}
-
-/** "2 shared vCPU · 40 GB system disk", shown only with "Show specs". */
+/** "2 vCPU · 82 GB system disk", shown only with "Show specs". */
 export function planSpecsLine(
-	plan: Pick<Plan, "dedicatedCpu" | "diskGb" | "vcpu">
+	plan: Pick<Plan, "diskGb" | "hetznerServerType" | "vcpu">
 ): string {
-	return `${planCpuSpec(plan)} · ${plan.diskGb} GB system disk`;
+	return `${cpuLabel(plan)} · ${plan.diskGb} GB system disk`;
 }
 
 function direction(from: number, to: number): DiffDirection {
@@ -84,9 +77,9 @@ export function planCompareRows(
 		rows.push(
 			{
 				direction: direction(current.vcpu, target.vcpu),
-				from: planCpuSpec(current),
+				from: cpuLabel(current),
 				label: "CPU",
-				to: planCpuSpec(target),
+				to: cpuLabel(target),
 			},
 			{
 				direction: direction(current.diskGb, target.diskGb),

@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
+import { cpuLabel } from "@alchemy/shared/cpu-label";
 import { MINECRAFT_EULA } from "@alchemy/shared/game-eula";
 import { GAMES } from "@alchemy/shared/games";
 import {
@@ -55,7 +56,7 @@ import {
 	planDiff,
 	retiredPlanSuccessor,
 } from "./panel/plan-change";
-import { cpuLabel, defaultPlanFor, planRegionsLabel } from "./plans-view";
+import { defaultPlanFor, planRegionsLabel } from "./plans-view";
 import {
 	isLocalUrl,
 	productionDocsUrlProblem,
@@ -113,7 +114,7 @@ describe("plans on sale (B1, H10)", () => {
 		expect(defaultPlanFor(GAMES.cs2, "nbg1")).toBeNull();
 		expect(defaultPlanFor(GAMES.cs2, "sin")).toBeNull();
 		expect(cpuLabel(PLANS.spark)).toBe("2 shared vCPU");
-		expect(cpuLabel(PLANS.inferno)).toBe("4 dedicated vCPU");
+		expect(cpuLabel(PLANS.inferno)).toBe("4 vCPU");
 		expect(planRegionsLabel(PLANS.titan)).toBe("Not on sale");
 		expect(planRegionsLabel(PLANS.colossus)).not.toContain("Ashburn");
 	});

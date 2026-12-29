@@ -113,9 +113,9 @@ describe("the none driver", () => {
 
 	test("a network job of a server without a machine has nothing to do", async () => {
 		const driver = new NoneDriver({ dataRoot });
-		expect(
-			await driver.run(context("redeploy", {}, "network").ctx)
-		).toEqual({});
+		expect(await driver.run(context("redeploy", {}, "network").ctx)).toEqual(
+			{}
+		);
 	});
 
 	test("complimentary servers keep running on their own cloud", async () => {

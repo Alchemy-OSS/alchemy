@@ -10,13 +10,18 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
-import { planRegionsLabel, plansOnSale, shortPlanName } from "@/lib/plans-view";
+import {
+	planAsSold,
+	planRegionsLabel,
+	plansOnSale,
+	shortPlanName,
+} from "@/lib/plans-view";
 import { useOpenRegions } from "@/lib/use-billing";
 
-import { PLAN_SPECS, PLAN_SPECS_NOTES } from "./plain-copy";
+import { PLAN_SPECS, planSpecsNotes } from "./plain-copy";
 
 /**
- * The technical figures of one or more plans (memory, shared CPUs, storage,
+ * The technical figures of one or more plans (memory, CPU, storage,
  * system disk, location) behind a small "Show specs" button. The pages say
  * what a plan means for players; this is for people who want the numbers.
  * A table when there is room, one block per plan when there is not.
@@ -41,6 +46,7 @@ export function PlanSpecs({
 		? PLAN_SPECS
 		: [...PLAN_SPECS, { label: "Location", value: regionsOf }];
 	const many = plans.length > 1;
+	const soldOf = (plan: Plan) => planAsSold(plan, openRegions);
 
 	return (
 		<Collapsible
@@ -82,7 +88,7 @@ export function PlanSpecs({
 									</th>
 									{specs.map((spec) => (
 										<td className="py-2 pr-4" key={spec.label}>
-											{spec.value(plan)}
+											{spec.value(plan, soldOf(plan))}
 										</td>
 									))}
 								</tr>
@@ -97,7 +103,7 @@ export function PlanSpecs({
 									{specs.map((spec) => (
 										<div className="contents" key={spec.label}>
 											<dt className="text-muted-foreground">{spec.label}</dt>
-											<dd>{spec.value(plan)}</dd>
+											<dd>{spec.value(plan, soldOf(plan))}</dd>
 										</div>
 									))}
 								</dl>
@@ -110,7 +116,7 @@ export function PlanSpecs({
 								{many ? "Every plan runs in" : "Runs in"} {sharedRegions}.
 							</li>
 						) : null}
-						{PLAN_SPECS_NOTES.map((note) => (
+						{planSpecsNotes(plans.map(soldOf)).map((note) => (
 							<li key={note}>{note}</li>
 						))}
 					</ul>

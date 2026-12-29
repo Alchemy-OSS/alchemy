@@ -208,6 +208,18 @@ export function planZonePrices(
 }
 
 /**
+ * The plan as sold in the first open zone that runs it (Europe first), so
+ * its server type is the one a customer gets; the plan itself where no open
+ * region runs it.
+ */
+export function planAsSold(
+	plan: Plan,
+	open: readonly LocationId[] = currentOpenLocations()
+): Plan {
+	return planZonePrices(plan, open)[0]?.plan ?? plan;
+}
+
+/**
  * What a zone row of a plan card says: "Base price" in Europe, else the
  * zone's add-on ("+$19.00/mo" monthly, "+$0.035/h" hourly).
  */
@@ -348,14 +360,6 @@ export function citiesLabel(locations: readonly Pick<LocationInfo, "city">[]) {
 /** Short plan name without the "(dedicated vCPU)" suffix ("Large Dedicated"). */
 export function shortPlanName(plan: Pick<Plan, "name">): string {
 	return plan.name.split(" (")[0] ?? plan.name;
-}
-
-/**
- * CPU line for a plan (v5 H10): shared plans share host CPU time with other
- * machines; dedicated plans reserve vCPUs, not physical cores.
- */
-export function cpuLabel(plan: Pick<Plan, "dedicatedCpu" | "vcpu">): string {
-	return `${plan.vcpu} ${plan.dedicatedCpu ? "dedicated" : "shared"} vCPU`;
 }
 
 /** Whether billing is off (a self-hosted platform, `BILLING_MODE=disabled`). */

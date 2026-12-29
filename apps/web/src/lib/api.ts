@@ -157,6 +157,10 @@ import type {
 	XpromoClickInput,
 	XpromoResponse,
 } from "@alchemy/shared/xpromo";
+import type {
+	LocationPriceZones,
+	PlanPricesByZone,
+} from "@alchemy/shared/zone-prices";
 
 import { auditQueryString } from "@/lib/account-security";
 import { adminApi } from "@/lib/api-admin";
@@ -198,8 +202,11 @@ export interface CatalogResponse {
 	 */
 	features?: CatalogFeatures;
 	games: GameDefinition[];
+	/** Price zone of each listed location (#106). Absent from older APIs. */
+	locationPriceZones?: LocationPriceZones;
 	locations: typeof LOCATION_LIST;
-	plans: Plan[];
+	/** `zonePrices`: the plan's prices per price zone. Absent from older APIs. */
+	plans: (Plan & { zonePrices?: PlanPricesByZone })[];
 	/**
 	 * Locations with a live wake-on-connect responder (F1). Optional: older
 	 * APIs omit it, which hides the auto-wake setting.

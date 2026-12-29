@@ -213,7 +213,8 @@ import { TurnstileTokenSchema } from "./turnstile";
  *   POST   /api/servers/:id/addons/:addonId     -> GameServerDto  [settings + billing]  (switch an add-on on; same
  *          rules and answers as PATCH { staticIp: true } for `static-ip`; 404 for an unknown add-on)
  *   DELETE /api/servers/:id/addons/:addonId     -> GameServerDto  [settings + billing]  (switch it off)
- *   GET    /api/catalog also lists `addons` (CatalogAddonDto[], optional) from `@alchemy/shared/addons`.
+ *   GET    /api/catalog also lists `addons` (CatalogAddonDto[], optional) from `@alchemy/shared/addons`,
+ *          and each plan's `zonePrices` with the `locationPriceZones` map (optional) from `@alchemy/shared/zone-prices`.
  * Clients send `X-Alchemy-Client-Capabilities: plans-v5` (REST) and
  * `?caps=plans-v5` (WS); see {@link dtoForClient}.
  * v5 error codes: `plan_not_sellable` (400, checkout/create with a
@@ -376,6 +377,13 @@ export const GameServerDtoSchema = z.object({
 	complimentary: ComplimentaryServerDtoSchema.nullable().optional(),
 	/** Public address players connect to, e.g. "mc-abc123.play.example.com:25565" or "1.2.3.4:25565". */
 	connectAddress: z.string().nullable(),
+	/**
+	 * Issue #113: the CPU of the server's own machine when its record names
+	 * one (`cpuLabel` in `cpu-label.ts`); absent: the plan's in its location.
+	 */
+	cpu: z
+		.object({ shared: z.boolean(), vcpu: z.number().optional() })
+		.optional(),
 	createdAt: z.string(),
 	/**
 	 * v5 B7: EULA state for games with an `eula`; absent for other games and

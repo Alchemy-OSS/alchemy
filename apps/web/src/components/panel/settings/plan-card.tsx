@@ -1,6 +1,7 @@
 "use client";
 
 import type { GameServerDto } from "@alchemy/shared/api";
+import { cpuLabel } from "@alchemy/shared/cpu-label";
 import { getPlan, type Plan, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { salePausedMessage } from "@alchemy/shared/sale-pauses";
 import {
@@ -64,7 +65,6 @@ import {
 } from "@/lib/panel/plan-change";
 import { panelKeys } from "@/lib/panel/queries";
 import {
-	cpuLabel,
 	FREE_PRICE_LABEL,
 	isRecommendedPlan,
 	pendingServerPlan,
@@ -130,6 +130,7 @@ function PlanChoice({
 	current,
 	recommended,
 	billingMode,
+	cpu,
 	onSelect,
 }: {
 	option: PlanOption;
@@ -137,6 +138,8 @@ function PlanChoice({
 	current: boolean;
 	recommended: boolean;
 	billingMode: GameServerDto["billing"]["mode"];
+	/** The server's own machine, for its current plan. */
+	cpu?: GameServerDto["cpu"];
 	onSelect: (plan: Plan) => void;
 }) {
 	const { plan, check } = option;
@@ -175,7 +178,8 @@ function PlanChoice({
 				) : null}
 			</span>
 			<span className="text-[13px] text-muted-foreground tabular-nums">
-				{cpuLabel(plan)} · {formatMemory(plan.memoryMb)} · {plan.volumeGb} GB
+				{cpuLabel(plan, cpu)} · {formatMemory(plan.memoryMb)} ·{" "}
+				{plan.volumeGb} GB
 				{!current && recommended ? " · Recommended" : null}
 			</span>
 			<span className="text-[13px] tabular-nums">
@@ -374,6 +378,7 @@ function PlanChangeCard() {
 					{options.map((option) => (
 						<PlanChoice
 							billingMode={mode}
+							cpu={option.plan.id === plan.id ? server.cpu : undefined}
 							current={option.plan.id === plan.id}
 							key={option.plan.id}
 							onSelect={onSelect}
