@@ -9,6 +9,7 @@ import {
 	UpdateDatabaseInputSchema,
 } from "./databases";
 import { PLAN_ADDON_ROUTES } from "./openapi-plan-addons";
+import { PLAN_STORAGE_ROUTES } from "./openapi-plan-storage";
 import { type ApiRoute, Ok, route, SERVER_PATH as S } from "./openapi-route";
 import {
 	EnablePrioritySupportInputSchema,
@@ -167,4 +168,5 @@ export const PRIORITY_SUPPORT_ROUTES: readonly ApiRoute[] = [
 export const ADDON_ROUTES: readonly ApiRoute[] = [
 	...PRIORITY_SUPPORT_ROUTES,
 	...PLAN_ADDON_ROUTES,
+	...PLAN_STORAGE_ROUTES,
 ];

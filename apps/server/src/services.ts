@@ -7,6 +7,11 @@ import {
 	PlanAddonWebhooks,
 	withPlanAddonWebhooks,
 } from "./billing/plan-addon-webhooks";
+import { planStoragePayments } from "./billing/plan-storage-polar";
+import {
+	PlanStorageWebhooks,
+	withPlanStorageWebhooks,
+} from "./billing/plan-storage-webhooks";
 import { linkBeforeCheckout } from "./billing/polar-customer-link";
 import {
 	installCheckoutPreparation,
@@ -179,9 +184,16 @@ export async function createServices(
 				creditPackWebhooksFor(
 					config,
 					withTransferWebhooks(
-						withPlanAddonWebhooks(
-							billing.webhookHandlers(),
-							new PlanAddonWebhooks({ queue, store })
+						withPlanStorageWebhooks(
+							withPlanAddonWebhooks(
+								billing.webhookHandlers(),
+								new PlanAddonWebhooks({ queue, store })
+							),
+							new PlanStorageWebhooks({
+								payments: planStoragePayments({ billing, config }),
+								queue,
+								store,
+							})
 						),
 						new TransferWebhooks({ billing, bus })
 					),

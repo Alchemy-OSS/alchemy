@@ -180,6 +180,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 		gameId: "minecraft-java",
 		name: "Fixture extra",
 	},
+	"POST /api/servers/{id}/plan-storage/quote": { storageGb: 10 },
 	"POST /api/servers/{id}/players/action": { action: "kick", name: "Steve" },
 	"POST /api/servers/{id}/power": { action: "restart" },
 	"POST /api/servers/{id}/redeploy": NO_BODY,
@@ -223,6 +224,10 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 		acceptedDueNowCents: 0,
 		extraMemoryGb: 1,
 		extraServers: 0,
+	},
+	"PUT /api/servers/{id}/plan-storage": {
+		acceptedDueNowCents: 0,
+		storageGb: 10,
 	},
 	"PUT /api/servers/{id}/source-mods/admins": { admins: [] },
 	"PUT /api/servers/{id}/unresponsive": { action: "restart" },

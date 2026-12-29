@@ -5,6 +5,7 @@ import {
 	PlanAddonsInputSchema,
 } from "@alchemy/shared/plan-addons";
 import { getPlan } from "@alchemy/shared/plans";
+import { gateOpen } from "@alchemy/shared/release";
 import { Hono } from "hono";
 
 import { assertOwnerPaid } from "../billing/account-unpaid";
@@ -28,6 +29,7 @@ import { requestServerDeletion } from "../services/server-delete";
 import { assertCanSell } from "../services/server-rules";
 import { requireUser } from "../services/session";
 import type { AppDeps, AppEnv } from "../types";
+import { createPlanStorageRoutes } from "./plan-storage";
 
 /**
  * Room for one more server of the server's plan in its region: the same
@@ -101,6 +103,11 @@ export function createPlanAddonsRoutes(
 ) {
 	const app = new Hono<AppEnv>();
 	app.use("*", requireUser(deps));
+
+	// Extra storage (#82): its own feature, off sale until it has a price.
+	if (gateOpen("plan-storage", deps.released)) {
+		app.route("/", createPlanStorageRoutes(deps));
+	}
 
 	app.get("/:id/plan-addons", async (c) => {
 		const { server } = await serverFor(c, "owner");
