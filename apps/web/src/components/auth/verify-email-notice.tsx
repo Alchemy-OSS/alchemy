@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-form";
+import { writeSignedInHint } from "@/lib/signed-in-hint";
 import {
 	RESEND_COOLDOWN_SECONDS,
 	resendErrorMessage,
@@ -63,6 +64,9 @@ export function VerifyEmailNotice({
 	const [sending, setSending] = useState(false);
 	const [sentAgain, setSentAgain] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	// The link signs in: its page then opens without a stop at the sign-in page.
+	useEffect(() => writeSignedInHint(true), []);
 
 	const onResend = useCallback(async () => {
 		setSending(true);

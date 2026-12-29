@@ -68,7 +68,9 @@ test("sign in: a guarded page asks for it, a wrong password says so, the right o
 
 	await test.step("sign out from a page that is open to everyone", async () => {
 		await signIn(api, account);
+		// The browser does not know of this session yet: by way of the sign-in page.
 		await page.goto("/dashboard");
+		await expect(page).toHaveURL(`${WEB_URL}/dashboard`);
 		await expectHealthyPage(page, "signed-in-again", problems);
 		await page.goto("/support");
 		await signOutFromMenu(page, isMobile);

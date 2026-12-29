@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { AuthGuard } from "@/components/auth-guard";
 import Loader from "@/components/loader";
+import { SignedOutRedirect } from "@/components/signed-out-redirect";
 import { NO_INDEX } from "@/lib/site";
 import { DashboardView } from "./dashboard-view";
 
@@ -13,10 +14,13 @@ export const metadata: Metadata = {
 
 export default function DashboardPage() {
 	return (
-		<Suspense fallback={<Loader />}>
-			<AuthGuard>
-				<DashboardView />
-			</AuthGuard>
-		</Suspense>
+		<>
+			<SignedOutRedirect />
+			<Suspense fallback={<Loader />}>
+				<AuthGuard>
+					<DashboardView />
+				</AuthGuard>
+			</Suspense>
+		</>
 	);
 }

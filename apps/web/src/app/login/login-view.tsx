@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import SignInForm from "@/components/sign-in-form";
 import { authClient } from "@/lib/auth-client";
 import { routes, safeNextPath } from "@/lib/routes";
+import { writeSignedInHint } from "@/lib/signed-in-hint";
 
 /** Tells the page its address, which only the browser knows. */
 function AddressReader({ onRead }: { onRead: (search: string) => void }) {
@@ -40,6 +41,8 @@ export function LoginView() {
 			return;
 		}
 		if (!isPending && session) {
+			// Or a reload of that page would send the visitor back here.
+			writeSignedInHint(true);
 			router.replace(next);
 			return;
 		}

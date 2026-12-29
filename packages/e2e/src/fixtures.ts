@@ -25,6 +25,21 @@ export interface E2eFixtures {
 	serverUrl: string;
 }
 
+/**
+ * What signing in through the page leaves in the browser (the web app's
+ * `SIGNED_IN_HINT_KEY`). Once per tab, so signing out still removes it.
+ */
+function rememberSignIn(): void {
+	try {
+		if (!sessionStorage.getItem("e2e:signed-in")) {
+			sessionStorage.setItem("e2e:signed-in", "1");
+			localStorage.setItem("alchemy:signed-in", "1");
+		}
+	} catch {
+		// about:blank has no storage
+	}
+}
+
 function attachDiagnostics(page: Page, problems: string[]): void {
 	page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
 	page.on("console", (message) => {
@@ -40,9 +55,10 @@ function attachDiagnostics(page: Page, problems: string[]): void {
  * from an address of its own: all tests together would pass the limit per IP.
  */
 export const test = base.extend<E2eFixtures>({
-	account: async ({ api }, use, testInfo) => {
+	account: async ({ api, context }, use, testInfo) => {
 		const account = newAccount(testInfo.project.name);
 		await signUp(api, account);
+		await context.addInitScript(rememberSignIn);
 		await use(account);
 	},
 	api: async ({ context }, use) => {
