@@ -66,7 +66,9 @@ async function spawnMongod(): Promise<TestMongo> {
 	}
 	return {
 		async stop() {
-			proc.kill("SIGTERM");
+			// The data is thrown away, so no clean shutdown: on a busy runner that
+			// took longer than the 5 seconds a hook has.
+			proc.kill("SIGKILL");
 			await proc.exited;
 			rmSync(dbPath, { force: true, recursive: true });
 		},

@@ -40,7 +40,7 @@ export function registerMongoSuite({
 			await closeDb();
 			await mongo.stop();
 		}
-	});
+	}, 60_000);
 
 	beforeEach(async () => {
 		if (mongo) {
