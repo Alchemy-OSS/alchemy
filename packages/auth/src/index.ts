@@ -745,7 +745,11 @@ export function createAuth(
 		// v3 H14: limits sign-in / sign-up attempts across API instances.
 		// v6 U6: reset requests are capped harder (mail bombing).
 		rateLimit: {
-			customRules: { "/request-password-reset": PASSWORD_RESET_REQUEST_LIMIT },
+			customRules: {
+				// Every page asks; the default limit counts on until 10 s of silence.
+				"/get-session": false,
+				"/request-password-reset": PASSWORD_RESET_REQUEST_LIMIT,
+			},
 			enabled: true,
 			storage: "database",
 		},

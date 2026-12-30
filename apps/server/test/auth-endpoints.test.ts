@@ -174,6 +174,29 @@ async function sessionUser(headers: Record<string, string>) {
 	return body?.user?.email ?? null;
 }
 
+describe("limits per address (auth instance, mongo)", () => {
+	itMongo("the session check has none, signing in keeps its own", async () => {
+		const { cookie } = await signUp("eve@example.test");
+		const checks = new Set<number>();
+		for (let i = 0; i < 150; i += 1) {
+			const response = await call("GET", "/get-session", {
+				headers: { cookie },
+			});
+			checks.add(response.status);
+		}
+		expect([...checks]).toEqual([200]);
+
+		const tries: number[] = [];
+		for (let i = 0; i < 4; i += 1) {
+			const response = await call("POST", "/sign-in/email", {
+				body: { email: "eve@example.test", password: "wrong-password" },
+			});
+			tries.push(response.status);
+		}
+		expect(tries).toEqual([401, 401, 401, 429]);
+	});
+});
+
 describe("closed Better Auth endpoints (auth instance, mongo)", () => {
 	itMongo(
 		"list-sessions and revoke-* are not found, with a valid session too",
