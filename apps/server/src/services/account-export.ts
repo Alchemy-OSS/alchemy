@@ -76,15 +76,18 @@ export async function buildAccountExport(
 		.lean()
 		.exec();
 	const subscriptions = servers.flatMap((server) => {
-		const { billing } = server;
+		const { billing, planAddons, planStorage } = server;
 		const entries: AccountExportDto["billing"]["subscriptions"] = [];
-		for (const id of [
-			billing?.subscriptionId,
-			billing?.staticIpSubscriptionId,
-		]) {
+		for (const [id, periodEnd] of [
+			[billing?.subscriptionId, billing?.currentPeriodEnd],
+			[billing?.staticIpSubscriptionId, billing?.currentPeriodEnd],
+			[planAddons?.memorySubscriptionId, planAddons?.memoryPeriodEnd],
+			[planAddons?.serversSubscriptionId, planAddons?.serversPeriodEnd],
+			[planStorage?.subscriptionId, planStorage?.periodEnd],
+		] as const) {
 			if (id) {
 				entries.push({
-					currentPeriodEnd: iso(billing?.currentPeriodEnd),
+					currentPeriodEnd: iso(periodEnd),
 					id,
 					serverId: server._id.toString(),
 					status: server.status,
@@ -124,7 +127,8 @@ export async function buildAccountExport(
 			...(entry.ip ? { ip: entry.ip } : {}),
 			...(entry.userAgent ? { userAgent: entry.userAgent } : {}),
 		})),
-		apiKeys: await deps.apiKeys.list(user.id).catch(() => []),
+		// A failed read fails the export: an empty list would say "no keys".
+		apiKeys: await deps.apiKeys.list(user.id),
 		billing: { customerId, subscriptions },
 		exportedAt: now.toISOString(),
 		formatVersion: ACCOUNT_EXPORT_FORMAT_VERSION,
