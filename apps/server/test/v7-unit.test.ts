@@ -598,6 +598,7 @@ describe("v7 P1/P7 helpers", () => {
 	test("lastCrash is stripped from socket frames without console.read", () => {
 		const server = {
 			access: OWNER_ACCESS,
+			billing: { currentPeriodEnd: null, mode: "free", subscriptionId: null },
 			lastCrash: toCrashSummaryDto({
 				at: new Date(),
 				id: "i",
@@ -607,9 +608,8 @@ describe("v7 P1/P7 helpers", () => {
 			}),
 		} as unknown as GameServerDto;
 		const member = filterFrame({ server, type: "server" }, NO_CONSOLE);
-		expect(
-			member && "server" in member && member.server.lastCrash
-		).toBeUndefined();
+		expect(member).toMatchObject({ type: "server" });
+		expect(member).not.toHaveProperty("server.lastCrash");
 		const owner = filterFrame({ server, type: "server" }, OWNER_ACCESS);
 		expect(owner && "server" in owner && owner.server.lastCrash?.id).toBe("i");
 	});

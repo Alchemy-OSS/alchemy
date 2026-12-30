@@ -28,6 +28,7 @@ import {
 import { errorBody, toApiHttpError } from "../lib/errors";
 import { assertServerVisible } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
+import { withoutOwnerBilling } from "../lib/member-server";
 import { loadScopedServerAccess } from "../services/access";
 import {
 	authenticateApiKey,
@@ -118,9 +119,15 @@ async function socketCaller(
 
 /**
  * A server DTO re-mapped to a socket's own access; v7 P1: `lastCrash`
- * (console output summary) only with `console.read`.
+ * (console output summary) only with `console.read`, billing only for the
+ * owner's account.
  */
-function withAccess(dto: GameServerDto, access: ServerAccess): GameServerDto {
+function withAccess(
+	full: GameServerDto,
+	access: ServerAccess,
+	ownsServer: boolean
+): GameServerDto {
+	const dto = ownsServer ? full : withoutOwnerBilling(full);
 	if (dto.lastCrash === undefined || hasPermission(access, "console.read")) {
 		return { ...dto, access };
 	}
@@ -134,13 +141,18 @@ function withAccess(dto: GameServerDto, access: ServerAccess): GameServerDto {
  * `players`, schedules need `schedules`; `server` frames are re-mapped to
  * the socket's own access and (v5) to what its client parses: pre-v5
  * clients (no `plans-v5` in `?caps=`) never get a v5 plan id, which their
- * strict frame parser would drop. Returns null to drop the frame.
+ * strict frame parser would drop. `ownsServer`: the socket is of the
+ * owner's account, whose scoped API key has the role "member". Returns null
+ * to drop the frame.
  */
 export function filterFrame(
 	message: ServerSocketMessage,
 	access: ServerAccess,
-	capabilities: ReadonlySet<ClientCapability> = ALL_CLIENT_CAPABILITIES
+	capabilities: ReadonlySet<ClientCapability> = ALL_CLIENT_CAPABILITIES,
+	ownsServer = access.role === "owner"
 ): ServerSocketMessage | null {
+	const serverFor = (dto: GameServerDto) =>
+		dtoForClient(withAccess(dto, access, ownsServer), capabilities);
 	switch (message.type) {
 		case "console":
 			return hasPermission(access, "console.read") ? message : null;
@@ -150,13 +162,10 @@ export function filterFrame(
 				consoleLines: hasPermission(access, "console.read")
 					? message.consoleLines
 					: [],
-				server: dtoForClient(withAccess(message.server, access), capabilities),
+				server: serverFor(message.server),
 			};
 		case "server":
-			return {
-				...message,
-				server: dtoForClient(withAccess(message.server, access), capabilities),
-			};
+			return { ...message, server: serverFor(message.server) };
 		case "players":
 			return hasPermission(access, "players") ? message : null;
 		case "schedule":
@@ -298,6 +307,7 @@ export function createSocketRoutes(deps: AppDeps) {
 				user,
 			};
 			let { access } = context;
+			let ownsServer = server.userId === user.id;
 			const { capabilities } = context;
 			const serverId = server._id.toString();
 			let unsubscribe: (() => void) | null = null;
@@ -312,7 +322,7 @@ export function createSocketRoutes(deps: AppDeps) {
 				const filtered =
 					message.type === "access"
 						? accessFrameForClient(message, capabilities)
-						: filterFrame(message, access, capabilities);
+						: filterFrame(message, access, capabilities, ownsServer);
 				if (!filtered) {
 					return;
 				}
@@ -333,6 +343,7 @@ export function createSocketRoutes(deps: AppDeps) {
 				const next =
 					raw && caller.scope ? apiKeyAccess(raw, caller.scope, serverId) : raw;
 				send(ws, { access: next, type: "access" });
+				ownsServer = raw?.role === "owner";
 				if (next) {
 					access = next;
 					return;
@@ -361,6 +372,7 @@ export function createSocketRoutes(deps: AppDeps) {
 						{
 							actorType: caller.keyId ? "api_key" : "user",
 							keyId: caller.keyId,
+							userId: user.id,
 						},
 						() =>
 							handleClientFrame(
@@ -383,6 +395,9 @@ export function createSocketRoutes(deps: AppDeps) {
 						setAccess: (next: ServerAccess) => {
 							access = next;
 							send(ws, { access: next, type: "access" });
+						},
+						setOwner: (owns: boolean) => {
+							ownsServer = owns;
 						},
 					};
 					guard = socketGuard(deps, serverId, caller, handle);

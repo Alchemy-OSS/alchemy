@@ -85,7 +85,17 @@ describe("accessForUser", () => {
 });
 
 describe("socket frame filtering", () => {
-	const dto = { access: OWNER_ACCESS, id: "s1" } as unknown as GameServerDto;
+	const dto = {
+		access: OWNER_ACCESS,
+		billing: {
+			cancelAtPeriodEnd: true,
+			currentPeriodEnd: "2026-08-01T00:00:00.000Z",
+			mode: "subscription",
+			subscriptionId: "sub_1",
+		},
+		externalRef: "customer-42",
+		id: "s1",
+	} as unknown as GameServerDto;
 	const frames: ServerSocketMessage[] = [
 		{ lines: ["a"], type: "console" },
 		{
@@ -128,6 +138,33 @@ describe("socket frame filtering", () => {
 		expect(
 			frames.map((f) => filterFrame(f, operator)?.type).filter(Boolean)
 		).toEqual(["console", "players", "server", "backup", "job"]);
+	});
+
+	test("a member's frames leave the owner's billing out", () => {
+		const serverOf = (frame: ServerSocketMessage | null) =>
+			(frame as { server: GameServerDto }).server;
+		const init: ServerSocketMessage = {
+			consoleLines: [],
+			server: dto,
+			stats: null,
+			type: "init",
+		};
+		const scoped = member("power");
+		for (const frame of [init, { server: dto, type: "server" } as const]) {
+			const seen = serverOf(filterFrame(frame, scoped));
+			expect(seen.billing).toEqual({
+				currentPeriodEnd: null,
+				mode: "subscription",
+				subscriptionId: null,
+			});
+			expect(seen).not.toHaveProperty("externalRef");
+			expect(serverOf(filterFrame(frame, OWNER_ACCESS))).toEqual(dto);
+			// The owner's own API key has the role "member" too.
+			expect(serverOf(filterFrame(frame, scoped, undefined, true))).toEqual({
+				...dto,
+				access: scoped,
+			});
+		}
 	});
 
 	test("init scrollback is emptied without console.read", () => {

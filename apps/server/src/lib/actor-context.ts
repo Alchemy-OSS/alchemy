@@ -15,6 +15,8 @@ export interface ActorContext {
 	keyId: string | null;
 	/** v6 L8: the request's User-Agent (truncated); null when absent. */
 	userAgent?: string | null;
+	/** The account behind the request (a key's owner for an API key). */
+	userId?: string;
 }
 
 const storage = new AsyncLocalStorage<ActorContext>();

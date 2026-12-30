@@ -36,6 +36,11 @@ export interface GuardedSocket {
 	isRevoked: () => boolean;
 	revoke: () => void;
 	setAccess: (access: ServerAccess) => void;
+	/**
+	 * Whether the account owns the server. A scoped API key keeps the same
+	 * access when its account hands the server over, so access does not say.
+	 */
+	setOwner?: (ownsServer: boolean) => void;
 }
 
 /**
@@ -62,6 +67,7 @@ export async function refreshAccess(
 	if (socket.isRevoked() || socket.access() !== before) {
 		return;
 	}
+	socket.setOwner?.(full?.role === "owner");
 	if (!access) {
 		socket.revoke();
 	} else if (JSON.stringify(access) !== JSON.stringify(before)) {

@@ -393,7 +393,12 @@ describe("old clients and API keys", () => {
 	});
 
 	test("server frames reach old clients without members", () => {
-		const server = { id: "s1", pendingPlanId: null, planId: "ember" };
+		const server = {
+			billing: { currentPeriodEnd: null, mode: "free", subscriptionId: null },
+			id: "s1",
+			pendingPlanId: null,
+			planId: "ember",
+		};
 		const frame = { server, type: "server" } as unknown as ServerSocketMessage;
 		const old = filterFrame(
 			frame,

@@ -11,7 +11,9 @@ import type { QueryFilter, UpdateQuery } from "mongoose";
 
 import { offeredAddonIds, serverAddons } from "../addons";
 import type { AddonConfig } from "../addons/types";
+import { currentActor } from "../lib/actor-context";
 import { dtoForCurrentClient } from "../lib/client-capabilities";
+import { withoutOwnerBilling } from "../lib/member-server";
 import type { ServerBus } from "../realtime/bus";
 
 /**
@@ -47,7 +49,9 @@ export class ServerStore {
 
 	/**
 	 * Public DTO as seen with `access` (default: the owner's), mapped for
-	 * the calling client (v5: pre-v5 clients never see v5 plan ids).
+	 * the calling client (v5: pre-v5 clients never see v5 plan ids). A
+	 * member gets it without the owner's billing; a scoped API key of the
+	 * owner also has the role "member", so the account decides.
 	 */
 	toDto(
 		server:
@@ -55,7 +59,12 @@ export class ServerStore {
 			| (GameServerFields & { _id: { toString: () => string } }),
 		access?: ServerAccess
 	): GameServerDto {
-		return dtoForCurrentClient(this.fullDto(server, access));
+		const dto = this.fullDto(server, access);
+		const isOwner =
+			!access ||
+			access.role === "owner" ||
+			currentActor()?.userId === server.userId;
+		return dtoForCurrentClient(isOwner ? dto : withoutOwnerBilling(dto));
 	}
 
 	/** The unmapped DTO (bus frames; each socket maps it for its client). */

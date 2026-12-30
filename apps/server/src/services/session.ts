@@ -220,7 +220,12 @@ export function requireUser(
 			setRequestUser(user.id);
 			c.set("principal", principal);
 			await runAsActor(
-				{ actorType: "api_key", keyId: principal.keyId, ...requestOrigin(c) },
+				{
+					actorType: "api_key",
+					keyId: principal.keyId,
+					userId: user.id,
+					...requestOrigin(c),
+				},
 				next
 			);
 			return;
@@ -247,7 +252,12 @@ export function requireUser(
 			userId: user.id,
 		});
 		await runAsActor(
-			{ actorType: "user", keyId: null, ...requestOrigin(c) },
+			{
+				actorType: "user",
+				keyId: null,
+				userId: user.id,
+				...requestOrigin(c),
+			},
 			next
 		);
 	};
