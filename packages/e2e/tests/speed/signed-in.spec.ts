@@ -219,7 +219,8 @@ test("speed of the signed-in pages", async ({
 		},
 		{
 			name: "console",
-			needs: [{ selector: ".xterm-rows, [role='log']", text: "Done (" }],
+			// Any line of the game: its start line scrolls away in a long run.
+			needs: [{ selector: ".xterm-rows, [role='log']", text: "INFO]" }],
 			path: `${serverPath}/console`,
 		},
 	];
