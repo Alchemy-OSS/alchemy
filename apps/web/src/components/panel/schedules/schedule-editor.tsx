@@ -166,7 +166,6 @@ export function ScheduleEditor({
 	const queryClient = useQueryClient();
 	const nameId = useId();
 	const cronId = useId();
-	const zoneId = useId();
 	const emptyId = useId();
 	const enabledId = useId();
 	const options = useTemplateOptions(remaining);
@@ -452,9 +451,8 @@ export function ScheduleEditor({
 									: "hidden"
 							}
 						>
-							<Label htmlFor={zoneId}>Time zone</Label>
 							<TimeZonePicker
-								id={zoneId}
+								label="Time zone"
 								onChange={onZone}
 								value={draft.timezone}
 							/>

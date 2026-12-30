@@ -81,3 +81,11 @@ export function dayNumber(date: Date, timeZone: string): number {
 export function timeZoneLabel(timeZone: string): string {
 	return timeZone.replaceAll("_", " ");
 }
+
+/**
+ * What a screen reader says for a zone button. The label alone would replace
+ * the text on the button, and the chosen zone with it (#274).
+ */
+export function timeZoneButtonName(label: string, chosen: string): string {
+	return `${label}: ${chosen}`;
+}

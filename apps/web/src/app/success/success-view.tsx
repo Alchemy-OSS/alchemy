@@ -25,6 +25,17 @@ import { inlineJobLog } from "@/lib/panel/jobs";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { PROVISION_STEPS, provisionStepIndex } from "@/lib/server-status";
+import {
+	confirmingPaymentCopy,
+	type ProgressCopy,
+	readTrialUpgrade,
+	TRIAL_UPGRADE_STEPS,
+	type TrialUpgradePhase,
+	trialUpgradeCopy,
+	trialUpgradePhase,
+	trialUpgradeRuns,
+	trialUpgradeStep,
+} from "@/lib/trial-upgrade";
 
 import { SAMPLE_NEW_SERVER } from "./skeleton-samples";
 
@@ -45,6 +56,8 @@ const DONE_STATUSES = new Set([
  */
 const UNPAID_STATUSES = new Set(["pending_payment", "suspended"]);
 
+const SETUP_STEPS = PROVISION_STEPS.map((step) => step.label);
+
 /** Paid again after a suspension: still asleep, its start is on the way. */
 function isWaking(server: GameServerDto): boolean {
 	return (
@@ -53,9 +66,22 @@ function isWaking(server: GameServerDto): boolean {
 	);
 }
 
+/** How far the upgrade of a free trial is (#276); null for other payments. */
+function upgradePhase(
+	server: GameServerDto,
+	upgradeFrom: string | null
+): TrialUpgradePhase | null {
+	return isWaking(server) ? null : trialUpgradePhase(server, upgradeFrom);
+}
+
 /** Nothing more will change here by itself. */
-function isSettled(server: GameServerDto): boolean {
-	return DONE_STATUSES.has(server.status) && !isWaking(server);
+function isSettled(
+	server: GameServerDto,
+	upgrade: TrialUpgradePhase | null
+): boolean {
+	return upgrade
+		? !trialUpgradeRuns(upgrade)
+		: DONE_STATUSES.has(server.status) && !isWaking(server);
 }
 
 export function SuccessView() {
@@ -107,7 +133,7 @@ function progressCopy(
 	server: GameServerDto,
 	game: GameDefinition | undefined,
 	slowPayment: boolean
-): { title: string; body: string } {
+): ProgressCopy {
 	if (isWaking(server)) {
 		return {
 			body: "Your payment arrived. The server starts with all its files, which usually takes a few minutes. You can safely leave this page.",
@@ -129,12 +155,7 @@ function progressCopy(
 		};
 	}
 	if (UNPAID_STATUSES.has(server.status)) {
-		return {
-			body: slowPayment
-				? "Payment confirmation is taking longer than usual. You can leave this page. We'll keep going in the background."
-				: "Waiting for Polar to confirm your payment. This usually takes a few seconds.",
-			title: "Confirming your payment…",
-		};
+		return confirmingPaymentCopy(slowPayment);
 	}
 	return {
 		body: `This takes ${firstBootText(game)}. You can safely leave this page.`,
@@ -222,13 +243,23 @@ function ProvisioningLog({
 function ProvisioningProgress({ serverId }: { serverId: string }) {
 	const startedAt = useRef(Date.now());
 	const now = useNow(1000);
+	// The plan of the free trial when this payment upgrades it: kept by the
+	// tab that left for the checkout, else seen here while the trial runs.
+	const [upgradeFrom, setUpgradeFrom] = useState(() =>
+		readTrialUpgrade(serverId)
+	);
 
 	const server = useQuery({
 		queryFn: () => api.getServer(serverId),
 		queryKey: queryKeys.server(serverId),
-		refetchInterval: (query) =>
-			query.state.data && isSettled(query.state.data) ? false : POLL_MS,
+		refetchInterval: ({ state: { data } }) =>
+			data && isSettled(data, upgradePhase(data, upgradeFrom))
+				? false
+				: POLL_MS,
 	});
+	if (upgradeFrom === null && server.data?.trial) {
+		setUpgradeFrom(server.data.planId);
+	}
 
 	// A failed refresh keeps the server that is already shown.
 	if (server.isError && !server.data) {
@@ -258,7 +289,11 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 			sample={SAMPLE_NEW_SERVER}
 		>
 			{(data) => (
-				<ProgressBody data={data} waitedMs={now - startedAt.current} />
+				<ProgressBody
+					data={data}
+					upgrade={upgradePhase(data, upgradeFrom)}
+					waitedMs={now - startedAt.current}
+				/>
 			)}
 		</SkeletonOf>
 	);
@@ -267,9 +302,11 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 /** The setup progress of a server once it is known. */
 function ProgressBody({
 	data,
+	upgrade,
 	waitedMs,
 }: {
 	data: GameServerDto;
+	upgrade: TrialUpgradePhase | null;
 	/** How long this page has been open. */
 	waitedMs: number;
 }) {
@@ -277,14 +314,19 @@ function ProgressBody({
 	const game = getGame(data.gameId);
 	const location = LOCATIONS[data.location];
 	const waking = isWaking(data);
-	const stepIndex = waking ? 1 : provisionStepIndex(data.status);
-	const failed = data.status === "error";
-	const ready =
-		data.status === "active" || (data.status === "hibernated" && !waking);
-	const unpaid = UNPAID_STATUSES.has(data.status);
-	const provisioning = !(unpaid || isSettled(data));
+	const setupStep = waking ? 1 : provisionStepIndex(data.status);
+	const stepIndex = upgrade ? trialUpgradeStep(upgrade) : setupStep;
+	const steps = upgrade ? TRIAL_UPGRADE_STEPS : SETUP_STEPS;
+	const failed = upgrade ? upgrade === "failed" : data.status === "error";
+	const ready = upgrade
+		? upgrade === "done"
+		: data.status === "active" || (data.status === "hibernated" && !waking);
+	const unpaid = upgrade === "paying" || UNPAID_STATUSES.has(data.status);
+	const provisioning = !(upgrade || unpaid || isSettled(data, upgrade));
 	const slowPayment = unpaid && waitedMs > SLOW_PAYMENT_MS;
-	const copy = progressCopy(data, game, slowPayment);
+	const copy = upgrade
+		? trialUpgradeCopy(data, upgrade, slowPayment)
+		: progressCopy(data, game, slowPayment);
 
 	return (
 		<div className="mx-auto w-full max-w-2xl px-4 py-14 sm:px-6">
@@ -317,11 +359,11 @@ function ProgressBody({
 					{copy.body}
 				</p>
 				<ol className="mt-6 space-y-3">
-					{PROVISION_STEPS.map((step, i) => {
+					{steps.map((label, i) => {
 						const done = stepIndex > i || ready;
 						const active = !(failed || done) && stepIndex === i;
 						return (
-							<li className="flex items-center gap-3 text-sm" key={step.status}>
+							<li className="flex items-center gap-3 text-sm" key={label}>
 								<span className="flex size-4 items-center justify-center">
 									<StepIcon
 										active={active}
@@ -332,7 +374,7 @@ function ProgressBody({
 								<span
 									className={cn(!(done || active) && "text-muted-foreground")}
 								>
-									{step.label}
+									{label}
 								</span>
 							</li>
 						);

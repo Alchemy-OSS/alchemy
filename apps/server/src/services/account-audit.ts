@@ -16,6 +16,10 @@ import {
 	AUDIT_CSV_MAX_ROWS,
 } from "@alchemy/shared/account-security";
 import type { ActorType } from "@alchemy/shared/api-keys";
+import {
+	formatAuditCursor,
+	parseAuditCursor,
+} from "@alchemy/shared/audit-cursor";
 import { activityMessageText } from "@alchemy/shared/words";
 import type { QueryFilter, Types } from "mongoose";
 
@@ -135,32 +139,65 @@ async function toEntries(
 	});
 }
 
+/** The entries after a page's last one, in the order of {@link newestRows}. */
+function olderThan(before: string | undefined): QueryFilter<ActivityRow> {
+	const cursor = before === undefined ? null : parseAuditCursor(before);
+	if (!cursor) {
+		return {};
+	}
+	const { at, id } = cursor;
+	if (id === null) {
+		return { createdAt: { $lt: at } };
+	}
+	return {
+		$or: [
+			{ createdAt: { $lt: at } },
+			{ _id: { $lt: toObjectId(id) }, createdAt: at },
+		],
+	};
+}
+
+/**
+ * The rows in scope, newest first; the id settles equal times (#273). The
+ * sort is a list because the order of its keys counts.
+ */
+async function newestRows(
+	userId: string,
+	query: Pick<AccountAuditQuery, "before" | "serverId">,
+	limit: number
+): Promise<ActivityRow[]> {
+	const filter = await auditFilter(userId, query.serverId);
+	return await ActivityLog.find({ $and: [filter, olderThan(query.before)] })
+		.sort([
+			["createdAt", -1],
+			["_id", -1],
+		])
+		.limit(limit)
+		.lean<ActivityRow[]>()
+		.exec();
+}
+
 /**
  * `GET /api/account/audit` (v6 L8, JSON): newest first, paged by
- * `before` (the `createdAt` of the last entry of the previous page). Every
- * entry in scope carries its IP and user agent: they are the caller's own
- * actions or actions on servers the caller owns.
+ * `before` (the `nextCursor` of the previous page). Every entry in scope
+ * carries its IP and user agent: they are the caller's own actions or
+ * actions on servers the caller owns.
  */
 export async function listAccountAudit(
 	userId: string,
 	query: Pick<AccountAuditQuery, "before" | "limit" | "serverId">
 ): Promise<AccountAuditResponse> {
-	const filter = await auditFilter(userId, query.serverId);
-	const scoped: QueryFilter<ActivityRow> = query.before
-		? { $and: [filter, { createdAt: { $lt: new Date(query.before) } }] }
-		: filter;
-	const rows = await ActivityLog.find(scoped)
-		.sort({ _id: -1, createdAt: -1 })
-		.limit(query.limit + 1)
-		.lean<ActivityRow[]>()
-		.exec();
+	const rows = await newestRows(userId, query, query.limit + 1);
 	const page = rows.slice(0, query.limit);
 	const last = page.at(-1);
 	return {
 		entries: await toEntries(page),
 		nextCursor:
 			rows.length > query.limit && last
-				? new Date(last.createdAt).toISOString()
+				? formatAuditCursor({
+						createdAt: last.createdAt,
+						id: last._id.toString(),
+					})
 				: null,
 	};
 }
@@ -173,16 +210,7 @@ export async function accountAuditForCsv(
 	userId: string,
 	query: Pick<AccountAuditQuery, "before" | "serverId">
 ): Promise<AccountAuditEntryDto[]> {
-	const filter = await auditFilter(userId, query.serverId);
-	const scoped: QueryFilter<ActivityRow> = query.before
-		? { $and: [filter, { createdAt: { $lt: new Date(query.before) } }] }
-		: filter;
-	const rows = await ActivityLog.find(scoped)
-		.sort({ _id: -1, createdAt: -1 })
-		.limit(AUDIT_CSV_MAX_ROWS)
-		.lean<ActivityRow[]>()
-		.exec();
-	return await toEntries(rows);
+	return await toEntries(await newestRows(userId, query, AUDIT_CSV_MAX_ROWS));
 }
 
 /** `alchemy-audit-<YYYY-MM-DD>.csv` (UTC date of the export). */

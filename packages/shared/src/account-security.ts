@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { ActorTypeSchema } from "./api-keys";
+import { AuditCursorSchema } from "./audit-cursor";
 
 /**
  * Account security (v6 U6 + L8): password reset, two-factor
@@ -373,8 +374,8 @@ export const AUDIT_PAGE_DEFAULT = 100;
 export const AUDIT_CSV_MAX_ROWS = 10_000;
 
 export const AccountAuditQuerySchema = z.object({
-	/** Cursor: ISO `createdAt` of the last entry of the previous page. */
-	before: z.iso.datetime().optional(),
+	/** The `nextCursor` of the previous page; an ISO time reads older entries. */
+	before: AuditCursorSchema.optional(),
 	format: z.enum(["json", "csv"]).default("json"),
 	limit: z.coerce
 		.number()

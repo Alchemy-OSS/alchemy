@@ -277,5 +277,6 @@ spreadsheet never runs them as formulas.
 The newest <Fact name="exportActivityMax" /> entries are also in your
 [data export](/docs/account#export-your-data).
 Scripts can read the log with `GET /api/account/audit` (JSON, at most
-<Fact name="auditPageMax" /> entries per page, or `format=csv`); see the
-[Account API](/docs/api/reference/account).
+<Fact name="auditPageMax" /> entries per page, or `format=csv`). For the next
+page, pass the `nextCursor` of the answer as `before`; it is `null` on the last
+page. See the [Account API](/docs/api/reference/account).

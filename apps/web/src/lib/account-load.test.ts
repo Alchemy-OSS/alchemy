@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { accountLoad } from "./account-load";
+import { accountLoad, firstLoadFailed } from "./account-load";
 import { ApiRequestError } from "./api-request";
 
 const missing = new ApiRequestError(404, "not_found", "Not found");
@@ -29,5 +29,23 @@ describe("what an account page shows (#220, #223)", () => {
 
 	test("loads while there is neither", () => {
 		expect(accountLoad({ data: undefined, error: null })).toBe("loading");
+	});
+});
+
+describe("a settings card whose read failed (#269)", () => {
+	test("keeps the loaded settings when a later read fails", () => {
+		for (const error of [null, broken, missing]) {
+			expect(firstLoadFailed({ data: { webhook: null }, error })).toBe(false);
+		}
+	});
+
+	test("offers another try when the first read failed", () => {
+		for (const error of [broken, missing, new Error("Failed to fetch")]) {
+			expect(firstLoadFailed({ data: undefined, error })).toBe(true);
+		}
+	});
+
+	test("waits while the first read runs", () => {
+		expect(firstLoadFailed({ data: undefined, error: null })).toBe(false);
 	});
 });

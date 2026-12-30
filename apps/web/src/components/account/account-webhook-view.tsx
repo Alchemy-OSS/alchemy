@@ -35,6 +35,7 @@ import { toast } from "sonner";
 
 import { AgoTime } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
+import { firstLoadFailed } from "@/lib/account-load";
 import { accountWebhookApi } from "@/lib/api-account-webhook";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -44,6 +45,7 @@ import { docsHref } from "@/lib/site";
 import { SigningSecretDialog } from "../panel/settings/signing-secret-dialog";
 import { AccountWebhookDeliveries } from "./account-webhook-deliveries";
 import { ConfirmDialog, WebhookUrlDialog } from "./account-webhook-dialogs";
+import { LoadFailure } from "./load-failure";
 import { SAMPLE_ACCOUNT_WEBHOOK } from "./skeleton-samples";
 
 const WEBHOOK_DOCS_URL = docsHref("/docs/api/account-webhook");
@@ -281,21 +283,13 @@ export function AccountWebhookView() {
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
-					{query.isError ? (
-						<div className="grid justify-items-start gap-3">
-							<p className="text-muted-foreground text-sm">
-								Couldn't load your webhook: {errorMessage(query.error)}
-							</p>
-							<Button
-								className="max-md:h-11"
-								disabled={query.isFetching}
-								onClick={retry}
-								size="sm"
-								variant="outline"
-							>
-								Try again
-							</Button>
-						</div>
+					{firstLoadFailed(query) ? (
+						<LoadFailure
+							busy={query.isFetching}
+							error={query.error}
+							onRetry={retry}
+							title="Couldn't load your webhook"
+						/>
 					) : (
 						<SkeletonOf
 							data={query.data}

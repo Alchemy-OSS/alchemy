@@ -21,3 +21,15 @@ export function accountLoad(query: {
 		? "unsupported"
 		: "error";
 }
+
+/**
+ * Whether a settings card has nothing to show but the failure and "Try
+ * again" (#269). Settings that were loaded stay when a later read fails.
+ */
+export function firstLoadFailed(query: {
+	data: unknown;
+	error: unknown;
+}): boolean {
+	const load = accountLoad(query);
+	return load === "error" || load === "unsupported";
+}

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
+import { usePageRestored } from "@/lib/use-page-restored";
 
 async function fetchCustomerState() {
 	const { data, error } = await authClient.customer.state();
@@ -43,6 +44,9 @@ export function BillingSection() {
 	const subscriptions = customer.data?.activeSubscriptions ?? [];
 
 	// Success navigates to the portal: stay disabled until the page has left.
+	// Back shows this page as it was left, so that frees the button (#271).
+	const release = useCallback(() => setOpening(false), []);
+	usePageRestored(release);
 	const openPortal = useCallback(async () => {
 		setOpening(true);
 		try {

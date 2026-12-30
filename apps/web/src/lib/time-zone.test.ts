@@ -3,7 +3,13 @@ import { describe, expect, test } from "bun:test";
 
 import { defaultBackupName } from "./panel/backup-name";
 import { formatDateTime } from "./panel/format";
-import { clockIn, dayNumber, timeZoneLabel, zonedDate } from "./time-zone";
+import {
+	clockIn,
+	dayNumber,
+	timeZoneButtonName,
+	timeZoneLabel,
+	zonedDate,
+} from "./time-zone";
 import {
 	readTimeZoneChoice,
 	saveTimeZoneChoice,
@@ -81,6 +87,16 @@ describe("one moment in two zones", () => {
 	test("zone names read as words", () => {
 		expect(timeZoneLabel("America/Argentina/Buenos_Aires")).toBe(
 			"America/Argentina/Buenos Aires"
+		);
+	});
+
+	test("a zone button is read with the zone that is chosen (#274)", () => {
+		expect(timeZoneButtonName("Show times in", "Auto (Europe/Berlin)")).toBe(
+			"Show times in: Auto (Europe/Berlin)"
+		);
+		const zone = timeZoneLabel("Asia/Ho_Chi_Minh");
+		expect(timeZoneButtonName("Time zone", zone)).toBe(
+			"Time zone: Asia/Ho Chi Minh"
 		);
 	});
 });

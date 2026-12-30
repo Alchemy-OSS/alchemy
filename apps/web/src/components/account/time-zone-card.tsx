@@ -7,14 +7,14 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Label } from "@alchemy/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useId } from "react";
+import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { useNow } from "@/components/panel/schedules/next-runs";
 import { TimeZonePicker } from "@/components/panel/schedules/time-zone-picker";
 import { SkeletonOf } from "@/components/skullet";
+import { firstLoadFailed } from "@/lib/account-load";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/panel/format";
@@ -25,10 +25,10 @@ import {
 	useDetectedTimeZone,
 } from "@/lib/viewer-time-zone";
 
+import { LoadFailure } from "./load-failure";
 import { SAMPLE_ACCOUNT } from "./skeleton-samples";
 
 function ZoneField({ choice }: { choice: string | null }) {
-	const id = useId();
 	const queryClient = useQueryClient();
 	const detected = useDetectedTimeZone();
 	const now = useNow();
@@ -50,11 +50,10 @@ function ZoneField({ choice }: { choice: string | null }) {
 	const zone = shown ?? detected;
 	return (
 		<div className="grid max-w-sm gap-2">
-			<Label htmlFor={id}>Show times in</Label>
 			<TimeZonePicker
 				auto={{ onPick: pickAuto, selected: shown === null, zone: detected }}
 				disabled={save.isPending}
-				id={id}
+				label="Show times in"
 				onChange={pick}
 				value={zone}
 			/>
@@ -68,6 +67,10 @@ function ZoneField({ choice }: { choice: string | null }) {
 /** Account → Preferences → Time zone: Auto (the browser's), or one picked by hand. */
 export function TimeZoneCard() {
 	const account = useAccount();
+	const { refetch } = account;
+	const onRetry = useCallback(() => {
+		refetch();
+	}, [refetch]);
 	return (
 		<Card variant="plain">
 			<CardHeader>
@@ -79,21 +82,23 @@ export function TimeZoneCard() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				<SkeletonOf
-					data={account.data}
-					error={
-						account.error ? (
-							<p className="text-muted-foreground text-sm">
-								Couldn't load your time zone: {errorMessage(account.error)}
-							</p>
-						) : undefined
-					}
-					id="account-time-zone"
-					label="Loading your time zone"
-					sample={SAMPLE_ACCOUNT}
-				>
-					{(value) => <ZoneField choice={value.timeZone ?? null} />}
-				</SkeletonOf>
+				{firstLoadFailed(account) ? (
+					<LoadFailure
+						busy={account.isFetching}
+						error={account.error}
+						onRetry={onRetry}
+						title="Couldn't load your time zone"
+					/>
+				) : (
+					<SkeletonOf
+						data={account.data}
+						id="account-time-zone"
+						label="Loading your time zone"
+						sample={SAMPLE_ACCOUNT}
+					>
+						{(value) => <ZoneField choice={value.timeZone ?? null} />}
+					</SkeletonOf>
+				)}
 			</CardContent>
 		</Card>
 	);

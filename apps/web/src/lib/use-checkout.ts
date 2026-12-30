@@ -8,13 +8,14 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+import { usePageRestored } from "@/lib/use-page-restored";
 
 interface CheckoutDeps {
 	checkout: (serverId: string) => Promise<CheckoutResponse>;
@@ -59,18 +60,15 @@ export function useCheckoutRedirect() {
 	const left = useRef<{ serverId: string; toastId: number | string } | null>(
 		null
 	);
-	useEffect(() => {
-		const onShow = (event: PageTransitionEvent) => {
-			if (event.persisted && left.current) {
-				const { serverId, toastId } = left.current;
-				left.current = null;
-				toast.dismiss(toastId);
-				router.push(routes.server(serverId));
-			}
-		};
-		window.addEventListener("pageshow", onShow);
-		return () => window.removeEventListener("pageshow", onShow);
+	const onRestored = useCallback(() => {
+		if (left.current) {
+			const { serverId, toastId } = left.current;
+			left.current = null;
+			toast.dismiss(toastId);
+			router.push(routes.server(serverId));
+		}
 	}, [router]);
+	usePageRestored(onRestored);
 	return useCallback((serverId: string, checkoutUrl: string) => {
 		left.current = {
 			serverId,
@@ -102,15 +100,10 @@ export function useCompleteCheckout(serverId: string) {
 		});
 	}, [send]);
 	// Back from the checkout page (back-forward cache): the page is live again.
-	useEffect(() => {
-		const onShow = (event: PageTransitionEvent) => {
-			if (event.persisted) {
-				sending.current = false;
-				reset();
-			}
-		};
-		window.addEventListener("pageshow", onShow);
-		return () => window.removeEventListener("pageshow", onShow);
+	const onRestored = useCallback(() => {
+		sending.current = false;
+		reset();
 	}, [reset]);
+	usePageRestored(onRestored);
 	return { isPending, mutate };
 }

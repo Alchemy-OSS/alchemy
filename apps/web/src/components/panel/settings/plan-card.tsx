@@ -78,6 +78,14 @@ import {
 	shortPlanName,
 } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
+import {
+	markTrialUpgrade,
+	nothingToPay,
+	planPaymentMode,
+	trialPlan,
+	trialUpgradeNotice,
+	upgradeNeedsCheckout,
+} from "@/lib/trial-upgrade";
 import { useLivePrices } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
@@ -247,7 +255,7 @@ function PlanChangeCard() {
 	const [confirming, setConfirming] = useState(false);
 	const extraStorage = useMemo(() => serverExtraStorage(server), [server]);
 	// Live sale pauses: a paused plan cannot be the target.
-	const { salePauses } = useLivePrices();
+	const { billingMode: platformMode, salePauses } = useLivePrices();
 	const options = useMemo(
 		() =>
 			planOptions({
@@ -277,6 +285,7 @@ function PlanChangeCard() {
 		onError: (error) => {
 			const checkoutUrl = trialUpgradeCheckoutUrl(error);
 			if (checkoutUrl) {
+				markTrialUpgrade(server);
 				toast.message("Redirecting to checkout...");
 				window.location.assign(checkoutUrl);
 				return;
@@ -336,8 +345,9 @@ function PlanChangeCard() {
 
 	const pendingPlan = pendingServerPlan(server);
 	const changeable = canChangePlanNow(server);
-	const { mode } = server.billing;
-	const needsCheckout = Boolean(server.trial) && mode === "subscription";
+	const mode = planPaymentMode(server, platformMode);
+	const needsCheckout = upgradeNeedsCheckout(server, platformMode);
+	const changeNotice = needsCheckout ? trialUpgradeNotice : planChangeNotice;
 	const extraText = planChangeExtraStorageText({
 		billingMode: mode,
 		extraStorage,
@@ -399,7 +409,7 @@ function PlanChangeCard() {
 				{target ? (
 					<DiffTable
 						rows={planDiff(
-							plan,
+							needsCheckout ? trialPlan(plan) : plan,
 							target,
 							mode,
 							keepsLargerVolume,
@@ -412,7 +422,7 @@ function PlanChangeCard() {
 						{extraText.sentence}
 					</p>
 				) : null}
-				{mode === "free" ? (
+				{nothingToPay(server, platformMode) ? (
 					<p className="text-[13px] text-muted-foreground">
 						{FREE_PRICE_LABEL}.
 					</p>
@@ -442,7 +452,7 @@ function PlanChangeCard() {
 					<AlertDialogHeader>
 						<AlertDialogTitle>Change plan to {target?.name}?</AlertDialogTitle>
 						<AlertDialogDescription>
-							{target ? planChangeNotice(server, target, mode) : null}
+							{target ? changeNotice(server, target, mode) : null}
 						</AlertDialogDescription>
 						<ExtraStorageConfirm text={extraText} />
 					</AlertDialogHeader>

@@ -3368,7 +3368,6 @@ export interface components {
             userAgent: string | null;
         };
         AccountAuditQuery: {
-            /** Format: date-time */
             before?: string;
             /**
              * @default json
