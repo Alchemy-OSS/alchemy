@@ -78,7 +78,7 @@ The exact schemas are in the [generated reference](/docs/api/reference/backups).
 | --- | --- |
 | The platform has no bucket | `409 offsite_disabled` |
 | The agent predates offsite backups | `409 agent_outdated` |
-| Every offsite slot is used (manual copy) | `409 backup_slots_full` |
+| Every offsite slot is used (manual copy, or a new backup with `offsite: true`, which then does not start) | `409 backup_slots_full` |
 
 A copy runs in the background. The route answers within about 15 seconds with the
 backup's record, also when the copy is not finished yet: `status` is then

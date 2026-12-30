@@ -78,11 +78,16 @@ How many offsite copies a server keeps, and for how long, depends on its plan. T
 - Backups made by a [schedule](/docs/panel/schedules#steps) with **Offsite** turned
   on replace that schedule's oldest offsite copy instead, so a nightly schedule
   never runs out of slots.
-- A nightly job removes offsite copies that are past their retention.
+- A new backup with an offsite copy is refused in the same way, before it starts.
+- A nightly job removes offsite copies that are past their retention, also copies
+  you marked to keep.
 - **Copy offsite** on a local backup uploads it later, for example one taken before
   the platform had offsite storage. A large backup can take many minutes. You can
   leave the page: the backup shows **Copying offsite** until it is done. If the
   copy fails, the reason stands under its name.
+- When a copy or a download is cut off, for example by an update of the platform,
+  the backup can be used again after a while: at most about 35 minutes for a copy
+  and about two hours for a download. A copy that turns out to be complete is kept.
 
 Offsite options only appear when the platform has a bucket configured and your
 server's agent supports it. A server whose agent is too old shows a hint to

@@ -37,7 +37,11 @@ function manager(options: { insecure?: boolean } = {}) {
 }
 
 /** A ready local backup of `size` deterministic bytes. */
-async function seedBackup(id: string, size: number): Promise<Buffer> {
+async function seedBackup(
+	id: string,
+	size: number,
+	metadata: object = {}
+): Promise<Buffer> {
 	const bytes = Buffer.alloc(size);
 	for (let i = 0; i < size; i += 1) {
 		bytes[i] = (i * 31 + 7) % 251;
@@ -52,6 +56,7 @@ async function seedBackup(id: string, size: number): Promise<Buffer> {
 			name: "Seed",
 			sizeBytes: size,
 			status: "ready",
+			...metadata,
 		})
 	);
 	return bytes;
@@ -145,6 +150,25 @@ describe("backup.upload", () => {
 				`"${createHash("md5").update(body).digest("hex")}"`
 			);
 		}
+	});
+
+	test("reports what the backup leaves out", async () => {
+		const exclude = { patterns: ["world/region.old"], presets: ["logs"] };
+		await seedBackup("bk_ex1", 1024, { exclude });
+		await seedBackup("bk_ex2", 1024);
+		const { url } = startStub();
+		const upload = (id: string) =>
+			manager().upload({
+				id,
+				partSizeBytes: PART,
+				parts: [{ partNumber: 1, url: url(1) }],
+			});
+		expect((await upload("bk_ex1")).exclude).toEqual({
+			patterns: ["world/region.old"],
+			presets: ["logs"],
+		});
+		// Nothing left out: no field, as an older agent answers.
+		expect("exclude" in (await upload("bk_ex2"))).toBe(false);
 	});
 
 	test("refuses a part size that does not match the plan", async () => {
@@ -247,6 +271,29 @@ describe("backup.fetch", () => {
 				url,
 			})
 		).rejects.toMatchObject({ code: "already_exists" });
+	});
+
+	test("keeps the exclude list of the downloaded backup", async () => {
+		const bytes = Buffer.from("archive without logs".repeat(100));
+		const url = serveArchive(bytes);
+		const fetched = async (id: string, extra: object) => {
+			await manager().fetch({
+				createdAt: 1,
+				id,
+				name: "Nightly",
+				sizeBytes: bytes.length,
+				url,
+				...extra,
+			});
+			return JSON.parse(
+				await readFile(join(base, "backups", `${id}.json`), "utf8")
+			) as { exclude?: unknown };
+		};
+		// `restore` reads this list to keep the files the archive never had.
+		const exclude = { patterns: ["world/region.old"], presets: ["logs"] };
+		expect((await fetched("bk_ex3", { exclude })).exclude).toEqual(exclude);
+		// A server from before the field sends none.
+		expect((await fetched("bk_ex4", {})).exclude).toBeUndefined();
 	});
 
 	test("rejects a checksum mismatch and leaves nothing behind", async () => {

@@ -3,6 +3,7 @@ import { BackupRecord } from "@alchemy/db/models/backup-record.model";
 import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
 
 import { answerWithin } from "../lib/answer-within";
+import { ApiHttpError } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ServerBus } from "../realtime/bus";
 import { logActivity } from "./activity";
@@ -54,20 +55,34 @@ export async function startOffsiteCopy(
 		// Nothing to answer with yet: the server has not listed this backup.
 		return await copy;
 	}
-	copy.catch((error) => noteLateFailure(deps, { backupId, serverId }, error));
+	copy.catch((error) =>
+		noteOffsiteCopyFailure(deps, { backupId, serverId }, error)
+	);
 	return dto;
 }
 
+/** Whether the copy was refused with this error code. */
+const refusedWith = (error: unknown, code: string) =>
+	error instanceof ApiHttpError && error.code === code;
+
 /**
- * Never throws: nobody waits for this copy any more. A failed upload has
+ * For a copy nobody waits for (any more); never throws. A failed upload has
  * already put its reason on the record and in the activity log; this is for a
- * copy that failed before its upload began.
+ * copy that failed before its upload began, for example because every place
+ * was taken meanwhile (#198).
  */
-async function noteLateFailure(
-	deps: OffsiteCopyDeps,
+export async function noteOffsiteCopyFailure(
+	deps: {
+		bus: OffsiteCopyDeps["bus"];
+		offsite: Pick<OffsiteBackupService, "toDto">;
+	},
 	{ backupId, serverId }: Pick<OffsiteCopyRequest, "backupId" | "serverId">,
 	error: unknown
 ): Promise<void> {
+	if (refusedWith(error, "busy")) {
+		// Another copy of the same backup runs: its end is noted there.
+		return;
+	}
 	const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
 	log.warn("offsite copy failed in the background", {
 		backupId,
@@ -100,6 +115,10 @@ async function noteLateFailure(
 			record: deps.offsite.toDto(marked),
 			type: "backupRecord",
 		});
+		if (refusedWith(error, "backup_storage_full")) {
+			// `assertRoom` has told the owner, once per full period.
+			return;
+		}
 		await logActivity({
 			message: `Offsite copy of backup "${marked.name}" failed: ${message}`,
 			metadata: { backupId, offsite: true },

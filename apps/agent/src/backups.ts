@@ -73,7 +73,7 @@ import {
 	type UploadJob,
 	type UploadOutcome,
 } from "./transfer";
-import { lastLine, randomId } from "./util";
+import { lastLine, randomId, writeAll } from "./util";
 
 const log = createLogger("backups");
 
@@ -746,7 +746,11 @@ export class BackupManager {
 					path,
 				}
 			);
-			return { parts: outcome.parts, sizeBytes };
+			return {
+				...(meta.exclude ? { exclude: meta.exclude } : {}),
+				parts: outcome.parts,
+				sizeBytes,
+			};
 		} finally {
 			this.transfersInFlight.delete(params.id);
 		}
@@ -812,6 +816,7 @@ export class BackupManager {
 			await rename(temp, archive);
 			const meta: Metadata = {
 				createdAt: params.createdAt,
+				...(params.exclude ? { exclude: params.exclude } : {}),
 				gameId: this.options.game.config?.gameId ?? null,
 				id: params.id,
 				name: params.name,
@@ -1036,20 +1041,5 @@ export class BackupManager {
 			`Kept ${moved} ${moved === 1 ? "file or folder" : "files and folders"} that backups leave out.`
 		);
 		return moved === kept.length;
-	}
-}
-
-async function writeAll(
-	handle: Awaited<ReturnType<typeof open>>,
-	chunk: Uint8Array
-): Promise<void> {
-	let written = 0;
-	while (written < chunk.byteLength) {
-		const { bytesWritten } = await handle.write(
-			chunk,
-			written,
-			chunk.byteLength - written
-		);
-		written += bytesWritten;
 	}
 }

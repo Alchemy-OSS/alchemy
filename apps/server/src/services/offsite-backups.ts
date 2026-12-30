@@ -20,8 +20,6 @@ import {
 	backupObjectKey,
 	type DeleteBackupScope,
 	DOWNLOAD_URL_TTL_SECONDS,
-	FETCH_URL_TTL_SECONDS,
-	isAllowedBackupUrl,
 	type OffsiteBackupSummary,
 	planMultipartParts,
 	UPLOAD_PART_URL_TTL_SECONDS,
@@ -37,7 +35,17 @@ import type { ServerBus } from "../realtime/bus";
 import type { TunnelHub } from "../tunnel/hub";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import { logActivity } from "./activity";
+import { noteOffsiteCopyFailure } from "./background-offsite-copy";
 import type { BackupStorageService } from "./backup-storage";
+import { fetchRemoteCopy } from "./offsite-fetch";
+import {
+	forgetMissingLocal,
+	hasOffsiteCopy,
+	isInFlight,
+	isListed,
+	settleCutOff,
+	settleUnprovenCopy,
+} from "./offsite-recovery";
 import { roomVictims, rotationVictims } from "./offsite-rotation";
 import { type OffsiteSweepResult, sweepOffsiteStorage } from "./offsite-sweep";
 import { S3Client } from "./s3";
@@ -196,14 +204,15 @@ export class OffsiteBackupService {
 		users: Map<string, { id: string; name: string }> = new Map()
 	): BackupRecordDto {
 		const user = record.createdBy ? users.get(record.createdBy) : undefined;
-		const remote = record.s3Key && record.uploadedAt;
+		const remote = hasOffsiteCopy(record);
 		return {
 			createdAt: iso(record.createdAt) ?? new Date(0).toISOString(),
 			createdBy: user ? { id: user.id, name: user.name } : null,
 			error: record.error ?? null,
 			id: record.backupId,
 			localVerifiedAt: iso(record.localVerifiedAt),
-			location: record.location,
+			// An unfinished copy is never shown as Offsite (#187).
+			location: remote ? record.location : "local",
 			name: record.name,
 			remote: remote
 				? {
@@ -248,42 +257,54 @@ export class OffsiteBackupService {
 		const existing = await BackupRecord.findOne(filter)
 			.lean<RecordLean>()
 			.exec();
-		const remote = Boolean(existing?.s3Key && existing.uploadedAt);
+		const remote = existing !== null && hasOffsiteCopy(existing);
+		// The server lists a download only once it is complete (#186).
 		const busy =
-			existing?.status === "uploading" || existing?.status === "fetching";
-		const set: Record<string, unknown> = {
-			localVerifiedAt: now,
-			location: locationOf(true, remote),
+			existing?.status === "uploading" ||
+			(existing?.status === "fetching" && backup.status !== "ready");
+		const reported: Record<string, unknown> = {
 			name: backup.name,
 			scheduleId: backup.scheduleId ?? existing?.scheduleId ?? null,
 			sha256: backup.sha256 ?? existing?.sha256 ?? null,
 			sizeBytes: backup.sizeBytes,
 		};
-		// While a copy is in flight `updatedAt` keeps the time it went busy, so
-		// the sweep can recover a copy a restart interrupted.
+		// While a copy is in flight `updatedAt` keeps its last sign of life, so
+		// one that a restart cut off is recognized (`releaseCutOffCopies`).
 		if (!busy) {
-			set.status = backup.status;
+			reported.status = backup.status;
 			// The agent does not know why a copy or a restore failed on our side:
 			// that reason stays until the backup is used again.
 			const kept =
 				backup.status === "ready" && existing?.status === "ready"
 					? existing.error
 					: null;
-			set.error = backup.error ?? kept ?? null;
-			set.updatedAt = now;
+			reported.error = backup.error ?? kept ?? null;
+			reported.updatedAt = now;
+		}
+		// The answer to a create can be read after the event of its end: the
+		// word that a backup starts never replaces what is known already.
+		const starts = backup.status === "creating";
+		const set: Record<string, unknown> = {
+			localVerifiedAt: now,
+			location: locationOf(true, remote),
+			...(starts ? {} : reported),
+		};
+		// The agent's event can insert the record before the person who made the
+		// backup is known here (#200).
+		if (extra.createdBy) {
+			set.createdBy = extra.createdBy;
 		}
 		if (extra.offsiteRequested !== undefined) {
 			set.offsiteRequested = extra.offsiteRequested;
 		}
+		const first: Record<string, unknown> = {
+			...(starts ? reported : {}),
+			createdAt: new Date(backup.createdAt || now.getTime()),
+			...(extra.createdBy ? {} : { createdBy: null }),
+		};
 		const updated = await BackupRecord.findOneAndUpdate(
 			filter,
-			{
-				$set: set,
-				$setOnInsert: {
-					createdAt: new Date(backup.createdAt || now.getTime()),
-					createdBy: extra.createdBy ?? null,
-				},
-			},
+			{ $set: set, $setOnInsert: first },
 			{ returnDocument: "after", upsert: true }
 		)
 			.lean<RecordLean>()
@@ -293,7 +314,8 @@ export class OffsiteBackupService {
 
 	/**
 	 * `GET /backups`: with the agent online its list is mirrored first (local
-	 * copies that disappeared lose `local`), then every record is returned.
+	 * copies that disappeared lose `local`), then copies a restart cut off are
+	 * settled, and every record with a copy somewhere is returned.
 	 */
 	async list(server: Server): Promise<BackupsResponse> {
 		const serverId = server._id.toString();
@@ -309,18 +331,19 @@ export class OffsiteBackupService {
 				for (const backup of backups) {
 					await this.mirror(serverId, backup, now);
 				}
-				await this.forgetMissingLocal(
-					serverId,
-					backups.map((backup) => backup.id)
-				);
+				const present = backups.map((backup) => backup.id);
+				await forgetMissingLocal(serverId, present);
+				await this.forgetGoneMarks(serverId);
 			} catch (error) {
 				if (!(error instanceof RpcError && error.code === "agent_offline")) {
 					throw error;
 				}
 			}
 		}
-		const records = await this.records(serverId);
-		const slotsUsed = records.filter((r) => r.s3Key && r.uploadedAt).length;
+		const { retentionDays } = this.limits(server);
+		await settleCutOff(this.s3, { serverId }, () => retentionDays);
+		const records = (await this.records(serverId)).filter(isListed);
+		const slotsUsed = records.filter(hasOffsiteCopy).length;
 		return {
 			agentOnline: online && this.deps.hub.isConnected(serverId),
 			backups: await this.toDtos(records),
@@ -328,22 +351,14 @@ export class OffsiteBackupService {
 		};
 	}
 
-	/** Local copies the agent no longer lists: keep the remote copy, drop the rest. */
-	private async forgetMissingLocal(
-		serverId: string,
-		present: readonly string[]
-	): Promise<void> {
-		const id = toObjectId(serverId);
-		const gone = { backupId: { $nin: [...present] }, serverId: id };
-		await BackupRecord.deleteMany({
-			...gone,
-			s3Key: null,
-			status: { $nin: ["uploading", "fetching"] },
-		}).exec();
-		await BackupRecord.updateMany(
-			{ ...gone, localVerifiedAt: { $ne: null }, s3Key: { $ne: null } },
-			{ $set: { localVerifiedAt: null, location: "remote" } }
-		).exec();
+	/** Takes "keep" marks of backups that are gone everywhere; never throws. */
+	private async forgetGoneMarks(serverId: string): Promise<void> {
+		await this.storage?.forgetGoneMarks(serverId).catch((error) =>
+			log.warn("forgetting keep marks failed", {
+				error: errorMessage(error),
+				serverId,
+			})
+		);
 	}
 
 	/** Mirror a `backup` event; a ready backup with a pending offsite request is uploaded. */
@@ -353,16 +368,21 @@ export class OffsiteBackupService {
 		if (
 			backup.status === "ready" &&
 			record?.offsiteRequested &&
-			!(record.s3Key && record.uploadedAt)
+			!hasOffsiteCopy(record)
 		) {
-			this.upload(serverId, backup.id, { reason: "manual" }).catch((error) =>
-				log.warn("offsite copy failed", {
-					backupId: backup.id,
-					error: errorMessage(error),
-					serverId,
-				})
-			);
+			this.copyInBackground(serverId, backup.id);
 		}
+	}
+
+	/** Nobody waits for this copy: its failure is logged and noted on the backup. */
+	private copyInBackground(serverId: string, backupId: string): void {
+		this.upload(serverId, backupId, { reason: "manual" }).catch((error) =>
+			noteOffsiteCopyFailure(
+				{ bus: this.deps.bus, offsite: this },
+				{ backupId, serverId },
+				error
+			)
+		);
 	}
 
 	/** Record a just-created local backup (POST /backups). */
@@ -377,10 +397,9 @@ export class OffsiteBackupService {
 			offsiteRequested: offsite,
 		});
 		this.publish(serverId, record);
-		if (offsite && backup.status === "ready") {
-			this.upload(serverId, backup.id, { reason: "manual" }).catch(
-				() => undefined
-			);
+		// A small backup can be ready before the answer to its create is read.
+		if (offsite && (record?.status ?? backup.status) === "ready") {
+			this.copyInBackground(serverId, backup.id);
 		}
 		const users = await findUsers([userId]);
 		return record
@@ -464,8 +483,10 @@ export class OffsiteBackupService {
 			if (local?.status !== "ready") {
 				throw notFound("No ready local backup with this id");
 			}
-			const existing = await this.mirror(serverId, local);
-			if (existing?.s3Key && existing.uploadedAt) {
+			const mirrored = await this.mirror(serverId, local);
+			const existing =
+				mirrored && (await settleUnprovenCopy(s3, mirrored, retentionDays));
+			if (existing && hasOffsiteCopy(existing)) {
 				return this.toDto(existing);
 			}
 			// Rotate only after the new copy is complete: a failed upload must
@@ -603,6 +624,17 @@ export class OffsiteBackupService {
 					throw new Error("The agent did not upload every part");
 				}
 				etags.push(...got);
+				// A sign of life for every batch: a long upload is not cut off.
+				await BackupRecord.updateOne(
+					{ ...filter, uploadId },
+					{
+						$set: {
+							...(result.exclude ? { exclude: result.exclude } : {}),
+							status: "uploading",
+							updatedAt: new Date(),
+						},
+					}
+				).exec();
 			}
 			await s3.completeMultipartUpload(objectKey, uploadId, etags);
 		} catch (error) {
@@ -612,8 +644,9 @@ export class OffsiteBackupService {
 				})
 			);
 			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
+			// Only this upload: a later one, or a finished copy, stays as it is.
 			const failed = await BackupRecord.findOneAndUpdate(
-				filter,
+				{ ...filter, uploadedAt: null, uploadId },
 				{
 					$set: {
 						error: `Offsite copy failed: ${message}`,
@@ -654,6 +687,7 @@ export class OffsiteBackupService {
 							: null,
 					location: "both",
 					offsiteRequested: false,
+					s3Key: objectKey,
 					scheduleId: local.scheduleId ?? options.scheduleId ?? null,
 					sha256: local.sha256 ?? null,
 					status: "ready",
@@ -733,6 +767,7 @@ export class OffsiteBackupService {
 		}
 		await BackupRecord.deleteOne({ _id: record._id }).exec();
 		this.publish(serverId, record, true);
+		await this.forgetGoneMarks(serverId);
 	}
 
 	/** Add-on backup storage: whether a scheduled backup is copied offsite by itself. */
@@ -746,7 +781,7 @@ export class OffsiteBackupService {
 		backupId: string
 	): Promise<void> {
 		const record = await this.findRecord(serverId, backupId);
-		if (record?.s3Key && record.uploadedAt) {
+		if (record && hasOffsiteCopy(record)) {
 			await this.deleteRemote(serverId, record);
 		}
 	}
@@ -760,6 +795,21 @@ export class OffsiteBackupService {
 			.exec();
 	}
 
+	/** The record, with an offsite copy that is proven or gone when the bucket answers. */
+	private async findSettled(
+		server: Server,
+		backupId: string
+	): Promise<RecordLean | null> {
+		const record = await this.findRecord(server._id.toString(), backupId);
+		return record && this.s3
+			? await settleUnprovenCopy(
+					this.s3,
+					record,
+					this.limits(server).retentionDays
+				)
+			: record;
+	}
+
 	/** `DELETE /backups/:backupId?scope=`. */
 	async delete(
 		server: Server,
@@ -767,10 +817,14 @@ export class OffsiteBackupService {
 		scope: DeleteBackupScope
 	): Promise<void> {
 		const serverId = server._id.toString();
-		const record = await this.findRecord(serverId, backupId);
+		const record = await this.findSettled(server, backupId);
 		const wantsLocal = scope !== "remote";
 		const wantsRemote = scope !== "local";
-		const hasRemote = Boolean(record?.s3Key && record.uploadedAt);
+		// A copy the bucket could not tell about counts: it is not lost with the
+		// local one, and "delete everything" takes it as well.
+		const hasRemote = Boolean(
+			record?.s3Key && (record.uploadedAt || !isInFlight(record))
+		);
 		if (wantsLocal && (record === null || record.location !== "remote")) {
 			// The agent owns the local copy (errors such as offline surface as-is).
 			await this.deps.hub.call(serverId, "backup.delete", { id: backupId });
@@ -806,6 +860,7 @@ export class OffsiteBackupService {
 		if (wantsLocal) {
 			await BackupRecord.deleteOne({ _id: record._id }).exec();
 			this.publish(serverId, record, true);
+			await this.forgetGoneMarks(serverId);
 		}
 	}
 
@@ -829,12 +884,20 @@ export class OffsiteBackupService {
 	 */
 	async restore(server: Server, backupId: string): Promise<void> {
 		const serverId = server._id.toString();
-		const record = await this.findRecord(serverId, backupId);
+		const record = await this.findSettled(server, backupId);
 		if (!this.deps.hub.isConnected(serverId)) {
 			throw agentOffline();
 		}
 		if (record && record.location === "remote") {
-			await this.fetchRemote(serverId, record);
+			await fetchRemoteCopy(
+				{
+					hub: this.deps.hub,
+					publish: (id, saved) => this.publish(id, saved),
+					s3: this.requireS3(),
+				},
+				serverId,
+				record
+			);
 		}
 		await this.deps.hub.call(
 			serverId,
@@ -842,87 +905,6 @@ export class OffsiteBackupService {
 			{ id: backupId },
 			{ timeoutMs: rpcTimeoutFor("backup.restore") }
 		);
-	}
-
-	private async fetchRemote(
-		serverId: string,
-		record: RecordLean
-	): Promise<void> {
-		const s3 = this.requireS3();
-		if (!record.s3Key) {
-			throw notFound("This backup has no offsite copy");
-		}
-		const url = await s3.presign("GET", record.s3Key, FETCH_URL_TTL_SECONDS);
-		if (!isAllowedBackupUrl(url, s3.config)) {
-			throw new ApiHttpError(
-				500,
-				"internal",
-				"Refusing a non-bucket backup URL"
-			);
-		}
-		const save = async (filter: object, set: object) => {
-			const saved = await BackupRecord.findOneAndUpdate(
-				{ _id: record._id, ...filter },
-				{ $set: { ...set, updatedAt: new Date() } },
-				{ returnDocument: "after" }
-			)
-				.lean<RecordLean>()
-				.exec();
-			this.publish(serverId, saved);
-			return saved;
-		};
-		// One download at a time. One that a restart of the API cut off is
-		// taken over once its call would have timed out.
-		const timeoutMs = rpcTimeoutFor("backup.fetch");
-		const cutOffBefore = new Date(Date.now() - timeoutMs);
-		const claim = {
-			$or: [
-				{ status: { $ne: "fetching" } },
-				{ updatedAt: { $lt: cutOffBefore } },
-			],
-		};
-		if (!(await save(claim, { status: "fetching" }))) {
-			throw conflict("This backup is already being restored");
-		}
-		const local = { error: null, location: "both", status: "ready" };
-		try {
-			const backup = await this.deps.hub.call(
-				serverId,
-				"backup.fetch",
-				{
-					createdAt: new Date(record.createdAt).getTime(),
-					id: record.backupId,
-					name: record.name,
-					...(record.scheduleId ? { scheduleId: record.scheduleId } : {}),
-					...(record.sha256 ? { sha256: record.sha256 } : {}),
-					sizeBytes: record.sizeBytes,
-					url,
-				},
-				{ timeoutMs }
-			);
-			await save(
-				{},
-				{
-					...local,
-					localVerifiedAt: new Date(),
-					sha256: backup.sha256 ?? record.sha256,
-				}
-			);
-		} catch (error) {
-			if (error instanceof RpcError && error.code === "already_exists") {
-				// The server already has the backup: the record is local again.
-				await save({}, { ...local, localVerifiedAt: new Date() });
-				return;
-			}
-			await save(
-				{},
-				{
-					error: `Download to the server failed: ${errorMessage(error).slice(0, ERROR_MAX_CHARS)}`,
-					status: "ready",
-				}
-			);
-			throw error;
-		}
 	}
 
 	start(): void {
@@ -979,9 +961,13 @@ export class OffsiteBackupService {
 			return { aborted: 0, expired: 0, orphaned: 0 };
 		}
 		try {
-			return await sweepOffsiteStorage(s3, now, (serverId, record) =>
-				this.deleteRemote(serverId, record)
-			);
+			return await sweepOffsiteStorage(s3, now, {
+				deleteRemote: (serverId, record) => this.deleteRemote(serverId, record),
+				retentionDays: async (serverId) => {
+					const server = await GameServer.findById(serverId).exec();
+					return server ? this.limits(server).retentionDays : 0;
+				},
+			});
 		} finally {
 			await releasePlatformLock(SWEEP_LOCK, this.instanceId).catch(
 				() => undefined

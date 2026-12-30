@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import type { FileHandle } from "node:fs/promises";
 
 const LINE_BREAK = /[\r\n]/;
 
@@ -9,6 +10,22 @@ export function randomId(bytes = 9): string {
 
 export function sleep(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Write a whole chunk: one `write` call may take only a part of it. */
+export async function writeAll(
+	handle: FileHandle,
+	chunk: Uint8Array
+): Promise<void> {
+	let written = 0;
+	while (written < chunk.byteLength) {
+		const { bytesWritten } = await handle.write(
+			chunk,
+			written,
+			chunk.byteLength - written
+		);
+		written += bytesWritten;
+	}
 }
 
 /** Resolve with the promise value, or `undefined` after `ms`. */

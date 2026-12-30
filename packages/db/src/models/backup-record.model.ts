@@ -1,3 +1,4 @@
+import type { BackupExcludeSettings } from "@alchemy/shared/backup-exclude";
 import type {
 	BackupLocation,
 	BackupRecordStatus,
@@ -22,6 +23,11 @@ export interface BackupRecordFields {
 	/** User that started it; null for schedules and the system. */
 	createdBy: string | null;
 	error: string | null;
+	/**
+	 * What the backup leaves out, as the agent reported it with the upload.
+	 * Null or absent: nothing, or the copy is from before the list was kept.
+	 */
+	exclude?: BackupExcludeSettings | null;
 	/** Remote copy is deleted by the nightly sweep after this; null = kept. */
 	expiresAt: Date | null;
 	/**
@@ -55,6 +61,7 @@ const backupRecordSchema = new Schema<BackupRecordFields>(
 		createdAt: { default: Date.now, type: Date },
 		createdBy: { default: null, type: String },
 		error: { default: null, type: String },
+		exclude: { default: null, type: Schema.Types.Mixed },
 		expiresAt: { default: null, type: Date },
 		keepAfterServerDeleted: { default: false, type: Boolean },
 		localVerifiedAt: { default: null, type: Date },

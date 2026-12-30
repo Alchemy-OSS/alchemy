@@ -41,8 +41,13 @@ Two things are never removed by the rule:
 
 Saving a new rule removes nothing at once: it runs after the next offsite copy. The
 list marks the copies it would remove then with **Removed after the next copy**.
-Copies older than your plan's offsite lifetime are still removed by the nightly
-clean-up, as described in [Backups](/docs/panel/backups).
+
+<Callout type="warn">
+Your plan's offsite lifetime comes first. The nightly clean-up removes every offsite
+copy that is older, also the newest one and the ones you switched to **Always
+keep**. To keep such a backup longer, download it before that day. See
+[Backups](/docs/panel/backups).
+</Callout>
 
 ## When backup space is full
 

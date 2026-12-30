@@ -10,6 +10,8 @@ import { createLogger } from "../lib/logger";
 const log = createLogger("s3");
 
 const REQUEST_TIMEOUT_MS = 60_000;
+/** A question about one object, asked while somebody waits for the list. */
+const OBJECT_INFO_TIMEOUT_MS = 10_000;
 const UPLOAD_ID = /<UploadId>([^<]+)<\/UploadId>/;
 const ERROR_CODE = /<Code>([^<]+)<\/Code>/;
 const ERROR_MESSAGE = /<Message>([^<]*)<\/Message>/;
@@ -20,6 +22,8 @@ const TRUNCATED = /<IsTruncated>true<\/IsTruncated>/;
 const NEXT_KEY_MARKER = /<NextKeyMarker>([^<]*)<\/NextKeyMarker>/;
 const NEXT_UPLOAD_MARKER = /<NextUploadIdMarker>([^<]*)<\/NextUploadIdMarker>/;
 const MAX_LIST_PAGES = 20;
+/** `content-range: bytes 0-0/<size>` */
+const RANGE_TOTAL = /\/(\d+)$/;
 
 const XML_ENTITIES: Record<string, string> = {
 	"&amp;": "&",
@@ -52,6 +56,12 @@ export class S3Error extends Error {
 		this.status = status;
 		this.code = code;
 	}
+}
+
+export interface ObjectInfo {
+	lastModified: Date | null;
+	/** Null when the bucket did not say. */
+	sizeBytes: number | null;
 }
 
 export interface MultipartUploadEntry {
@@ -205,6 +215,41 @@ export class S3Client {
 			}
 			throw error;
 		}
+	}
+
+	/**
+	 * Size and date of a finished object, or null when the bucket says it does
+	 * not exist. Everything else (no access, no bucket, no answer) throws: it
+	 * proves nothing about the object. Reads one byte with GET, because the
+	 * answer to a HEAD has no `<Code>` to tell a missing key from another 404.
+	 */
+	async objectInfo(key: string): Promise<ObjectInfo | null> {
+		const signed = await this.aws.sign(this.objectUrl(key).toString(), {
+			headers: { range: "bytes=0-0" },
+			method: "GET",
+		});
+		const response = await this.fetchImpl(signed, {
+			signal: AbortSignal.timeout(OBJECT_INFO_TIMEOUT_MS),
+		});
+		if (!response.ok) {
+			const code =
+				ERROR_CODE.exec(await response.text())?.[1] ?? `HTTP${response.status}`;
+			if (response.status === 404 && code === "NoSuchKey") {
+				return null;
+			}
+			throw new S3Error(response.status, code, `S3 GET failed: ${code}`);
+		}
+		// A store that ignores the range answers 200 with the whole object.
+		await response.body?.cancel();
+		const total =
+			response.status === 206
+				? RANGE_TOTAL.exec(response.headers.get("content-range") ?? "")?.[1]
+				: response.headers.get("content-length");
+		const lastModified = new Date(response.headers.get("last-modified") ?? "");
+		return {
+			lastModified: Number.isNaN(lastModified.getTime()) ? null : lastModified,
+			sizeBytes: total ? Number(total) : null,
+		};
 	}
 
 	/** In-progress multipart uploads under `prefix` (paged, bounded). */

@@ -186,6 +186,25 @@ export class MemoryBackupStorageStore implements BackupStorageStore {
 	}
 }
 
+/** Takes the "keep" mark of every backup that has no copy left anywhere (#201). */
+export async function dropGoneMarks(
+	{ backups, store }: { backups: BackupListSource; store: BackupStorageStore },
+	serverId: string
+): Promise<void> {
+	const { keptBackupIds } = await store.get(serverId);
+	if (keptBackupIds.length === 0) {
+		return;
+	}
+	const known = new Set(
+		(await backups.list(serverId)).map((backup) => backup.id)
+	);
+	for (const id of keptBackupIds) {
+		if (!known.has(id)) {
+			await store.setKept(serverId, id, false);
+		}
+	}
+}
+
 /** A backup as the allowance and the retention rule see it. */
 export type StoredBackup = BackupUsageEntry & RetentionCopy;
 

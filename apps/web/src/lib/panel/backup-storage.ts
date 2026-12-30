@@ -133,6 +133,18 @@ function whole(text: string): number | null {
 	return WHOLE_NUMBER.test(trimmed) ? Number(trimmed) : null;
 }
 
+/**
+ * What no rule removes, and what the plan removes all the same: its offsite
+ * lifetime (`retentionDays`, 0 for no end) ignores "keep" marks (#190).
+ */
+export function retentionNote(retentionDays: number): string {
+	const rule =
+		"This rule never removes the newest copy or copies you mark to keep.";
+	return retentionDays > 0
+		? `${rule} Your plan still removes every offsite copy after ${plural(retentionDays, "day", "days")}, also the copies you keep.`
+		: rule;
+}
+
 export type RetentionDraftResult =
 	| { ok: true; rule: BackupRetentionRule }
 	| { message: string; ok: false };

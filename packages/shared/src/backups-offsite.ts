@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { BackupExcludeSettingsSchema } from "./backup-exclude";
+
 /**
  * Offsite backups (v4 F2). Local backups (`backup.create`) live on the
  * game's Volume; with an S3-compatible bucket configured (Hetzner Object
@@ -288,6 +290,14 @@ export const BackupUploadParamsSchema = z.object({
 export type BackupUploadParams = z.input<typeof BackupUploadParamsSchema>;
 
 export const BackupUploadResultSchema = z.object({
+	/**
+	 * What this backup leaves out, from the agent's metadata of it. The control
+	 * plane keeps it with the offsite copy and gives it back in `backup.fetch`,
+	 * so a restore knows which files the archive never had (#189). Absent: an
+	 * older agent, or a backup that leaves nothing out. A list this server does
+	 * not understand never fails the upload.
+	 */
+	exclude: BackupExcludeSettingsSchema.optional().catch(undefined),
 	parts: z
 		.array(
 			z.object({
@@ -304,13 +314,15 @@ export type BackupUploadResult = z.infer<typeof BackupUploadResultSchema>;
 
 /**
  * `backup.fetch` params: download a remote backup into the local backups
- * dir as backup `id` (metadata `name`, `createdAt`, `scheduleId`), verify
+ * dir as backup `id` (metadata `name`, `createdAt`, `scheduleId`, `exclude`), verify
  * `sizeBytes` and `sha256`, then report it like `backup.create` does
  * (result: `Backup`). Refused with `disk_full` when the archive does not
  * fit, `already_exists` when a local backup `id` exists.
  */
 export const BackupFetchParamsSchema = z.object({
 	createdAt: z.number().int().min(0),
+	/** `exclude` of the upload; an older agent ignores it. */
+	exclude: BackupExcludeSettingsSchema.optional(),
 	id: BackupIdParam,
 	name: z.string().min(1).max(100),
 	scheduleId: z.string().min(1).max(128).optional(),

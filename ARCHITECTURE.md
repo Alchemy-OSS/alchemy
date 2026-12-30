@@ -162,7 +162,11 @@ control plane completes and records a `BackupRecord` (sha256, location
 local/remote/both, plan `backupSlots`/`backupRetentionDays`). `GET /backups` merges
 agent and DB records and works while hibernated. Remote-only restores use
 `backup.fetch` with a presigned GET whose host must be the bucket
-(`isAllowedBackupUrl`); downloads 302 to a 15-minute presigned GET. A nightly
+(`isAllowedBackupUrl`); downloads 302 to a 15-minute presigned GET. The exclude
+list of a backup travels with its copy (upload result, fetch params). Only
+`uploadedAt` proves a finished copy: a transfer without a sign of life for longer
+than its call is released, and the bucket is asked whether the object exists
+(`offsite-recovery.ts`, by the list and the sweep). A nightly
 sweep (03:00 UTC, platform lock) expires copies, removes deleted servers' copies
 after 7 days and aborts stale multipart uploads.
 

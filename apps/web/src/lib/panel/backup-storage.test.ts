@@ -7,6 +7,7 @@ import {
 	quantityPreview,
 	quantityProblem,
 	retentionDraft,
+	retentionNote,
 	ruleFromDraft,
 	type SellableBackupStorage,
 	sellableStorage,
@@ -42,6 +43,20 @@ function dto(
 		...overrides,
 	};
 }
+
+describe("the note under the rule", () => {
+	it("says that the plan's lifetime also ends the copies marked to keep", () => {
+		expect(retentionNote(14)).toBe(
+			"This rule never removes the newest copy or copies you mark to keep. Your plan still removes every offsite copy after 14 days, also the copies you keep."
+		);
+	});
+
+	it("names no lifetime on a plan without one", () => {
+		expect(retentionNote(0)).toBe(
+			"This rule never removes the newest copy or copies you mark to keep."
+		);
+	});
+});
 
 describe("usage lines", () => {
 	it("shows offsite GB of the allowance with a meter, and local backups apart", () => {

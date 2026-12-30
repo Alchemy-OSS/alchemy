@@ -31,7 +31,7 @@ import { assertRestartAllowed, startsSwitchFor } from "../lib/starts-paused";
 import { logActivity } from "../services/activity";
 import { startOffsiteCopy } from "../services/background-offsite-copy";
 import { startRestore } from "../services/background-restore";
-import { offsiteDisabled } from "../services/offsite-backups";
+import { offsiteDisabled, slotsFull } from "../services/offsite-backups";
 import { requireUser } from "../services/session";
 import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
@@ -115,6 +115,10 @@ export function createBackupRoutes(deps: AppDeps) {
 						return yield* Effect.fail(
 							failureFromHttp(offsiteUnavailable(listing.offsite.reason))
 						);
+					}
+					const { slots, slotsUsed } = listing.offsite;
+					if (slotsUsed >= slots) {
+						return yield* Effect.fail(failureFromHttp(slotsFull(slots)));
 					}
 				}
 				extendRequestTimeout(c, rpcTimeoutFor("backup.create"));

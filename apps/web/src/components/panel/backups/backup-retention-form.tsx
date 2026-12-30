@@ -26,6 +26,7 @@ import {
 	RETENTION_KIND_LABELS,
 	type RetentionDraft,
 	retentionDraft,
+	retentionNote,
 	ruleFromDraft,
 } from "@/lib/panel/backup-storage";
 import { backupStorageApi } from "@/lib/panel/backup-storage-api";
@@ -189,10 +190,7 @@ export function BackupRetentionForm({ dto }: { dto: BackupStorageDto }) {
 				</Button>
 			</div>
 			<p className="text-muted-foreground text-xs">
-				The newest copy and copies you mark to keep are never removed.
-				{dto.retentionDays > 0
-					? ` Offsite copies are kept for at most ${dto.retentionDays} days on your plan.`
-					: ""}
+				{retentionNote(dto.retentionDays)}
 			</p>
 			{error ? (
 				<p className="text-destructive text-sm" role="alert">

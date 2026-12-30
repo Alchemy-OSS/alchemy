@@ -7,6 +7,7 @@ import {
 
 import { createLogger, errorMessage } from "../lib/logger";
 import type { RecordLean } from "./offsite-backups";
+import { settleCutOff } from "./offsite-recovery";
 import type { S3Client } from "./s3";
 
 const log = createLogger("offsite-backups");
@@ -20,22 +21,31 @@ export interface OffsiteSweepResult {
 	orphaned: number;
 }
 
+interface SweepActions {
+	deleteRemote: (serverId: string, record: RecordLean) => Promise<void>;
+	/** How long the plan of this server keeps an offsite copy (0: no end). */
+	retentionDays: (serverId: string) => Promise<number>;
+}
+
 /**
  * The nightly sweep of the offsite bucket (the caller holds the platform
- * lock): expired copies, copies of servers deleted over
- * DELETED_SERVER_BACKUP_GRACE_DAYS ago, copies stuck in "uploading" or
- * "fetching" after a restart, and multipart uploads older than
+ * lock): copies a restart cut off are settled with the bucket, then expired
+ * copies go, copies of servers deleted over
+ * DELETED_SERVER_BACKUP_GRACE_DAYS ago, and multipart uploads older than
  * STALE_MULTIPART_UPLOAD_HOURS that no record tracks.
  */
 export async function sweepOffsiteStorage(
 	s3: S3Client,
 	now: Date,
-	deleteRemote: (serverId: string, record: RecordLean) => Promise<void>
+	{ deleteRemote, retentionDays }: SweepActions
 ): Promise<OffsiteSweepResult> {
 	const result: OffsiteSweepResult = { aborted: 0, expired: 0, orphaned: 0 };
+	// Before the clean-up below: it aborts uploads that no record tracks.
+	await settleCutOff(s3, {}, retentionDays, now);
 	const expired = await BackupRecord.find({
 		expiresAt: { $lte: now },
 		s3Key: { $ne: null },
+		uploadedAt: { $ne: null },
 	})
 		.lean<RecordLean[]>()
 		.exec();
@@ -72,14 +82,6 @@ export async function sweepOffsiteStorage(
 		await BackupRecord.deleteMany(owned).exec();
 	}
 	const staleBefore = now.getTime() - STALE_MULTIPART_UPLOAD_HOURS * HOUR_MS;
-	// Copies interrupted by a restart: back to ready (their upload is aborted below).
-	await BackupRecord.updateMany(
-		{
-			status: { $in: ["uploading", "fetching"] },
-			updatedAt: { $lte: new Date(staleBefore) },
-		},
-		{ $set: { status: "ready", uploadId: null } }
-	).exec();
 	const uploads = await s3.listMultipartUploads(s3.config.prefix);
 	for (const upload of uploads) {
 		if (upload.initiated.getTime() > staleBefore) {

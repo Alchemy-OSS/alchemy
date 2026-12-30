@@ -50,11 +50,12 @@ import {
 	removeUnpaidQuantity,
 	saveQuantityOrRevert,
 } from "./backup-storage-save";
-import type {
-	BackupListSource,
-	BackupStorageSettings,
-	BackupStorageStore,
-	StoredBackup,
+import {
+	type BackupListSource,
+	type BackupStorageSettings,
+	type BackupStorageStore,
+	dropGoneMarks,
+	type StoredBackup,
 } from "./backup-storage-store";
 
 /**
@@ -452,6 +453,10 @@ export class BackupStorageService {
 		return (await this.deps.store.get(serverId)).keptBackupIds;
 	}
 
+	async forgetGoneMarks(serverId: string): Promise<void> {
+		await dropGoneMarks(this.deps, serverId);
+	}
+
 	/** Whether a scheduled backup of this server is copied offsite by itself. */
 	async autoOffsite(serverId: string): Promise<boolean> {
 		const server = await (this.deps.loadServer ?? loadServerById)(serverId);
@@ -464,9 +469,8 @@ export class BackupStorageService {
 	/**
 	 * After an offsite copy completed: removes the copies the retention rule
 	 * does not keep (never the newest, never one marked "keep"), through
-	 * `removeRemote`. The copy just made (`copiedId`) is kept too, so copying
-	 * an older backup offsite does not remove it again at once. Returns the
-	 * removed ids.
+	 * `removeRemote`. The copy just made (`copiedId`) is kept too, so an older
+	 * backup is not removed again at once. Returns the removed ids.
 	 */
 	async applyRetention(
 		server: BackupStorageServer,

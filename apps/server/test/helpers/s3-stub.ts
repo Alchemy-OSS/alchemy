@@ -4,6 +4,9 @@ import type { BackupS3Config } from "@alchemy/shared/backups-offsite";
 
 const PART_NUMBER = /<PartNumber>(\d+)<\/PartNumber>/g;
 
+/** `last-modified` of every object in the stub. */
+export const S3_LAST_MODIFIED = new Date("2026-01-02T03:04:05.000Z");
+
 interface Upload {
 	key: string;
 	parts: Map<number, Uint8Array>;
@@ -74,7 +77,12 @@ export class S3Stub {
 				return new Response(null, { status: 204 });
 			case "GET": {
 				const object = this.objects.get(key);
-				return object ? new Response(object) : xmlError(404, "NoSuchKey");
+				if (!object) {
+					return xmlError(404, "NoSuchKey");
+				}
+				return request.headers.has("range")
+					? firstByte(object)
+					: new Response(object);
 			}
 			default:
 				return xmlError(501, "NotImplemented");
@@ -140,6 +148,17 @@ function concat(chunks: readonly Uint8Array[]): Uint8Array {
 		offset += chunk.byteLength;
 	}
 	return joined;
+}
+
+/** The answer to `range: bytes=0-0`. */
+function firstByte(object: Uint8Array): Response {
+	return new Response(object.slice(0, 1), {
+		headers: {
+			"content-range": `bytes 0-0/${object.byteLength}`,
+			"last-modified": S3_LAST_MODIFIED.toUTCString(),
+		},
+		status: 206,
+	});
 }
 
 function xmlError(status: number, code: string): Response {
