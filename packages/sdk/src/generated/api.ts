@@ -3405,6 +3405,43 @@ export interface components {
                 name: string;
             };
         };
+        AccountExportAddon: {
+            addonId: string;
+            endedAt: string | null;
+            paidUntil: string | null;
+            /** @enum {string} */
+            payWith: "credits" | "plan" | "usage";
+            quantity: number;
+            serverId: string | null;
+            since: string;
+            status: string;
+        };
+        AccountExportBilling: {
+            addons?: components["schemas"]["AccountExportAddon"][];
+            credits?: components["schemas"]["AccountExportCredits"] | null;
+            customerId: string | null;
+            subscriptions: {
+                currentPeriodEnd: string | null;
+                id: string;
+                serverId: string | null;
+                status: string;
+            }[];
+            unpaidInvoices?: components["schemas"]["AccountExportUnpaidInvoice"][];
+        };
+        AccountExportCredits: {
+            autoTopUp: {
+                consentAt: string | null;
+                enabled: boolean;
+                lastTopUpAt: string | null;
+                monthlyCapCents: number;
+                packId: string;
+                pausedReason: string | null;
+                thresholdCredits: number;
+            } | null;
+            balanceCredits: number | null;
+            balanceReadAt: string | null;
+            charges: components["schemas"]["WalletChargeDto"][];
+        };
         AccountExportDto: {
             account: {
                 createdAt: string;
@@ -3438,15 +3475,7 @@ export interface components {
             }[];
             activityTruncated?: boolean;
             apiKeys: components["schemas"]["ApiKeyDto"][];
-            billing: {
-                customerId: string | null;
-                subscriptions: {
-                    currentPeriodEnd: string | null;
-                    id: string;
-                    serverId: string | null;
-                    status: string;
-                }[];
-            };
+            billing: components["schemas"]["AccountExportBilling"];
             exportedAt: string;
             /** @constant */
             formatVersion: 1;
@@ -3458,7 +3487,19 @@ export interface components {
             }[];
             notificationChannels: components["schemas"]["NotificationChannelDto"][];
             servers: components["schemas"]["GameServerDto"][];
+            sftp?: components["schemas"]["AccountExportSftp"] | null;
             trial: components["schemas"]["TrialStatusDto"];
+        };
+        AccountExportSftp: {
+            createdAt: string;
+            lastUsedAt: string | null;
+            sftpId: string;
+        };
+        AccountExportUnpaidInvoice: {
+            createdAt: string;
+            orderId: string | null;
+            paidAt: string | null;
+            subscriptionId: string;
         };
         AccountPreferencesInput: {
             timeZone: components["schemas"]["TimeZone"] | null;
@@ -5729,6 +5770,15 @@ export interface components {
             override: boolean;
             serverId: string;
             zone: string;
+        };
+        WalletChargeDto: {
+            at: string;
+            credits: number;
+            id: string;
+            kind: string;
+            label: string;
+            pending: boolean;
+            serverId: string | null;
         };
         WarnAtMinutes: number[];
         WarnMessage: string;
