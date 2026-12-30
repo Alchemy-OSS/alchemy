@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import type { GameServerDto } from "@alchemy/shared/api";
-import { API_KEY_HEADER } from "@alchemy/shared/api-keys";
+import { API_KEY_HEADER, type ApiKeyScope } from "@alchemy/shared/api-keys";
 import { accessFor } from "@alchemy/shared/permissions";
 
 import {
@@ -24,7 +24,11 @@ const itMongo = registerMongoSuite({
 });
 
 const PERIOD_END = "2027-03-01T00:00:00.000Z";
-const SCOPE = { permissions: ["power" as const], serverIds: "*" as const };
+const SCOPE: ApiKeyScope = {
+	ownerKey: false,
+	permissions: ["power"],
+	serverIds: "*",
+};
 
 /** A paid server with a member who holds every permission but billing. */
 async function world() {
@@ -58,7 +62,7 @@ const OWNER_VIEW = {
 	},
 	externalRef: "customer-42",
 };
-const MEMBER_BILLING = {
+const MEMBER_BILLING: GameServerDto["billing"] = {
 	currentPeriodEnd: null,
 	mode: "subscription",
 	subscriptionId: null,

@@ -218,9 +218,10 @@ const SHOWN_COMMANDS_CHARS = 200;
  */
 function withCommands(
 	shown: { message: string; metadata: Record<string, unknown> },
-	readsConsole: boolean
+	viewer: ActivityViewer | null
 ): { message: string; metadata: Record<string, unknown> } {
 	const { commands, ...rest } = shown.metadata;
+	const readsConsole = viewer?.isOwner || viewer?.readsConsole;
 	if (!(readsConsole && Array.isArray(commands))) {
 		return { message: shown.message, metadata: rest };
 	}
@@ -273,6 +274,14 @@ function visibleMetadata(
 	);
 }
 
+/** The owner sees where every action came from, others only their own. */
+function maySeeOrigin(
+	userId: string | null | undefined,
+	viewer: ActivityViewer | null
+): boolean {
+	return Boolean(viewer && (viewer.isOwner || userId === viewer.userId));
+}
+
 /** Newest first; `actor` resolves the acting user (members are attributed, F5). */
 export async function listActivity(
 	serverId: string,
@@ -287,9 +296,7 @@ export async function listActivity(
 	const actors = await findUsers(rows.map((row) => row.userId));
 	return rows.map((row) => {
 		const actor = row.userId ? actors.get(row.userId) : undefined;
-		const seesOrigin = Boolean(
-			viewer && (viewer.isOwner || row.userId === viewer.userId)
-		);
+		const seesOrigin = maySeeOrigin(row.userId, viewer);
 		const origin = seesOrigin
 			? { ip: row.ip ?? null, userAgent: row.userAgent ?? null }
 			: {};
@@ -301,12 +308,7 @@ export async function listActivity(
 			message: activityMessageText(stored.message),
 		};
 		const shown =
-			row.type === CONSOLE_COMMAND_TYPE
-				? withCommands(
-						text,
-						viewer?.isOwner === true || viewer?.readsConsole === true
-					)
-				: text;
+			row.type === CONSOLE_COMMAND_TYPE ? withCommands(text, viewer) : text;
 		return {
 			actor: actor
 				? { email: actor.email || null, id: actor.id, name: actor.name }

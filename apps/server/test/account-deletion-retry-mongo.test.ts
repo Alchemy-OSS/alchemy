@@ -98,7 +98,7 @@ describe("a second try to delete an account (#192)", () => {
 		const { asking } = await accountWithAccess(app, user);
 		const sftp = spyOn(app.deps.sftp, "remove").mockImplementationOnce(down);
 		const keys = spyOn(app.deps.apiKeys, "list").mockImplementationOnce(down);
-		const members = spyOn(ServerMember, "deleteMany").mockImplementationOnce(
+		const members = spyOn(ServerMember, "deleteOne").mockImplementationOnce(
 			() => {
 				throw new Error("mongo blip");
 			}

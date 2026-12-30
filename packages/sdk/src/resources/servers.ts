@@ -36,6 +36,13 @@ function mayPass(error: unknown): boolean {
 		: error instanceof ConnectionError || error instanceof TimeoutError;
 }
 
+function stillWaiting(server: GameServer): TimeoutError {
+	const game = server.powerState ? ` (game ${server.powerState})` : "";
+	return new TimeoutError(
+		`Server ${server.id} is still ${server.status}${game} after waiting`
+	);
+}
+
 export class Servers extends Resource {
 	/** Servers you own and servers shared with you, newest first. */
 	async list(options?: RequestOptions): Promise<GameServer[]> {
@@ -354,18 +361,7 @@ export class Servers extends Resource {
 				: (server: GameServer) => wanted.includes(server.status);
 		const deadline = Date.now() + (options.timeoutMs ?? WAIT_TIMEOUT_MS);
 		for (;;) {
-			const server = await this.get(id, { signal: options.signal }).catch(
-				(error: unknown) => {
-					if (
-						options.signal?.aborted ||
-						!mayPass(error) ||
-						Date.now() >= deadline
-					) {
-						throw error;
-					}
-					return null;
-				}
-			);
+			const server = await this.#check(id, deadline, options.signal);
 			if (server) {
 				if (done(server)) {
 					return server;
@@ -376,13 +372,26 @@ export class Servers extends Resource {
 					);
 				}
 				if (Date.now() >= deadline) {
-					const game = server.powerState ? ` (game ${server.powerState})` : "";
-					throw new TimeoutError(
-						`Server ${id} is still ${server.status}${game} after waiting`
-					);
+					throw stillWaiting(server);
 				}
 			}
 			await sleep(options.intervalMs ?? WAIT_INTERVAL_MS, options.signal);
+		}
+	}
+
+	/** One look of `waitFor`; null when a later one can still answer. */
+	async #check(
+		id: string,
+		deadline: number,
+		signal?: AbortSignal
+	): Promise<GameServer | null> {
+		try {
+			return await this.get(id, { signal });
+		} catch (error) {
+			if (signal?.aborted || !mayPass(error) || Date.now() >= deadline) {
+				throw error;
+			}
+			return null;
 		}
 	}
 

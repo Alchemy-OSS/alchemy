@@ -2856,7 +2856,7 @@ export interface paths {
         };
         /**
          * Live stats
-         * @description Requires permission: console.read. Added in API v1.
+         * @description Requires any access to the server. Added in API v1.
          */
         get: operations["getApiServersIdStats"];
         put?: never;
@@ -3593,6 +3593,10 @@ export interface components {
             userAgent?: string | null;
             userId: string | null;
         };
+        ActivityQuery: {
+            /** @default 100 */
+            limit?: number;
+        };
         /** @enum {string} */
         ActorType: "user" | "api_key" | "schedule" | "waker" | "sftp" | "system";
         AddCustomDomainInput: {
@@ -3984,6 +3988,7 @@ export interface components {
             permissions: components["schemas"]["GrantablePermission"][];
         };
         CreateInviteResponse: {
+            emailed?: boolean;
             invite: components["schemas"]["InviteDto"];
             inviteUrl: string;
         };
@@ -4250,6 +4255,10 @@ export interface components {
             /** @default true */
             outdatedOnly?: boolean;
             serverIds?: string[];
+        };
+        FolderQuery: {
+            /** @default  */
+            path?: string;
         };
         /** @enum {string} */
         FrameworkPackageId: "metamod" | "sourcemod" | "counterstrikesharp";
@@ -8087,7 +8096,10 @@ export interface operations {
     postApiPartnerServers: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 8 to 128 letters, digits, `_`, `-`, `:` or `.`. A repeat with the same key and body creates nothing and answers `200`; with another body it answers `409 idempotency_conflict`. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8097,6 +8109,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Already created by a request with the same key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateServerResponse"];
+                };
+            };
             /** @description Created */
             201: {
                 headers: {
@@ -8469,7 +8490,10 @@ export interface operations {
     postApiServers: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 8 to 128 letters, digits, `_`, `-`, `:` or `.`. A repeat with the same key and body creates nothing and answers `200`; with another body it answers `409 idempotency_conflict`. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8479,6 +8503,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Already created by a request with the same key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateServerResponse"];
+                };
+            };
             /** @description Created */
             201: {
                 headers: {
@@ -9768,8 +9801,8 @@ export interface operations {
     };
     getApiServersIdFiles: {
         parameters: {
-            query: {
-                path: string;
+            query?: {
+                path?: string;
             };
             header?: never;
             path: {
@@ -10344,8 +10377,8 @@ export interface operations {
     };
     postApiServersIdFilesUpload: {
         parameters: {
-            query: {
-                path: string;
+            query?: {
+                path?: string;
             };
             header?: never;
             path: {
@@ -11809,6 +11842,22 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         ok: true;
+                        /** @constant */
+                        queued?: "wake";
+                    };
+                };
+            };
+            /** @description The server was asleep: the start wakes it */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                        /** @constant */
+                        queued?: "wake";
                     };
                 };
             };
@@ -13053,7 +13102,9 @@ export interface operations {
     };
     getApiServersIdWorlds: {
         parameters: {
-            query?: never;
+            query?: {
+                sizes?: "true" | "false";
+            };
             header?: never;
             path: {
                 id: string;

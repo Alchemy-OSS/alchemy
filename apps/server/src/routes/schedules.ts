@@ -67,6 +67,16 @@ function assertValidCron(cron: string, timezone: string): void {
 	}
 }
 
+/** The panel sends both on every save: only a real change is checked. */
+function assertCronOnSave(
+	stored: { cron: string; timezone: string },
+	next: { cron: string; timezone: string }
+): void {
+	if (next.cron !== stored.cron || next.timezone !== stored.timezone) {
+		assertValidCron(next.cron, next.timezone);
+	}
+}
+
 /** 403 unless `access` holds every permission the steps exercise. */
 export function assertStepPermissions(
 	access: ServerAccess,
@@ -239,13 +249,7 @@ export function createScheduleRoutes(deps: AppDeps) {
 					timezone: input.timezone ?? schedule.timezone,
 					trigger: input.trigger ?? schedule.trigger,
 				};
-				// The panel sends both on every save: only a real change is checked.
-				if (
-					next.cron !== schedule.cron ||
-					next.timezone !== schedule.timezone
-				) {
-					yield* attemptSync(() => assertValidCron(next.cron, next.timezone));
-				}
+				yield* attemptSync(() => assertCronOnSave(schedule, next));
 				yield* attempt(() =>
 					assertTriggerOnSave({
 						...next,

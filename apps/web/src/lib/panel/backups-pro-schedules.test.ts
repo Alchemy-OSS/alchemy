@@ -273,7 +273,7 @@ describe("schedules: search, duplicate, order", () => {
 			schedule("c", {
 				cron: "0 4 * * *",
 				name: "Tell players",
-				trigger: { kind: "after", on: "succeeded", scheduleId: "b" },
+				trigger: { kind: "after", on: "success", scheduleId: "b" },
 			}),
 			schedule("d", {
 				cron: "0 4 * * *",

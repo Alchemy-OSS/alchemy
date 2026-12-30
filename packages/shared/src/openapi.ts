@@ -78,13 +78,13 @@ import {
 	PlayersSnapshotSchema,
 } from "./players";
 import { PowerStateSchema, StatsSchema } from "./protocol";
-import { ActivityQuerySchema } from "./route-queries";
 import {
 	BadgeQuerySchema,
 	PublicServerStatusDtoSchema,
 	PublicWakeInputSchema,
 	PublicWakeResponseSchema,
 } from "./public-status";
+import { ActivityQuerySchema } from "./route-queries";
 import {
 	CreateScheduleInputSchema,
 	ScheduleDtoSchema,
