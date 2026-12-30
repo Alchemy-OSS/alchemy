@@ -13,6 +13,33 @@ export const turnstileFailed = (message = "Verification failed, try again") =>
 	new ApiHttpError(400, "turnstile_failed", message);
 
 /**
+ * Half a robot check (#169): with only the secret, the waitlist and "Wake
+ * now" demand a check that no page can show; with only the site key, the
+ * check is shown and never verified. Null when both or neither are set.
+ */
+export function turnstileProblem(keys: {
+	secretKey: string | null;
+	siteKey: string | null;
+}): string | null {
+	if (Boolean(keys.secretKey) === Boolean(keys.siteKey)) {
+		return null;
+	}
+	return keys.secretKey
+		? "TURNSTILE_SECRET_KEY is set without TURNSTILE_SITE_KEY: nobody can join the waitlist, wake a server from a public page or start a trial"
+		: "TURNSTILE_SITE_KEY is set without TURNSTILE_SECRET_KEY: the check is shown but never verified";
+}
+
+/** Say so at boot; the API still starts, because everything else works. */
+export function warnTurnstileKeys(
+	keys: Parameters<typeof turnstileProblem>[0]
+): void {
+	const problem = turnstileProblem(keys);
+	if (problem) {
+		log.warn(problem);
+	}
+}
+
+/**
  * Cloudflare Turnstile (v4 F10/F12). Without a secret every check passes
  * (the widget is not rendered either: `CatalogFeatures.turnstileSiteKey`).
  */

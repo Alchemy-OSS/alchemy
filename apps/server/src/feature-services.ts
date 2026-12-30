@@ -23,7 +23,7 @@ import { SftpService } from "./services/sftp";
 import { SourceModUpstream } from "./services/source-mods";
 import { TrialService } from "./services/trial";
 import { applyPaidTrialUpgrade } from "./services/trial-upgrade";
-import { TurnstileVerifier } from "./services/turnstile";
+import { TurnstileVerifier, warnTurnstileKeys } from "./services/turnstile";
 import { VersionCatalog } from "./services/versions";
 import { wakerLoads } from "./services/wakers";
 import { XpromoService } from "./services/xpromo";
@@ -81,6 +81,7 @@ export function createFeatureServices(
 ): FeatureServices {
 	const { bus, config, hub, queue, store } = base;
 	const userAgent = `alchemy-game-cloud/4.0 (${config.publicWebUrl})`;
+	warnTurnstileKeys(config.turnstile);
 	const turnstile = new TurnstileVerifier(
 		config.turnstile.secretKey,
 		options.fetch

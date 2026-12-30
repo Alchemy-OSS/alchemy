@@ -36,7 +36,7 @@ export function wakePageText(
 			return "Up and running. You can join now.";
 		case "sleeping":
 			return status.wake.available
-				? `Asleep because nobody was playing. Wake it up, then join. It is ready in ${READY_IN}.`
+				? `Asleep. Wake it up, then join. It is ready in ${READY_IN}.`
 				: "Asleep, and it cannot be woken from here right now. Ask the owner.";
 		case "starting":
 		case "waking":

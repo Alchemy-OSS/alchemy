@@ -53,6 +53,12 @@ export default async function WakeLinkPage({
 		);
 	}
 	const { status } = result;
+	// Without a site key no check can be shown, so every wake would fail (#169).
+	const wake = {
+		...status.wake,
+		available:
+			status.wake.available && !(status.wake.requiresTurnstile && !siteKey),
+	};
 	const changing = isTransitionalState(status.state);
 	return (
 		<div className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6 sm:py-16">
@@ -83,10 +89,12 @@ export default async function WakeLinkPage({
 						{STATE_LABELS[status.state]}
 					</span>
 				</div>
-				<p className="text-muted-foreground text-sm">{wakePageText(status)}</p>
-				{status.wake.available ? (
+				<p className="text-muted-foreground text-sm">
+					{wakePageText({ state: status.state, wake })}
+				</p>
+				{wake.available ? (
 					<WakeNow
-						requiresTurnstile={status.wake.requiresTurnstile}
+						requiresTurnstile={wake.requiresTurnstile}
 						siteKey={siteKey}
 						target={{ token }}
 					/>

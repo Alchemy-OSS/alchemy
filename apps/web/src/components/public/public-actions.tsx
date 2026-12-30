@@ -73,6 +73,14 @@ export function WakeNow({
 			}
 		}
 	}, [router, target, token]);
+	if (requiresTurnstile && !siteKey) {
+		// The API would refuse every press: no check can be shown (#169).
+		return (
+			<p className="text-[13px] text-muted-foreground">
+				It cannot be woken from this page right now. Ask the owner.
+			</p>
+		);
+	}
 	return (
 		<div className="grid gap-3">
 			{needsToken && siteKey ? (

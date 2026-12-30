@@ -103,7 +103,7 @@ in every client (`GET /api/catalog` → `features`) and its routes answer `409` 
 | `BACKUP_S3_PREFIX` | `game-backups/` | Object key prefix |
 | `BACKUP_S3_FORCE_PATH_STYLE` | `0` | `1` for path-style URLs (MinIO) |
 | `CF_API_KEY` | – | Sensitive. [CurseForge](https://console.curseforge.com) API key for the modpack search. Used only by the API, never put into game containers |
-| `TURNSTILE_SECRET_KEY` | – | Sensitive. Cloudflare Turnstile secret; when set, free-trial sign-ups and public "Wake now" need a valid token |
+| `TURNSTILE_SECRET_KEY` | – | Sensitive. Cloudflare Turnstile secret; when set, free-trial sign-ups, the waitlist and public "Wake now" need a valid token. Set `TURNSTILE_SITE_KEY` too: without it no page can show the check, and the API logs a warning at boot |
 | `TURNSTILE_SITE_KEY` | – | Turnstile site key, served to clients as `features.turnstileSiteKey` |
 | `TRIAL_ENABLED` | `0` | [Free trials](/docs/self-hosting/free-trials) are off. Only `1` turns them on |
 | `SERVER_STARTS_PAUSED` | `0` | [Pause switch for starts](/docs/self-hosting/operations#pausing-starts). Only `1` turns it on: every request that would start a game answers `503 starts_paused`, queued start jobs wait, running servers keep running. The platform stack does not forward this variable: set `PLATFORM_API_ENV_SERVER_STARTS_PAUSED=1` and deploy to pause, unset it and deploy to end the pause |
