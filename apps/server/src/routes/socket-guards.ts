@@ -1,15 +1,16 @@
-import type { ApiKeyScope } from "@alchemy/shared/api-keys";
+import { GameServer } from "@alchemy/db/models/game-server.model";
+import { type ApiKeyScope, apiKeyAccess } from "@alchemy/shared/api-keys";
 import type { ServerAccess } from "@alchemy/shared/permissions";
 
 import { toApiHttpError } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
-import { loadScopedServerAccess } from "../services/access";
+import { loadScopedServerAccess, resolveAccess } from "../services/access";
 import { sessionActive } from "../services/account-security";
 import type { AppDeps, SessionUser } from "../types";
 
 const log = createLogger("routes.socket");
 
-/** How often a socket re-checks its API key or session (v4 F3, v6). */
+/** How often a socket re-checks its API key or session, and its access. */
 export const KEY_RECHECK_MS = 60_000;
 
 /** Who opened a panel socket. */
@@ -30,9 +31,42 @@ export interface KeyGuard {
 
 /** What a guard may do to its socket. */
 export interface GuardedSocket {
+	/** What the socket may show now. */
+	access: () => ServerAccess;
 	isRevoked: () => boolean;
 	revoke: () => void;
 	setAccess: (access: ServerAccess) => void;
+}
+
+/**
+ * Reads the caller's access again: `bus.publishAccess` only reaches the
+ * sockets of the instance that handled the change, and only the ones that
+ * were subscribed by then. A caller who lost the server is cut off, changed
+ * permissions are applied. A deleted server has nothing left to send, so
+ * its sockets stay as they are.
+ */
+export async function refreshAccess(
+	serverId: string,
+	caller: SocketCaller,
+	socket: GuardedSocket
+): Promise<void> {
+	const before = socket.access();
+	const server = await GameServer.findById(serverId).exec();
+	if (!server || server.status === "deleted") {
+		return;
+	}
+	const full = await resolveAccess(server, caller.user.id);
+	const access =
+		full && caller.scope ? apiKeyAccess(full, caller.scope, serverId) : full;
+	// A change that arrived meanwhile is newer than what was read here.
+	if (socket.isRevoked() || socket.access() !== before) {
+		return;
+	}
+	if (!access) {
+		socket.revoke();
+	} else if (JSON.stringify(access) !== JSON.stringify(before)) {
+		socket.setAccess(access);
+	}
 }
 
 /**
@@ -40,7 +74,8 @@ export interface GuardedSocket {
  * re-checked before every action, every KEY_RECHECK_MS and at once when it
  * changes (`bus.onKeyChange`): a deleted, disabled or expired key, or one
  * no longer covering the server, closes the socket (`revoke`); a changed
- * scope updates `caller.scope` and the socket's access. Null for sessions.
+ * scope updates `caller.scope` and the socket's access. The timed re-check
+ * also reads the access again ({@link refreshAccess}). Null for sessions.
  */
 function keyGuard(
 	deps: Pick<AppDeps, "apiKeys" | "bus">,
@@ -83,12 +118,14 @@ function keyGuard(
 		}
 	};
 	const recheck = () => {
-		check().catch((error) =>
-			log.warn("api key re-check failed", {
-				error: errorMessage(error),
-				serverId,
-			})
-		);
+		check()
+			.then((ok) => (ok ? refreshAccess(serverId, caller, socket) : undefined))
+			.catch((error) =>
+				log.warn("api key re-check failed", {
+					error: errorMessage(error),
+					serverId,
+				})
+			);
 	};
 	return {
 		check,
@@ -117,13 +154,15 @@ function keyGuard(
  * re-checked before every action, every KEY_RECHECK_MS (revocations on
  * other instances) and at once when the user's sessions are revoked
  * (`bus.onSessionsRevoked`): a deleted or expired session closes the
- * socket. Null for API keys and pre-v6 tickets (no session id).
+ * socket. The timed re-check also reads the access again
+ * ({@link refreshAccess}). Null for API keys and pre-v6 tickets (no
+ * session id).
  */
 function sessionGuard(
 	deps: Pick<AppDeps, "bus">,
 	serverId: string,
 	caller: SocketCaller,
-	socket: Pick<GuardedSocket, "isRevoked" | "revoke">
+	socket: GuardedSocket
 ): KeyGuard | null {
 	const { keyId, sessionId, user } = caller;
 	if (keyId || !sessionId) {
@@ -146,12 +185,14 @@ function sessionGuard(
 		return true;
 	};
 	const recheck = () => {
-		check().catch((error) =>
-			log.warn("session re-check failed", {
-				error: errorMessage(error),
-				serverId,
-			})
-		);
+		check()
+			.then((ok) => (ok ? refreshAccess(serverId, caller, socket) : undefined))
+			.catch((error) =>
+				log.warn("session re-check failed", {
+					error: errorMessage(error),
+					serverId,
+				})
+			);
 	};
 	return {
 		check,

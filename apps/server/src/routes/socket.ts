@@ -377,6 +377,7 @@ export function createSocketRoutes(deps: AppDeps) {
 				},
 				async onOpen(_event, ws) {
 					const handle = {
+						access: () => access,
 						isRevoked: () => revoked,
 						revoke: () => onAccess(ws, null),
 						setAccess: (next: ServerAccess) => {

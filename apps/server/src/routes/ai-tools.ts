@@ -223,7 +223,15 @@ export function createServerAiTools(
 				}
 				await hub.call(serverId, "console.command", { command });
 				await Bun.sleep(1500);
-				return { ok: true, recentOutput: deps.bus.consoleTail(serverId, 20) };
+				const secrets = secretVariableValues(server);
+				return {
+					note: UNTRUSTED_NOTE,
+					ok: true,
+					recentOutput: deps.bus
+						.consoleTail(serverId, 20)
+						.map((line) => scrubValues(line, secrets)),
+					untrusted: true,
+				};
 			},
 			inputSchema: z.object({ command: z.string().min(1).max(4096) }),
 			needsApproval: true,
