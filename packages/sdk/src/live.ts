@@ -1,3 +1,4 @@
+import { ApiError } from "./errors";
 import type { HttpClient } from "./http";
 import type {
 	ClientSocketMessage,
@@ -21,7 +22,10 @@ export type LiveHandlers = {
 export interface LiveEvents {
 	/** The connection ended for good: `close()` was called or access was removed. */
 	onClose?: (info: { code: number; reason: string }) => void;
-	/** A connection attempt failed; a retry follows unless `reconnect` is off. */
+	/**
+	 * A connection attempt failed. A retry follows, unless `reconnect` is off
+	 * or the API refused access (then `onClose` follows).
+	 */
 	onError?: (error: unknown) => void;
 	/** Every frame, including types this SDK version does not know yet. */
 	onMessage?: (message: ServerSocketMessage) => void;
@@ -36,7 +40,11 @@ export interface LiveEvents {
 }
 
 /** Close code the API sends when the caller's access to the server ended. */
-const ACCESS_REMOVED = 4403;
+export const ACCESS_REMOVED = 4403;
+/** Refusals of a ticket that a retry cannot change: no valid key, no access, no server. */
+const NO_ACCESS_STATUSES = new Set([401, 403, 404]);
+/** A ticket is a quick request: a stuck one must not hold up the reconnect. */
+const TICKET_TIMEOUT_MS = 30_000;
 const NORMAL_CLOSURE = 1000;
 const PING_INTERVAL_MS = 25_000;
 const RECONNECT_MIN_MS = 1000;
@@ -53,6 +61,7 @@ export class LiveConnection {
 	readonly closed: Promise<void>;
 	#attempt = 0;
 	#closedByUser = false;
+	#finished = false;
 	readonly #handlers: LiveHandlers;
 	readonly #http: HttpClient;
 	#ping: ReturnType<typeof setInterval> | undefined;
@@ -110,9 +119,9 @@ export class LiveConnection {
 		try {
 			const { url } = await this.#http.request("post", "/api/ws-ticket", {
 				body: { serverId: this.#serverId },
+				timeoutMs: TICKET_TIMEOUT_MS,
 			});
 			if (this.#closedByUser) {
-				this.#finish({ code: NORMAL_CLOSURE, reason: "closed" });
 				return;
 			}
 			const Socket = this.#handlers.WebSocket ?? globalThis.WebSocket;
@@ -130,8 +139,15 @@ export class LiveConnection {
 				this.#handlers.onError?.(event)
 			);
 		} catch (error) {
+			if (this.#closedByUser) {
+				return;
+			}
 			this.#handlers.onError?.(error);
-			this.#onClose({ code: 0, reason: "connect failed" });
+			this.#onClose(
+				error instanceof ApiError && NO_ACCESS_STATUSES.has(error.status)
+					? { code: ACCESS_REMOVED, reason: error.message }
+					: { code: 0, reason: "connect failed" }
+			);
 		}
 	}
 
@@ -191,6 +207,10 @@ export class LiveConnection {
 	}
 
 	#finish(info: { code: number; reason: string }): void {
+		if (this.#finished) {
+			return;
+		}
+		this.#finished = true;
 		this.#handlers.onClose?.({ code: info.code, reason: info.reason });
 		this.#resolveClosed();
 	}

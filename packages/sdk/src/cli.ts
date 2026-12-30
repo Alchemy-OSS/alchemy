@@ -8,7 +8,9 @@ import {
 	wantsJson,
 } from "./cli-output";
 import { Alchemy } from "./client";
+import { AlchemyError } from "./errors";
 import { API_KEY_ENV, BASE_URL_ENV } from "./http";
+import { ACCESS_REMOVED } from "./live";
 import type { GameServer, PlanId, PowerAction } from "./types";
 import { VERSION } from "./version";
 
@@ -159,13 +161,22 @@ async function logs(context: Context): Promise<void> {
 		console.log(
 			context.flags.json ? JSON.stringify({ lines }) : lines.join("\n")
 		);
+	let refused = false;
 	const live = context.client.servers.connect(server.id, {
 		console: ({ lines }) => write(lines),
 		init: ({ consoleLines }) => write(consoleLines.slice(-context.flags.lines)),
+		onClose: ({ code }) => {
+			refused = code === ACCESS_REMOVED;
+		},
 		onError: () => console.error("Connection lost, retrying..."),
 	});
 	process.once("SIGINT", () => live.close());
 	await live.closed;
+	if (refused) {
+		throw new AlchemyError(
+			`The API key has no access to ${server.name} any more`
+		);
+	}
 }
 
 async function run(command: string, context: Context): Promise<void> {

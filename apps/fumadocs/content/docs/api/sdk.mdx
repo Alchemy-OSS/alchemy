@@ -115,6 +115,11 @@ Rate limits are waited out for you (up to 30 seconds; a longer wait is thrown
 with `retryAfterSeconds`). Failed reads are retried twice. Writes are never
 retried, so a command or a power action is never sent twice.
 
+A read may take 30 seconds to answer and a change 2 minutes; `timeoutMs` sets another
+limit. Uploads and downloads take as long as they need. Long work, such as extracting
+an archive or a version change, is
+[followed until it ends](/docs/api/files), so the call returns its result.
+
 The client tells the API which games, plans and regions it can read
 ([`X-Alchemy-Client-Capabilities`](/docs/api/api-keys#new-games-plans-and-regions)).
 Pass the header yourself in the `headers` of a request to send another list.

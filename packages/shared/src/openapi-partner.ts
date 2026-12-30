@@ -22,6 +22,7 @@ export const PARTNER_ROUTES: readonly ApiRoute[] = [
 		path: "/api/partner/servers",
 		response: PartnerCheckoutResponseSchema,
 		since: "v7",
+		successStatus: 201,
 		summary:
 			"Create a paid server for an outside customer and get its checkout (partner key; honours Idempotency-Key)",
 		tag: "Servers",

@@ -83,6 +83,8 @@ export interface ApiRoute {
 	readonly response?: z.ZodType;
 	readonly responseKind?: RouteResponseKind;
 	readonly since: "v1" | "v2" | "v3" | "v4" | "v5" | "v6" | "v7";
+	/** The status of a JSON answer when it is not 200: something was created. */
+	readonly successStatus?: 201;
 	readonly summary: string;
 	readonly tag: string;
 }

@@ -98,7 +98,7 @@ live.close();
 ```
 
 The connection reconnects on its own and stops for good when your access to
-the server is removed.
+the server is removed or your key is deleted.
 
 ## Errors
 
@@ -117,7 +117,16 @@ try {
 ```
 
 Every failed request throws an `ApiError` with `status`, `code` and `details`.
-Rate limits are waited out for you. Failed reads are retried; writes never are.
+Rate limits are waited out for you (up to 30 seconds). Failed reads are
+retried; writes never are.
+
+## Long work
+
+Extracting an archive, a version change or a modpack can take minutes. The
+client waits until the work has ended and returns its answer or throws its
+error. A read may take 30 seconds and a change 2 minutes to answer; set
+`timeoutMs` for another limit. Uploads and downloads take as long as they need.
+Pass a `signal` to stop waiting; work that has started on the server goes on.
 
 ## Scale to demand
 

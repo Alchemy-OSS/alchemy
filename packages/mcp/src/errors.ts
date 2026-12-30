@@ -98,8 +98,30 @@ const NAME_MESSAGES: Record<string, string> = {
 	TimeoutError: "Alchemy did not answer in time. Try again in a moment.",
 };
 
-/** A failure in words for the assistant. Never holds a stack or a header. */
-export function describeError(error: unknown): ErrorText {
+/** Answers of a proxy that stopped waiting while the API works on. */
+const GAVE_UP_STATUSES = new Set([502, 504, 524]);
+const UNSURE_MESSAGE =
+	"No answer from Alchemy, so this change may be done or still running.";
+const UNSURE_NEXT =
+	"Do not repeat it yet: look at get_activity and at the server to see whether the change was made.";
+
+/** True when Alchemy never said whether the change was made. */
+function gaveNoAnswer(
+	fields: { name: string; status: number | null },
+	code: string
+): boolean {
+	return (
+		Object.hasOwn(CODE_BY_NAME, fields.name) ||
+		(code === "http_error" && GAVE_UP_STATUSES.has(fields.status ?? 0))
+	);
+}
+
+/**
+ * A failure in words for the assistant. Never holds a stack or a header.
+ * `change` is true for a tool that changes something: without an answer
+ * nobody knows whether it did.
+ */
+export function describeError(error: unknown, change = false): ErrorText {
 	if (error instanceof RefusedError) {
 		return {
 			code: error.code,
@@ -130,6 +152,14 @@ export function describeError(error: unknown): ErrorText {
 	}
 	if (code === STARTS_PAUSED_CODE) {
 		return { code, message: STARTS_PAUSED_TEXT, ...extra };
+	}
+	if (change && gaveNoAnswer(fields, code)) {
+		return {
+			code,
+			detail: fields.message === "" ? undefined : fields.message,
+			message: UNSURE_MESSAGE,
+			next: UNSURE_NEXT,
+		};
 	}
 	const known =
 		(fields.status === null ? undefined : STATUS_MESSAGES[fields.status]) ??

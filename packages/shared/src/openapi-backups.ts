@@ -46,6 +46,7 @@ export const BACKUP_ROUTES: readonly ApiRoute[] = [
 		path: `${S}/backups`,
 		response: BackupRecordDtoSchema,
 		since: "v1",
+		successStatus: 201,
 		summary: "Create a backup",
 		tag: "Backups",
 	}),

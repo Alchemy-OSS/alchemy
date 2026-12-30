@@ -31,6 +31,7 @@ export const ADMIN_SERVER_ROUTES: readonly ApiRoute[] = [
 		path: "/api/admin/servers",
 		response: CreateServerResponseSchema,
 		since: "v7",
+		successStatus: 201,
 		summary:
 			"Create a complimentary server (no checkout, no billing, no plan limits)",
 		tag: "Operator",

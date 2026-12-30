@@ -41,19 +41,26 @@ export type WithoutBodyFields<O, K extends PropertyKey> = O extends {
 		}
 	: O;
 
-/** The JSON body of a 200 answer; `unknown` for routes without a schema. */
-export type ResponseOf<O> = O extends {
-	responses: { 200: { content: { "application/json": infer T } } };
-}
+type JsonOf<R> = R extends { content: { "application/json": infer T } }
 	? T
 	: unknown;
+
+/** The JSON body of a 200 or 201 answer; `unknown` for routes without a schema. */
+export type ResponseOf<O> = O extends { responses: { 200: infer R } }
+	? JsonOf<R>
+	: O extends { responses: { 201: infer R } }
+		? JsonOf<R>
+		: unknown;
 
 export interface RequestOptions {
 	/** Extra request headers. `Authorization` cannot be overridden. */
 	headers?: Record<string, string>;
 	/** Cancels the request (and its retries). */
 	signal?: AbortSignal;
-	/** Time limit of each attempt, in milliseconds. */
+	/**
+	 * Time limit of each attempt, in milliseconds. Long work that the API goes
+	 * on with after its answer is followed without a limit: use `signal`.
+	 */
 	timeoutMs?: number;
 }
 

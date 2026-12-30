@@ -21,6 +21,7 @@ export const ADOPTED_SERVER_ROUTES: readonly ApiRoute[] = [
 		path: "/api/admin/servers/adopt",
 		response: AdoptServerResponseSchema,
 		since: "v7",
+		successStatus: 201,
 		summary:
 			"Adopt a machine that already runs a game (never billed or deleted; the agent token is shown once)",
 		tag: "Operator",

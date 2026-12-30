@@ -97,6 +97,7 @@ export const PRIORITY_SUPPORT_ROUTES: readonly ApiRoute[] = [
 		release: DATABASE_ADDON_IDS,
 		response: DatabaseSecretResponseSchema,
 		since: "v7",
+		successStatus: 201,
 		summary:
 			"Create a MySQL, PostgreSQL or Redis database beside the game; the password is returned once, in this answer only",
 		tag: "Databases",

@@ -64,6 +64,7 @@ export const PLAN_ADDON_ROUTES: readonly ApiRoute[] = [
 		release: "plan-addons",
 		response: CreateServerResponseSchema,
 		since: "v7",
+		successStatus: 201,
 		summary:
 			"Create one of the extra servers the server has paid for, on the same plan and location",
 		tag: "Servers",

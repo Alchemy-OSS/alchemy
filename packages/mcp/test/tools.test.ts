@@ -330,6 +330,26 @@ describe("secrets and errors", () => {
 		}
 	});
 
+	test("a change without an answer is not to be repeated blindly", async () => {
+		const failures = [
+			Object.assign(new Error("x"), { name: "TimeoutError" }),
+			Object.assign(new Error("x"), { name: "ConnectionError" }),
+			apiError(524, "http_error"),
+		];
+		for (const failure of failures) {
+			const { box } = toolbox({ failure }, { actionsEnabled: true });
+			const answer = await box.call("create_backup", {
+				name: "before update",
+				serverId: SERVER_ID,
+			});
+			expect(answer.isError).toBe(true);
+			const { error } = parse(answer);
+			expect(error?.message).toContain("may be done or still running");
+			expect(error?.next).toContain("get_activity");
+			expect(JSON.stringify(error)).not.toContain("ry again");
+		}
+	});
+
 	test("a long error message is cut", async () => {
 		const { box } = toolbox({
 			failure: apiError(500, "internal", "e".repeat(5000)),

@@ -151,8 +151,8 @@ export function createToolbox(options: ToolboxOptions): Toolbox {
 	];
 	// Grows when an answer shows a secret once: no later answer or log has it.
 	const secrets = [...options.secrets];
-	const fail = (name: string, error: unknown): ToolAnswer => {
-		const described = describeError(error);
+	const fail = (name: string, error: unknown, change = false): ToolAnswer => {
+		const described = describeError(error, change);
 		const tool = cleanLine(name, LIMITS.nameChars);
 		options.log?.(
 			redact(
@@ -181,7 +181,7 @@ export function createToolbox(options: ToolboxOptions): Toolbox {
 				secrets.push(...(output.reveal ?? []));
 				return { isError: false, text };
 			} catch (error) {
-				return fail(name, error);
+				return fail(name, error, tool.kind === "action");
 			}
 		},
 		tools: all

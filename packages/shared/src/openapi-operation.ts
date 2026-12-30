@@ -125,15 +125,26 @@ function specialResponse(
 	}
 }
 
+/** Status and description of a JSON answer of a route. */
+export function jsonSuccess(spec: ApiRoute): {
+	description: string;
+	status: string;
+} {
+	return spec.successStatus === 201
+		? { description: "Created", status: "201" }
+		: { description: "OK", status: "200" };
+}
+
 function jsonResponse(spec: ApiRoute): JsonSchema {
+	const { description } = jsonSuccess(spec);
 	return spec.response
 		? {
 				content: {
 					"application/json": { schema: jsonSchema(spec.response, "output") },
 				},
-				description: "OK",
+				description,
 			}
-		: { description: "OK" };
+		: { description };
 }
 
 /** The request body: JSON from the route's schema, or the multipart upload form. */
@@ -199,7 +210,7 @@ export function operationOf(
 		parameters.push(...queryParameters(spec.query));
 	}
 	const [status, success] = specialResponse(spec.responseKind) ?? [
-		"200",
+		jsonSuccess(spec).status,
 		jsonResponse(spec),
 	];
 	const description = [

@@ -120,7 +120,10 @@ export class Files extends Resource {
 		});
 	}
 
-	/** Upload files into the directory `path`. */
+	/**
+	 * Upload files into the directory `path`. Takes as long as it needs: pass
+	 * `timeoutMs` or `signal` to end it sooner.
+	 */
 	async upload(
 		id: string,
 		path: string,
@@ -136,19 +139,30 @@ export class Files extends Resource {
 		const response = await this.http.send(
 			"post",
 			"/api/servers/{id}/files/upload",
-			{ ...options, params: { id }, query: { path }, rawBody: form }
+			{
+				...options,
+				params: { id },
+				query: { path },
+				rawBody: form,
+				transfer: true,
+			}
 		);
 		return (await response.json()) as ResponseOf<
 			Operation<"/api/servers/{id}/files/upload", "post">
 		>;
 	}
 
-	/** Download a file. The answer's `body` is a stream; `.bytes()` reads it all. */
+	/**
+	 * Download a file. The answer's `body` is a stream; `.bytes()` reads it all.
+	 * Reading takes as long as it needs: pass `timeoutMs` to limit the whole
+	 * download, or `signal` to end it.
+	 */
 	download(id: string, path: string, options?: RequestOptions) {
 		return this.http.send("get", "/api/servers/{id}/files/download", {
 			...options,
 			params: { id },
 			query: { path },
+			transfer: true,
 		});
 	}
 }

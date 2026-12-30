@@ -21,6 +21,7 @@ export const CUSTOM_IMAGE_ROUTES: readonly ApiRoute[] = [
 		release: "custom-images",
 		response: CreateServerResponseSchema,
 		since: "v7",
+		successStatus: 201,
 		summary: "Create a server that runs a public container image",
 		tag: "Servers",
 	}),

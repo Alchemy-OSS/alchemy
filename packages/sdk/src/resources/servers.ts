@@ -41,6 +41,14 @@ export class Servers extends Resource {
 	 * Create a server. Needs an owner key scoped to all servers. With billing
 	 * on, the answer carries a `checkoutUrl` that a person must pay before the
 	 * server is provisioned; it is null when the server was queued directly.
+	 *
+	 * When no answer came, the server may exist all the same. To repeat the call
+	 * without a second server, send the same `Idempotency-Key` both times:
+	 *
+	 * ```ts
+	 * const headers = { "Idempotency-Key": crypto.randomUUID() };
+	 * await client.servers.create(input, { headers });
+	 * ```
 	 */
 	create(body: Schemas["CreateServerInput"], options?: RequestOptions) {
 		return this.http.request("post", "/api/servers", { ...options, body });

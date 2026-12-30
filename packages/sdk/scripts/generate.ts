@@ -16,6 +16,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type ApiRoute, buildOpenApiDocument } from "@alchemy/shared/openapi";
+import { jsonSuccess } from "@alchemy/shared/openapi-operation";
 import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 import openapiTS, { astToString } from "openapi-typescript";
 import { z } from "zod";
@@ -260,6 +261,7 @@ function componentSchemas(
 /** Replace an operation's inlined schemas by the ones that use names. */
 function applySchemas(
 	operation: Json,
+	spec: ApiRoute,
 	found: RouteSchemas,
 	inputName: (name: string) => string
 ): void {
@@ -273,9 +275,10 @@ function applySchemas(
 		});
 	}
 	if (found.response) {
-		(operation.responses as Json)["200"] = jsonContent(
+		const { description, status } = jsonSuccess(spec);
+		(operation.responses as Json)[status] = jsonContent(
 			mapRefs(found.response, sameName),
-			{ description: "OK" }
+			{ description }
 		);
 	}
 }
@@ -326,7 +329,7 @@ export async function buildNamedDocument(
 		if (!operation) {
 			throw new Error(`No operation for ${spec.method} ${spec.path}`);
 		}
-		applySchemas(operation, found, inputName);
+		applySchemas(operation, spec, found, inputName);
 	}
 	const components = document.components as Json;
 	components.schemas = Object.fromEntries(

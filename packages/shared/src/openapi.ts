@@ -18,15 +18,11 @@ import {
 	ChangePlanInputSchema,
 	ChangePlanResponseSchema,
 	CheckoutResponseSchema,
-	CreateNotificationChannelResponseSchema,
 	CreateServerInputSchema,
 	CreateServerResponseSchema,
 	GameServerDtoSchema,
 	JobDetailDtoSchema,
 	JobsResponseSchema,
-	NotificationChannelDtoSchema,
-	NotificationChannelsResponseSchema,
-	NotificationTestResponseSchema,
 	PlayerListsResponseSchema,
 	PowerActionSchema,
 	UpdateServerInputSchema,
@@ -61,10 +57,6 @@ import {
 import { HealthLiveDtoSchema, HealthReadyDtoSchema } from "./health";
 import { AcceptTermsInputSchema, LegalIndexDtoSchema } from "./legal";
 import { MetricsQuerySchema, MetricsResponseSchema } from "./metrics";
-import {
-	NotificationChannelInputSchema,
-	UpdateNotificationChannelInputSchema,
-} from "./notifications";
 import { PlatformStatusDtoSchema } from "./observability";
 import { ACCOUNT_ROUTES } from "./openapi-account";
 import { ADDON_ROUTES } from "./openapi-addons";
@@ -72,6 +64,7 @@ import { BACKUP_ROUTES } from "./openapi-backups";
 import { FILE_ROUTES } from "./openapi-files";
 import { MEMBER_ROUTES } from "./openapi-members";
 import { MOD_ROUTES } from "./openapi-mods";
+import { NOTIFICATION_ROUTES } from "./openapi-notifications";
 import { operationOf } from "./openapi-operation";
 import { PRICE_WATCH_ROUTES } from "./openapi-price-watch";
 import { type ApiRoute, Ok, route, SERVER_PATH as S } from "./openapi-route";
@@ -196,6 +189,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		path: "/api/account/api-keys",
 		response: CreateApiKeyResponseSchema,
 		since: "v4",
+		successStatus: 201,
 		summary: "Create an API key (returned once)",
 		tag: "Account",
 	}),
@@ -233,6 +227,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		path: "/api/account/sftp",
 		response: SftpCredentialCreatedDtoSchema,
 		since: "v4",
+		successStatus: 201,
 		summary: "Create or rotate the SFTP password (returned once)",
 		tag: "Account",
 	}),
@@ -255,6 +250,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		path: "/api/ws-ticket",
 		response: WsTicketResponseSchema,
 		since: "v4",
+		successStatus: 201,
 		summary: "Short-lived WebSocket ticket",
 		tag: "Account",
 	}),
@@ -287,6 +283,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		path: "/api/servers",
 		response: CreateServerResponseSchema,
 		since: "v1",
+		successStatus: 201,
 		summary: "Create a server",
 		tag: "Servers",
 	}),
@@ -670,6 +667,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		path: `${S}/schedules`,
 		response: ScheduleDtoSchema,
 		since: "v2",
+		successStatus: 201,
 		summary: "Create a schedule",
 		tag: "Schedules",
 	}),
@@ -705,59 +703,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Schedules",
 	}),
 	...MEMBER_ROUTES,
-	route({
-		access: "settings",
-		auth: "user",
-		method: "GET",
-		path: `${S}/notifications`,
-		response: NotificationChannelsResponseSchema,
-		since: "v3",
-		summary: "Notification channels",
-		tag: "Notifications",
-	}),
-	route({
-		access: "settings",
-		agent: { secretFields: ["signingSecret"] },
-		auth: "user",
-		body: NotificationChannelInputSchema,
-		method: "POST",
-		path: `${S}/notifications`,
-		response: CreateNotificationChannelResponseSchema,
-		since: "v3",
-		summary: "Add a channel",
-		tag: "Notifications",
-	}),
-	route({
-		access: "settings",
-		auth: "user",
-		body: UpdateNotificationChannelInputSchema,
-		method: "PATCH",
-		path: `${S}/notifications/{nid}`,
-		response: NotificationChannelDtoSchema,
-		since: "v3",
-		summary: "Update a channel",
-		tag: "Notifications",
-	}),
-	route({
-		access: "settings",
-		auth: "user",
-		method: "DELETE",
-		path: `${S}/notifications/{nid}`,
-		response: Ok,
-		since: "v3",
-		summary: "Delete a channel",
-		tag: "Notifications",
-	}),
-	route({
-		access: "settings",
-		auth: "user",
-		method: "POST",
-		path: `${S}/notifications/{nid}/test`,
-		response: NotificationTestResponseSchema,
-		since: "v3",
-		summary: "Send a test notification",
-		tag: "Notifications",
-	}),
+	...NOTIFICATION_ROUTES,
 	route({
 		access: "settings",
 		auth: "user",
@@ -776,6 +722,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		path: `${S}/domains`,
 		response: CustomDomainDtoSchema,
 		since: "v4",
+		successStatus: 201,
 		summary: "Add a custom domain",
 		tag: "Domains",
 	}),
@@ -847,6 +794,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		path: "/api/admin/fleet/redeploy",
 		response: FleetRolloutDtoSchema,
 		since: "v4",
+		successStatus: 201,
 		summary: "Start a staged redeploy",
 		tag: "Operator",
 	}),

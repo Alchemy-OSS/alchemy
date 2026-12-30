@@ -1,3 +1,4 @@
+import { toApiError } from "./api-error";
 import {
 	AlchemyError,
 	ApiError,
@@ -5,6 +6,13 @@ import {
 	STARTS_PAUSED_CODE,
 	TimeoutError,
 } from "./errors";
+import {
+	followTask,
+	LONG_TASKS_CAPABILITY,
+	startedTask,
+	TASKS_PATH,
+} from "./long-tasks";
+import { sleep } from "./sleep";
 import type {
 	ApiPath,
 	CallArgs,
@@ -19,7 +27,9 @@ export const API_KEY_ENV = "ALCHEMY_API_KEY";
 /** Holds the address of the API when no `baseUrl` is passed. */
 export const BASE_URL_ENV = "ALCHEMY_API_URL";
 
-const DEFAULT_TIMEOUT_MS = 30_000;
+const READ_TIMEOUT_MS = 30_000;
+/** A change can take longer; the proxy in front of the API ends it at 100 s. */
+const CHANGE_TIMEOUT_MS = 120_000;
 const DEFAULT_MAX_RETRIES = 2;
 /** A longer `Retry-After` than this is returned to the caller, not slept. */
 const MAX_RETRY_AFTER_SECONDS = 30;
@@ -29,7 +39,7 @@ const BACKOFF_BASE_MS = 250;
  * games, plans, regions and permissions for clients that do not say so. The
  * same list as `CURRENT_VISIBLE_CAPABILITIES` of the API contract (a test
  * compares them). `long-tasks` is not in it: it changes long requests into
- * a `202` with a task, so only a caller that follows tasks may ask for it.
+ * a `202` with a task, so only `json()`, which follows the task, adds it.
  */
 export const CAPABILITIES_HEADER = "X-Alchemy-Client-Capabilities";
 export const CAPABILITIES = "plans-v5,games-v8,members-admin,regions-azure";
@@ -62,7 +72,12 @@ export interface AlchemyOptions {
 	fetch?: typeof globalThis.fetch;
 	/** Retries after the first attempt for rate limits and failed reads. */
 	maxRetries?: number;
-	/** Time limit of each attempt, in milliseconds. */
+	/**
+	 * Time limit of each attempt, in milliseconds. Defaults to 30 seconds for
+	 * reads and 2 minutes for changes. It does not count while a file is
+	 * uploaded or downloaded, or while long work such as extracting an archive
+	 * is followed to its end.
+	 */
 	timeoutMs?: number;
 	/** Added to the `User-Agent`, for example `my-bot/1.2`. */
 	userAgent?: string;
@@ -76,6 +91,20 @@ interface RawRequest extends RequestOptions {
 	body?: unknown;
 	params?: Record<string, string>;
 	query?: Record<string, QueryValue | QueryValue[]>;
+}
+
+interface SendRequest extends RawRequest {
+	rawBody?: RawBody;
+	/** Sends or fetches a file: takes as long as it needs, unless `timeoutMs` is set. */
+	transfer?: boolean;
+}
+
+/** Time limit of one attempt. */
+interface Limit {
+	/** Null for no limit. */
+	ms: number | null;
+	/** The limit ends when the answer starts, not when its body was read. */
+	untilAnswer: boolean;
 }
 
 function env(name: string): string | undefined {
@@ -111,78 +140,13 @@ function resolveBaseUrl(options: AlchemyOptions): string {
 	return url.origin + url.pathname.replace(TRAILING_SLASHES, "");
 }
 
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-	return new Promise((resolve, reject) => {
-		if (signal?.aborted) {
-			reject(signal.reason);
-			return;
-		}
-		const timer = setTimeout(() => {
-			signal?.removeEventListener("abort", onAbort);
-			resolve();
-		}, ms);
-		function onAbort() {
-			clearTimeout(timer);
-			reject(signal?.reason);
-		}
-		signal?.addEventListener("abort", onAbort, { once: true });
-	});
-}
-
-function retryAfterSeconds(response: Response): number | null {
-	const header = response.headers.get("retry-after");
-	if (!header) {
-		return null;
-	}
-	const seconds = Number(header);
-	if (Number.isFinite(seconds)) {
-		return Math.max(0, seconds);
-	}
-	const date = Date.parse(header);
-	return Number.isNaN(date) ? null : Math.max(0, (date - Date.now()) / 1000);
-}
-
-async function toApiError(
-	response: Response,
-	method: string,
-	path: string
-): Promise<ApiError> {
-	let code = "http_error";
-	let message = `Request failed with status ${response.status}`;
-	let details: unknown;
-	try {
-		const parsed = (await response.json()) as {
-			error?: { code?: unknown; details?: unknown; message?: unknown };
-		};
-		const error = parsed.error ?? {};
-		if (typeof error.code === "string") {
-			({ code } = error);
-		}
-		if (typeof error.message === "string") {
-			({ message } = error);
-		}
-		({ details } = error);
-	} catch {
-		// Not the API's error body (a proxy page, an empty answer).
-	}
-	return new ApiError({
-		code,
-		details,
-		message,
-		method,
-		path,
-		retryAfterSeconds: retryAfterSeconds(response),
-		status: response.status,
-	});
-}
-
 /** The transport: URL building, auth, time limits, retries and errors. */
 export class HttpClient {
 	readonly baseUrl: string;
 	readonly #apiKey: string | undefined;
 	readonly #fetch: typeof globalThis.fetch;
 	readonly #maxRetries: number;
-	readonly #timeoutMs: number;
+	readonly #timeoutMs: number | undefined;
 	readonly #userAgent: string;
 
 	constructor(options: AlchemyOptions = {}) {
@@ -190,7 +154,7 @@ export class HttpClient {
 		this.#apiKey = options.apiKey ?? env(API_KEY_ENV);
 		this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
 		this.#maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
-		this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+		this.#timeoutMs = options.timeoutMs;
 		this.#userAgent = [`alchemy-sdk/${VERSION}`, options.userAgent]
 			.filter(Boolean)
 			.join(" ");
@@ -227,23 +191,65 @@ export class HttpClient {
 		>;
 	}
 
-	/** {@link request} without the types, for routes newer than this SDK. */
+	/**
+	 * {@link request} without the types, for routes newer than this SDK. A
+	 * change that outlives its request is followed until it ends, unless the
+	 * caller sends a capabilities header of their own.
+	 */
 	async json(
 		method: HttpMethod | Uppercase<HttpMethod>,
 		path: string,
 		request: RawRequest = {}
 	): Promise<unknown> {
-		const response = await this.send(method, path, request);
+		const verb = method.toUpperCase();
+		const follows =
+			verb !== "GET" && !new Headers(request.headers).has(CAPABILITIES_HEADER);
+		const response = await this.send(
+			method,
+			path,
+			follows
+				? {
+						...request,
+						headers: {
+							...request.headers,
+							[CAPABILITIES_HEADER]: `${CAPABILITIES},${LONG_TASKS_CAPABILITY}`,
+						},
+					}
+				: request
+		);
 		if (response.status >= 300 || response.type === "opaqueredirect") {
 			// Never followed: a redirect could carry the key to another host.
 			throw new AlchemyError(
-				`${method.toUpperCase()} ${path} was redirected; check baseUrl (${this.baseUrl})`
+				`${verb} ${path} was redirected; check baseUrl (${this.baseUrl})`
 			);
 		}
-		if (response.status === 204) {
-			return;
+		const label = `${verb} ${path}`;
+		const answer = this.#parse(await response.text(), label);
+		const task = follows ? startedTask(response.status, answer) : null;
+		if (!task) {
+			return answer;
 		}
-		const text = await response.text();
+		const { signal } = request;
+		const end = await followTask({
+			label,
+			read: () =>
+				this.json("get", TASKS_PATH, {
+					params: { id: task.serverId },
+					query: { task: task.id },
+					signal,
+				}),
+			signal,
+			taskId: task.id,
+		});
+		if (end.status >= 400) {
+			const failed = new Response(end.body, { status: end.status });
+			throw await toApiError(failed, verb, path);
+		}
+		return this.#parse(end.body, label);
+	}
+
+	/** The JSON of an answer; undefined for an empty one. */
+	#parse(text: string, label: string): unknown {
 		if (text === "") {
 			return;
 		}
@@ -251,7 +257,7 @@ export class HttpClient {
 			return JSON.parse(text);
 		} catch {
 			throw new AlchemyError(
-				`${method.toUpperCase()} ${path} did not answer with JSON; check baseUrl (${this.baseUrl})`
+				`${label} did not answer with JSON; check baseUrl (${this.baseUrl})`
 			);
 		}
 	}
@@ -264,7 +270,7 @@ export class HttpClient {
 	async send(
 		method: string,
 		path: string,
-		request: RawRequest & { rawBody?: RawBody } = {}
+		request: SendRequest = {}
 	): Promise<Response> {
 		const verb = method.toUpperCase();
 		const url = this.url(path, request.params, request.query);
@@ -281,16 +287,16 @@ export class HttpClient {
 			headers.set("Content-Type", "application/json");
 			body = JSON.stringify(request.body);
 		}
-		const timeoutMs = request.timeoutMs ?? this.#timeoutMs;
+		const limit = this.#limit(verb, request);
 		for (let attempt = 0; ; attempt += 1) {
 			const canRetry = attempt < this.#maxRetries;
 			const outcome = await this.#attempt(url, {
 				body,
 				headers,
+				limit,
 				method: verb,
 				path,
 				signal: request.signal,
-				timeoutMs,
 			});
 			if (outcome instanceof Response && outcome.status < 400) {
 				return outcome;
@@ -307,28 +313,52 @@ export class HttpClient {
 		}
 	}
 
+	#limit(verb: string, { timeoutMs, transfer }: SendRequest): Limit {
+		if (timeoutMs !== undefined) {
+			return { ms: timeoutMs, untilAnswer: false };
+		}
+		const read = verb === "GET";
+		if (transfer && !read) {
+			return { ms: null, untilAnswer: false };
+		}
+		return {
+			ms: this.#timeoutMs ?? (read ? READ_TIMEOUT_MS : CHANGE_TIMEOUT_MS),
+			untilAnswer: transfer === true,
+		};
+	}
+
 	/** One attempt: the answer, or the error of a request that got none. */
 	async #attempt(
 		url: string,
 		input: {
 			body: RawBody | undefined;
 			headers: Headers;
+			limit: Limit;
 			method: string;
 			path: string;
 			signal: AbortSignal | undefined;
-			timeoutMs: number;
 		}
 	): Promise<Response | ConnectionError | TimeoutError> {
-		const timeout = AbortSignal.timeout(input.timeoutMs);
+		const { ms, untilAnswer } = input.limit;
+		const signals = input.signal ? [input.signal] : [];
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		if (ms !== null && untilAnswer) {
+			const unanswered = new AbortController();
+			timer = setTimeout(
+				() => unanswered.abort(new DOMException("Timed out", "TimeoutError")),
+				ms
+			);
+			signals.push(unanswered.signal);
+		} else if (ms !== null) {
+			signals.push(AbortSignal.timeout(ms));
+		}
 		try {
 			return await this.#fetch(url, {
 				body: input.body,
 				headers: input.headers,
 				method: input.method,
 				redirect: "manual",
-				signal: input.signal
-					? AbortSignal.any([input.signal, timeout])
-					: timeout,
+				signal: signals.length > 1 ? AbortSignal.any(signals) : signals[0],
 			});
 		} catch (error) {
 			if (input.signal?.aborted) {
@@ -336,10 +366,12 @@ export class HttpClient {
 			}
 			const label = `${input.method} ${input.path}`;
 			return error instanceof Error && error.name === "TimeoutError"
-				? new TimeoutError(`${label} timed out after ${input.timeoutMs} ms`)
+				? new TimeoutError(`${label} timed out after ${ms} ms`)
 				: new ConnectionError(`${label} failed: ${describe(error)}`, {
 						cause: error,
 					});
+		} finally {
+			clearTimeout(timer);
 		}
 	}
 

@@ -1,12 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
 	CLIENT_CAPABILITIES_HEADER,
+	CURRENT_CLIENT_CAPABILITIES,
 	CURRENT_VISIBLE_CAPABILITIES,
 	formatClientCapabilities,
 } from "@alchemy/shared/client-capabilities";
 
 import { CAPABILITIES, CAPABILITIES_HEADER, HttpClient } from "../src/http";
 import { ApiError } from "../src/index";
+import { LONG_TASKS_CAPABILITY } from "../src/long-tasks";
 import { apiError, client, fakeFetch, json } from "./fake-fetch";
 
 /**
@@ -21,6 +23,10 @@ describe("capabilities", () => {
 			formatClientCapabilities(CURRENT_VISIBLE_CAPABILITIES)
 		);
 		expect(CAPABILITIES).not.toContain("long-tasks");
+		// What a change sends, which the client follows (#242).
+		expect(`${CAPABILITIES},${LONG_TASKS_CAPABILITY}`).toBe(
+			formatClientCapabilities(CURRENT_CLIENT_CAPABILITIES)
+		);
 	});
 
 	test("reads and writes send it, with or without a key", async () => {
@@ -39,7 +45,12 @@ describe("capabilities", () => {
 			[...calls, ...open.calls].map((call) =>
 				call.headers.get(CAPABILITIES_HEADER)
 			)
-		).toEqual([CAPABILITIES, CAPABILITIES, CAPABILITIES]);
+		).toEqual([
+			CAPABILITIES,
+			// #242: a change is followed when the API answers with a task.
+			`${CAPABILITIES},${LONG_TASKS_CAPABILITY}`,
+			CAPABILITIES,
+		]);
 	});
 
 	test("a caller's own list wins", async () => {
