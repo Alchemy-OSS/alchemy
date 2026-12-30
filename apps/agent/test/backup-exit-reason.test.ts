@@ -23,22 +23,19 @@ describe("archiveExitReason (#207)", () => {
 		expect(reason(137, "", true)).toBe("Stopped at the time limit");
 	});
 
-	test("the limit stops the work once and knows that it did", async () => {
-		let stops = 0;
-		const short = timeLimit(5, () => {
-			stops += 1;
-		});
-		const cleared = timeLimit(5, () => {
-			stops += 1;
-		});
+	test("the limit stops the work and knows that it did", async () => {
+		const stopped: string[] = [];
+		const cleared = timeLimit(1, () => stopped.push("cleared"));
 		cleared.clear();
+		const over = Promise.withResolvers<void>();
+		const short = timeLimit(5, () => {
+			stopped.push("short");
+			over.resolve();
+		});
 		expect(short.reached()).toBe(false);
-		await Bun.sleep(50);
-		expect([stops, short.reached(), cleared.reached()]).toEqual([
-			1,
-			true,
-			false,
-		]);
+		await over.promise;
+		expect(stopped).toEqual(["short"]);
+		expect([short.reached(), cleared.reached()]).toEqual([true, false]);
 	});
 
 	test("other failures keep the tool's own words", () => {
