@@ -34,7 +34,7 @@ export function useOpenLocation(
 ): void {
 	// The link as it was opened: the wizard rewrites the address as it goes.
 	const [linked] = useState(params);
-	const stepRestored = useRef(false);
+	const stepRestored = useRef<boolean>(false);
 	const stamp = useSyncExternalStore(
 		subscribeCatalogPrices,
 		catalogPricesStamp,

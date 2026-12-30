@@ -6,6 +6,7 @@ import { planInLocation } from "@alchemy/shared/location-prices";
 import { optionLabel } from "@alchemy/shared/option-labels";
 import {
 	gameMemoryMb,
+	gameVolumeGb,
 	LOCATIONS,
 	type LocationId,
 	type LocationInfo,
@@ -95,7 +96,7 @@ function unsupportedReason(plan: Plan, game: GameDefinition): string | null {
 	if (gameMemoryMb(plan) < game.minMemoryMb) {
 		return `${game.shortName} needs ${formatMemory(game.minMemoryMb)} of memory for the game`;
 	}
-	const neededVolume = Math.ceil(game.installSizeGb * 1.25);
+	const neededVolume = gameVolumeGb(game);
 	if (plan.volumeGb < neededVolume) {
 		return `${game.shortName} needs at least ${neededVolume} GB of storage`;
 	}

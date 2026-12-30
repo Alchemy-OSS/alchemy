@@ -3,6 +3,7 @@ import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 import type { Document } from "fumadocs-openapi";
 import { createOpenAPI } from "fumadocs-openapi/server";
 
+import { PLAYGROUND_PROXY_PATH } from "./playground-proxy";
 import { resolveSiteUrls } from "./site";
 
 /**
@@ -77,4 +78,5 @@ export function pickOperations(
  */
 export const openapi = createOpenAPI({
   input: { [OPENAPI_DOCUMENT_ID]: alchemyOpenApiDocument },
+  proxyUrl: PLAYGROUND_PROXY_PATH,
 });

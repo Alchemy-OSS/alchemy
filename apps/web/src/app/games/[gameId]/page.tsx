@@ -24,6 +24,7 @@ import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
+import { serverTypeName } from "@/lib/panel/versions";
 import { isRecommendedPlan, plansOnSale, showsHourly } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { gameFaq } from "@/lib/seo/faq";
@@ -53,6 +54,10 @@ export async function generateMetadata({
 
 /** Sentence-case label for an option or default value ("PAPER" → "Paper"). */
 function humanize(value: string): string {
+	const typeName = serverTypeName(value);
+	if (typeName) {
+		return typeName;
+	}
 	if (value !== value.toUpperCase()) {
 		return value;
 	}

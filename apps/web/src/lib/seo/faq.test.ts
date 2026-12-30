@@ -5,6 +5,7 @@ import { installCatalogPrices } from "@alchemy/shared/catalog-prices";
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
 import {
 	formatCents,
+	gameVolumeGb,
 	planSupportsGame,
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
@@ -65,6 +66,17 @@ describe("game page FAQ", () => {
 		// Server types come from the catalog's TYPE options.
 		expect(java?.answer).toContain("Paper");
 		expect(java?.answer).toContain("Fabric");
+	});
+
+	test("storage is named as a need where it rules out a plan", () => {
+		const plan = (id: keyof typeof GAMES) =>
+			gameFaq(GAMES[id]).find((entry) =>
+				entry.question.startsWith("Which plan")
+			)?.answer;
+		expect(plan("cs2")).toContain(
+			`of memory and ${gameVolumeGb(GAMES.cs2)} GB of storage, so every plan`
+		);
+		expect(plan("minecraft-java")).not.toContain("of storage");
 	});
 
 	test("the plan answer names the recommended plan with its real price", () => {

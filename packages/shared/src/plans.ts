@@ -429,10 +429,15 @@ export function gameMemoryMb(plan: Plan): number {
 	return plan.memoryMb - SYSTEM_RESERVED_MEMORY_MB;
 }
 
+/** Storage a game needs: its files plus a quarter for worlds and updates. */
+export function gameVolumeGb(game: GameDefinition): number {
+	return Math.ceil(game.installSizeGb * 1.25);
+}
+
 export function planSupportsGame(plan: Plan, game: GameDefinition): boolean {
 	return (
 		gameMemoryMb(plan) >= game.minMemoryMb &&
-		plan.volumeGb >= Math.ceil(game.installSizeGb * 1.25)
+		plan.volumeGb >= gameVolumeGb(game)
 	);
 }
 

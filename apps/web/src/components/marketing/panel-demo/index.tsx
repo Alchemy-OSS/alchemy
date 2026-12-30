@@ -194,7 +194,7 @@ function PanelStage({ theme, host }: { theme: Theme; host: string }) {
 									</span>
 								</div>
 								<Text className="ap-meta" filler w={212}>
-									Minecraft: Java Edition · Falkenstein · 4 GB
+									Minecraft: Java Edition · Europe · 4 GB
 								</Text>
 							</div>
 							<div className="ap-power">

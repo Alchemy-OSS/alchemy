@@ -17,6 +17,19 @@ export const SERVER_TYPE_LABELS: Record<MinecraftServerType, string> = {
 	VANILLA: "Vanilla",
 };
 
+/** Server types that install a whole modpack; the version switcher has none. */
+const MODPACK_TYPE_LABELS: Record<string, string> = {
+	AUTO_CURSEFORGE: "CurseForge",
+	FTBA: "FTB",
+	MODRINTH: "Modrinth",
+};
+
+/** "NEOFORGE" to "NeoForge"; null for a value that is no server type. */
+export function serverTypeName(value: string): string | null {
+	const type = asServerType(value);
+	return type ? SERVER_TYPE_LABELS[type] : (MODPACK_TYPE_LABELS[value] ?? null);
+}
+
 /** Moving-target versions itzg resolves on every start. */
 export const LATEST_VERSION = "LATEST";
 export const SNAPSHOT_VERSION = "SNAPSHOT";

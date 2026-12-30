@@ -3,6 +3,8 @@ import type { GameDefinition } from "@alchemy/shared/games";
 import { modTargetFor } from "@alchemy/shared/mods";
 import {
 	formatCents,
+	gameMemoryMb,
+	gameVolumeGb,
 	type Plan,
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
@@ -16,6 +18,7 @@ import {
 } from "@/lib/copy";
 import { formatMemory } from "@/lib/format";
 import { LEGAL_TEMPLATES } from "@/lib/legal-templates";
+import { serverTypeName } from "@/lib/panel/versions";
 import { showsHourly } from "@/lib/plans-view";
 
 import { plansForGame } from "./pages";
@@ -34,6 +37,10 @@ export interface FaqEntry {
 
 /** "PAPER" to "Paper", as the settings list shows option values. */
 function optionLabel(value: string): string {
+	const name = serverTypeName(value);
+	if (name) {
+		return name;
+	}
 	const lower = value.toLowerCase().replaceAll("_", " ");
 	return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
@@ -94,9 +101,16 @@ function planAnswer(game: GameDefinition, plans: readonly Plan[]): string {
 		return "";
 	}
 	const pick = `We recommend ${recommended.name} (${formatMemory(recommended.memoryMb)} memory, ${formatCents(recommended.priceMonthlyCents)} a month).`;
+	// A plan with enough memory can still be too small for the game's files.
+	const storageDecides = plans.some(
+		(plan) =>
+			gameMemoryMb(plan) >= game.minMemoryMb &&
+			plan.volumeGb < gameVolumeGb(game)
+	);
+	const needs = `${formatMemory(game.minMemoryMb)} of memory${storageDecides ? ` and ${gameVolumeGb(game)} GB of storage` : ""}`;
 	const range =
 		fitting.length > 1
-			? ` ${game.shortName} needs at least ${formatMemory(game.minMemoryMb)} of memory, so every plan from ${cheapest.name} (${formatCents(cheapest.priceMonthlyCents)} a month) up runs it. Pick a bigger plan for mods, big worlds or busy servers.`
+			? ` ${game.shortName} needs at least ${needs}, so every plan from ${cheapest.name} (${formatCents(cheapest.priceMonthlyCents)} a month) up runs it. Pick a bigger plan for mods, big worlds or busy servers.`
 			: "";
 	return `${pick}${range}`;
 }

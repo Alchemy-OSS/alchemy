@@ -7,7 +7,7 @@
   ],
   "consoleInput": true,
   "description": "A chaotic Source sandbox shooter: dozens of modes and weapons, physics mayhem and community maps.",
-  "docsUrl": "https://linuxgsm.com/servers/jb3server/",
+  "docsUrl": "https://linuxgsm.com/servers/jbep3server/",
   "family": "generic",
   "firstBootMinutes": 25,
   "id": "jabroni-brawl",
@@ -56,7 +56,7 @@
   "source": {
     "kind": "own",
     "references": [
-      "https://linuxgsm.com/servers/jb3server/",
+      "https://linuxgsm.com/servers/jbep3server/",
       "https://store.steampowered.com/app/869480/"
     ]
   },
