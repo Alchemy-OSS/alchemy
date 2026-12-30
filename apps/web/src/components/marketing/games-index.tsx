@@ -149,7 +149,7 @@ export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 					/>
 				</div>
 				{/* One row: on a phone it scrolls sideways instead of wrapping. */}
-				<fieldset className="-mx-6 flex min-w-0 gap-1 overflow-x-auto border-0 px-6 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:flex-wrap md:px-0">
+				<fieldset className="-mx-4 flex min-w-0 gap-1 overflow-x-auto border-0 px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:px-0">
 					<legend className="sr-only">Filter by genre</legend>
 					<GenreChip
 						active={genre === "all"}
