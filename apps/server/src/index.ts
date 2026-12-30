@@ -44,6 +44,7 @@ import { SleepBackupService } from "./services/sleep-backup";
 import { startSteamUpdateWatch } from "./services/steam-update-watch";
 import { startValueEvictionChecks } from "./services/value-evictions";
 import { MAX_IPS_PER_WAKER, resolveWakerServerId } from "./services/wakers";
+import { startReturnWatch } from "./tunnel/offline-watch";
 import type { RuntimeState } from "./types";
 
 const log = createLogger("boot");
@@ -296,9 +297,7 @@ runtimeState.loops = {
 // #67: a release standby (API_STANDBY=1) only answers HTTP while the main
 // API restarts: no agents, jobs, loops, migrations or provisioner.
 const standby = process.env.API_STANDBY === "1";
-let stopMachineChecks: () => void = () => undefined;
-let stopSteamWatch: () => void = () => undefined;
-let stopValueEvictions: () => void = () => undefined;
+const stops: (() => void)[] = [];
 async function startBackground(): Promise<void> {
 	deps.hub.start();
 	// v3 H11: bill the restart gap at the persisted state before agents or
@@ -330,17 +329,14 @@ async function startBackground(): Promise<void> {
 	deps.offsite.start();
 	// v5: capacity alerts, account purges, retired-plan notices, waitlist retention.
 	maintenance.start();
-	stopMachineChecks = startMachineChecks({ ...deps, driver });
+	stops.push(startMachineChecks({ ...deps, driver }));
 	// #99: Value servers that Azure evicted from Spot move to regular capacity.
-	if (deps.valueCapacity && deps.azureVms) {
-		stopValueEvictions = startValueEvictionChecks({
-			queue: deps.queue,
-			valueCapacity: deps.valueCapacity,
-			vms: deps.azureVms,
-		});
+	const { azureVms: vms, queue, valueCapacity } = deps;
+	if (valueCapacity && vms) {
+		stops.push(startValueEvictionChecks({ queue, valueCapacity, vms }));
 	}
 	// #93: game update detection and the owners' update policies.
-	stopSteamWatch = startSteamUpdateWatch(deps);
+	stops.push(startSteamUpdateWatch(deps));
 	// v3 H1: before the HTTP server listens (no agent can say hello with a
 	// weak RCON password); connected agents get the config on their next ready.
 	await migrateRconPasswords({
@@ -407,6 +403,8 @@ async function startBackground(): Promise<void> {
 		.catch((error) =>
 			log.error("node resume failed", { error: errorMessage(error) })
 		);
+	// #193: servers whose agent does not come back become unreachable.
+	stops.push(await startReturnWatch(deps));
 }
 if (standby) {
 	await refreshOpenLocations(config).catch(() => undefined);
@@ -428,9 +426,9 @@ const runtime: Runtime = {
 		await deps.credits.outbox?.stop();
 		await deps.flex?.meter.stop();
 		maintenance.stop();
-		stopMachineChecks();
-		stopSteamWatch();
-		stopValueEvictions();
+		for (const stop of stops) {
+			stop();
+		}
 		await watchdog.stop();
 		await deps.priceWatch?.stop();
 		deps.trial.stop();

@@ -383,7 +383,9 @@ the Firewall.
 The agent missed three 10-second heartbeats. Common causes: the VM was rebooted or is
 out of memory, the agent unit crashed (systemd restarts it after 5 s), or the control
 plane URL isn't reachable from Hetzner. Check `journalctl` on the VM. A
-**Redeploy** recreates the agent unit if it has drifted.
+**Redeploy** recreates the agent unit if it has drifted. After an API start, agents have
+two minutes to reconnect before their server becomes Unreachable. While a job of the
+server is queued or running, the change waits for it.
 </Accordion>
 <Accordion title="Deploy fails with a resource limit error">
 Your Hetzner project has hit its server, Volume or Floating IP limit. Ask Hetzner to

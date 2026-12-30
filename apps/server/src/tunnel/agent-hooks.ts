@@ -47,6 +47,7 @@ import { createAgentStatusHandlers } from "./agent-status-events";
 import { createConsoleArrival } from "./console-arrival";
 import { helloUpdate } from "./hello-update";
 import type { TunnelHooks, TunnelHub } from "./hub";
+import { createOfflineWatch } from "./offline-watch";
 import { RpcError } from "./rpc";
 
 export type { AgentHookObservers } from "./agent-observers";
@@ -113,10 +114,12 @@ const isRefusedConfig = (error: unknown): error is Error =>
 export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 	const { bus, queue, store } = deps;
 	const lastSeenWrite = new Map<string, number>();
-	const offlineTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	/** Servers waking from hibernation whose game must be started once welcomed. */
 	const startAfterWake = new Set<string>();
-	const graceMs = deps.unreachableAfterMs ?? HEARTBEAT_INTERVAL_MS * 3;
+	const offline = createOfflineWatch(
+		deps,
+		deps.unreachableAfterMs ?? HEARTBEAT_INTERVAL_MS * 3
+	);
 	const arrival = createConsoleArrival(bus);
 
 	const touchLastSeen = async (serverId: string) => {
@@ -366,38 +369,13 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 	return {
 		async onDisconnect(serverId, reason) {
 			lastSeenWrite.delete(serverId);
-			await store.update(serverId, {
+			const server = await store.update(serverId, {
 				$set: { agentConnected: false, lastSeenAt: new Date() },
 			});
 			log.info("agent disconnected", { reason, serverId });
-			clearTimeout(offlineTimers.get(serverId));
-			const timer = setTimeout(() => {
-				offlineTimers.delete(serverId);
-				if (deps.getHub().isConnected(serverId)) {
-					return;
-				}
-				store
-					.update(
-						serverId,
-						{
-							$set: {
-								status: "unreachable",
-								statusMessage: "The server's agent stopped responding",
-							},
-						},
-						{
-							desiredState: "running",
-							status: { $in: ["active", "installing"] },
-						}
-					)
-					.catch((error) =>
-						log.warn("failed to mark unreachable", {
-							error: errorMessage(error),
-						})
-					);
-			}, graceMs);
-			timer.unref?.();
-			offlineTimers.set(serverId, timer);
+			if (server) {
+				offline.expect(serverId, server.agent?.connectedAt);
+			}
 		},
 
 		onEvent: handleEvent,
@@ -409,7 +387,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 			if (!server || REJECT_HELLO.has(server.status)) {
 				return null;
 			}
-			clearTimeout(offlineTimers.get(serverId));
+			offline.cancel(serverId);
 			// v3 H9: a new agent session re-announces a raised disk level after
 			// welcome; anything cached from the previous session is stale.
 			bus.clearDisk(serverId);
