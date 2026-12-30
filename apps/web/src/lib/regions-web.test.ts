@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { GAMES } from "@alchemy/shared/games";
+import { planInLocation } from "@alchemy/shared/location-prices";
 import { LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
 import {
 	installOpenLocations,
@@ -176,6 +177,17 @@ describe("plans once the US and Singapore open", () => {
 		expect(
 			retiredPlanSuccessor(PLANS.titan, () => undefined, "sin")
 		).toBeNull();
+	});
+
+	test("the move off a retired plan shows the location's price (#215)", () => {
+		const lookup = (id: string) => PLANS[id as "blaze" | "colossus"];
+		const cents = (location: "fsn1" | "sin") =>
+			retiredPlanSuccessor(PLANS.titan, lookup, location)?.priceMonthlyCents;
+		expect(cents("fsn1")).toBe(PLANS.colossus.priceMonthlyCents);
+		expect(cents("sin")).toBe(
+			planInLocation(PLANS.colossus, "sin").priceMonthlyCents
+		);
+		expect(cents("sin")).not.toBe(cents("fsn1"));
 	});
 
 	test("a trial draft keeps an open US pick", () => {

@@ -27,6 +27,7 @@ import {
 } from "./mods";
 import {
 	canChangePlanNow,
+	planChangeBlockedText,
 	planChangeNotice,
 	planDiff,
 	planOptions,
@@ -225,6 +226,21 @@ describe("plan change helpers", () => {
 		expect(canChangePlanNow(server)).toBe(true);
 		expect(canChangePlanNow({ ...server, pendingPlanId: "blaze" })).toBe(false);
 		expect(canChangePlanNow({ ...server, status: "waking" })).toBe(false);
+	});
+	test("a plan set to end is resumed before it can change (#212)", () => {
+		const server = {
+			billing: { mode: "subscription" },
+			pendingPlanId: null,
+			status: "active",
+		} as GameServerDto;
+		const ending = {
+			...server,
+			billing: { ...server.billing, cancelAtPeriodEnd: true },
+		};
+		expect(canChangePlanNow(server)).toBe(true);
+		expect(canChangePlanNow(ending)).toBe(false);
+		expect(planChangeBlockedText(ending)).toContain("resume it");
+		expect(planChangeBlockedText(server)).toContain("running or hibernated");
 	});
 });
 

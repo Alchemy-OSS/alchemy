@@ -330,7 +330,8 @@ export function retiredPlanSuccessor(
 	if (!(successor?.sellable && planBillableIn(successor, location))) {
 		return null;
 	}
-	return successor;
+	// #215: the price of the server's own location, as in the plan picker.
+	return planInLocation(successor, location);
 }
 
 /** Statuses in which the API accepts a plan change. */
@@ -342,8 +343,24 @@ const CHANGEABLE = new Set<GameServerDto["status"]>([
 	"error",
 ]);
 
+/** #212: a cancelled plan runs until its paid period ends, unchanged. */
+const planEnds = (server: Pick<GameServerDto, "billing">): boolean =>
+	server.billing?.mode === "subscription" &&
+	server.billing.cancelAtPeriodEnd === true;
+
 export function canChangePlanNow(server: GameServerDto): boolean {
-	return CHANGEABLE.has(server.status) && !server.pendingPlanId;
+	return (
+		CHANGEABLE.has(server.status) && !server.pendingPlanId && !planEnds(server)
+	);
+}
+
+/** Why the plan cannot be changed now, next to the disabled button. */
+export function planChangeBlockedText(
+	server: Pick<GameServerDto, "billing">
+): string {
+	return planEnds(server)
+		? "This plan is set to end. To change it, first resume it under Manage billing."
+		: "The plan can be changed once the server is running or hibernated.";
 }
 
 /** Text of the confirmation dialog. */

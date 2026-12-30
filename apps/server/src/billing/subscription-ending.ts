@@ -1,4 +1,9 @@
-import { GameServer } from "@alchemy/db/models/game-server.model";
+import {
+	GameServer,
+	type GameServerDoc,
+} from "@alchemy/db/models/game-server.model";
+
+import { conflict } from "../lib/errors";
 
 /** What Polar's subscription events say about its end. */
 interface EndingSubscription {
@@ -28,4 +33,30 @@ export async function recordEnding(
 		{ "billing.subscriptionId": subscription.id },
 		{ $set: set }
 	).exec();
+}
+
+/**
+ * The subscription a plan change moves; refuses (409) without one, and
+ * for one that is set to end, which Polar would refuse to change (#212).
+ */
+export function changeableSubscription(
+	billing: Pick<
+		GameServerDoc["billing"],
+		"endingSubscriptionId" | "subscriptionId"
+	>
+): string {
+	const { endingSubscriptionId, subscriptionId } = billing;
+	if (!subscriptionId) {
+		throw conflict(
+			"This server has no active subscription to change",
+			"invalid_state"
+		);
+	}
+	if (endingSubscriptionId === subscriptionId) {
+		throw conflict(
+			"This server's plan is set to end. Resume it in the billing portal first, then change it",
+			"subscription_ending"
+		);
+	}
+	return subscriptionId;
 }

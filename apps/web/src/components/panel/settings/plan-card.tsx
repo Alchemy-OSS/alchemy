@@ -59,6 +59,7 @@ import {
 	type PlanDiffRow,
 	type PlanOption,
 	planCardDescription,
+	planChangeBlockedText,
 	planChangeExtraStorageText,
 	planChangeNotice,
 	planChoices,
@@ -418,7 +419,7 @@ function PlanChangeCard() {
 				) : null}
 				{changeable || pendingPlan ? null : (
 					<p className="text-[13px] text-muted-foreground">
-						The plan can be changed once the server is running or hibernated.
+						{planChangeBlockedText(server)}
 					</p>
 				)}
 			</CardContent>

@@ -39,7 +39,7 @@ import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
 import { revokeLater } from "./revoke-outbox";
-import { recordEnding } from "./subscription-ending";
+import { changeableSubscription, recordEnding } from "./subscription-ending";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
 import {
 	bindPayment,
@@ -385,13 +385,7 @@ export class BillingService {
 				"billing_not_configured"
 			);
 		}
-		const { subscriptionId } = server.billing;
-		if (!subscriptionId) {
-			throw conflict(
-				"This server has no active subscription to change",
-				"invalid_state"
-			);
-		}
+		const subscriptionId = changeableSubscription(server.billing);
 		this.noteInFlightPlanChange(subscriptionId, productId);
 		try {
 			await polar.subscriptions.update({

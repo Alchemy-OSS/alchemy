@@ -295,6 +295,25 @@ describe("a bigger plan is paid", () => {
 		expect(polarState.calls).not.toContain("subscriptions.update");
 	});
 
+	itMongo("a plan set to end is resumed before it changes (#212)", async () => {
+		const t = billedApp();
+		const owner = await createUser("owner");
+		const server = await createGameServer(owner.id, paid());
+		await GameServer.updateOne(
+			{ _id: server._id },
+			{
+				$set: {
+					"billing.endingSubscriptionId": server.billing.subscriptionId,
+				},
+			}
+		).exec();
+		const response = await changePlan(t, owner, server);
+		expect(response.status).toBe(409);
+		expect(await response.text()).toContain("billing portal");
+		expect(polarState.calls).not.toContain("subscriptions.update");
+		expect((await stored(server)).planId).toBe("ember");
+	});
+
 	itMongo("an extra server keeps its main server's plan (409)", async () => {
 		const t = billedApp();
 		const owner = await createUser("owner");
