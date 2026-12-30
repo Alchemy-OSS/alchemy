@@ -12,6 +12,14 @@ export const ACCOUNT_DELETION_STATUSES = [
 ] as const;
 export type AccountDeletionStatus = (typeof ACCOUNT_DELETION_STATUSES)[number];
 
+/** A removal of the account's access that did not finish yet (#224). */
+export interface AccountDeletionCleanup {
+	/** Sessions from after this moment stay. */
+	askedAt: Date;
+	/** The session that asked for the deletion; it stays too. */
+	keepSessionId: string | null;
+}
+
 /**
  * v5 H7: an account deletion request (one live request per user). Kept
  * after the purge without the email or the user id (`userId: "deleted"`;
@@ -22,6 +30,8 @@ export interface AccountDeletionFields {
 	createdAt: Date;
 	/** Account email at request time; cleared by the purge. */
 	email: string | null;
+	/** Set until the account's access is removed; the maintenance sweep retries it. */
+	pendingCleanup?: AccountDeletionCleanup | null;
 	purgeAt: Date;
 	purgedAt: Date | null;
 	reason: string | null;
@@ -33,10 +43,19 @@ export interface AccountDeletionFields {
 	userId: string;
 }
 
+const cleanupSchema = new Schema<AccountDeletionCleanup>(
+	{
+		askedAt: { required: true, type: Date },
+		keepSessionId: { default: null, type: String },
+	},
+	{ _id: false }
+);
+
 const accountDeletionSchema = new Schema<AccountDeletionFields>(
 	{
 		canceledAt: { default: null, type: Date },
 		email: { default: null, type: String },
+		pendingCleanup: { default: null, type: cleanupSchema },
 		purgeAt: { required: true, type: Date },
 		purgedAt: { default: null, type: Date },
 		reason: { default: null, type: String },

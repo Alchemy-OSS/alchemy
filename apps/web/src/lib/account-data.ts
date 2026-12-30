@@ -7,6 +7,7 @@ import { ACCOUNT_EXPORT_ACTIVITY_MAX } from "@alchemy/shared/account-export";
 import type { AccountDto } from "@alchemy/shared/api";
 import { LEGAL_VERSION, type SignUpConsent } from "@alchemy/shared/legal";
 
+import { errorMessage } from "@/lib/errors";
 import { routes } from "@/lib/routes";
 
 /**
@@ -135,6 +136,26 @@ export function deletionBannerText(
 /** Whether the typed confirmation matches the account email. */
 export function deletionConfirmed(typed: string, email: string): boolean {
 	return typed.trim() !== "" && deletionConfirmationMatches(typed, email);
+}
+
+/** The deletion is scheduled; the API goes on with the rest by itself (#224). */
+export const DELETION_UNFINISHED_TEXT =
+	"Account deletion scheduled. Some access is not removed yet. That happens automatically.";
+
+/**
+ * What to say when a request for deletion failed. `account` is what the API
+ * says after it: a request can fail once the deletion is scheduled already.
+ */
+export function deletionFailure(
+	error: unknown,
+	account: Pick<AccountDto, "deletion"> | undefined
+): { scheduled: boolean; text: string } {
+	return scheduledDeletion(account)
+		? { scheduled: true, text: DELETION_UNFINISHED_TEXT }
+		: {
+				scheduled: false,
+				text: `Could not delete the account: ${errorMessage(error)}`,
+			};
 }
 
 /** Grace period sentence for the delete dialog. */

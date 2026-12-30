@@ -76,9 +76,10 @@ address (also an earlier one), IP address or browser.
 <Callout type="warn" title="Before you delete">
   Download anything you want to keep from your servers first. Deletion is refused
   while one of your servers is being created, woken, put to sleep or deleted
-  (`servers_busy`); wait a minute and try again. If you are told that not all of the
-  account's access could be removed, delete the account again: the second try finishes
-  it and keeps the first date.
+  (`servers_busy`); wait a minute and try again. If you are told that some of
+  the account's access could not be removed yet, the deletion is scheduled all the same:
+  Alchemy tries again every few minutes until the access is gone. To do it at once,
+  delete the account again; the first date stays.
 </Callout>
 
 Invoices stay with [Polar](https://polar.sh), which must keep them for tax reasons.

@@ -32,6 +32,7 @@ import { SkeletonOf } from "@/components/skullet";
 import {
 	deletionBannerText,
 	deletionConfirmed,
+	deletionFailure,
 	EXPORT_LIMIT_TEXT,
 	exportFileName,
 	gracePeriodText,
@@ -154,8 +155,22 @@ function DeleteAccountCard({ email }: { email: string }) {
 				confirmEmail: typed.trim(),
 				...(reason.trim() ? { reason: reason.trim() } : {}),
 			}),
-		onError: (error) =>
-			toast.error(`Could not delete the account: ${errorMessage(error)}`),
+		onError: async (error) => {
+			// The API can fail after it scheduled the deletion: ask it.
+			await queryClient.invalidateQueries({ queryKey: queryKeys.account });
+			const failure = deletionFailure(
+				error,
+				queryClient.getQueryData<AccountDto>(queryKeys.account)
+			);
+			if (!failure.scheduled) {
+				toast.error(failure.text);
+				return;
+			}
+			setOpen(false);
+			setTyped("");
+			queryClient.invalidateQueries({ queryKey: queryKeys.servers });
+			toast.warning(failure.text);
+		},
 		onSuccess: async () => {
 			setOpen(false);
 			setTyped("");

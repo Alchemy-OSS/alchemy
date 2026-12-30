@@ -20,6 +20,7 @@ import { serverBrand } from "../lib/brand";
 import { addressed, emailBrand } from "../lib/email";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
+import { finishAccountCleanups } from "./account-access";
 import { sweepActivityOriginsDaily } from "./account-audit";
 import { purgeDueAccountDeletions } from "./account-deletion";
 import { logActivity } from "./activity";
@@ -128,6 +129,7 @@ export class MaintenanceLoop {
 	constructor(
 		deps: Pick<
 			AppDeps,
+			| "apiKeys"
 			| "billing"
 			| "bus"
 			| "capacity"
@@ -164,6 +166,8 @@ export class MaintenanceLoop {
 						? deps.capacity.checkAlerts()
 						: Promise.resolve([]),
 			],
+			// #224: access that a request for deletion could not remove.
+			["account access clean-up", () => finishAccountCleanups(deps)],
 			["account purge", () => purgeDueAccountDeletions(deps)],
 			// #119: starts the admins' three days and mails them, once.
 			["admin sign-in notice", () => announceStaffSignIn(deps)],
