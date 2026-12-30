@@ -113,6 +113,32 @@ describe("ownership transfer: billing decides", () => {
 		expect(refusal("disabled", paid("subscription"))).toBe("payer_bound");
 	});
 
+	test("a plan difference still to be invoiced waits for the next invoice (#229)", () => {
+		const until = new Date(Date.now() + 86_400_000);
+		const changed = (planDifference: {
+			subscriptionId: string;
+			until: Date;
+		}) => ({
+			...paid("subscription"),
+			billing: { ...paid("subscription").billing, planDifference },
+		});
+		const waiting = { subscriptionId: "sub-owner", until };
+		expect(refusal("subscription", changed(waiting))).toBe("plan_difference");
+		// Invoiced meanwhile, or of a subscription from before: nothing waits.
+		const passed = { ...waiting, until: new Date(Date.now() - 1000) };
+		const decision = transferBillingDecision("subscription", changed(passed));
+		// The switch repeats it: a plan change after the offer stops it.
+		expect(decision.allowed && decision.filter).toMatchObject({
+			"billing.planDifference.until": passed.until,
+		});
+		expect(
+			refusal(
+				"subscription",
+				changed({ ...waiting, subscriptionId: "sub-before" })
+			)
+		).toBeNull();
+	});
+
 	test("usage billing: the new owner pays, hourly add-ons move along", () => {
 		const decision = transferBillingDecision("usage", {
 			...paid("usage"),

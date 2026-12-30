@@ -57,7 +57,7 @@ export async function notePlanDifference(
 
 /** Whether a difference still waits for the bound subscription's next invoice. */
 export function planDifferenceWaits(
-	billing: Billed | null | undefined,
+	billing: Partial<Billed> | null | undefined,
 	now = new Date()
 ): boolean {
 	const waiting = billing?.planDifference;

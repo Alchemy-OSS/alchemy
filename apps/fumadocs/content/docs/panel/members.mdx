@@ -124,7 +124,9 @@ price with subscription billing, or its hourly rate with usage billing.
 
 If the offer is cancelled, declined or expires while a checkout is open, the
 server stays with its owner. A payment that arrives after that, or that was made
-by someone other than the member, is refunded in full.
+by someone other than the member, is refunded in full. If the plan changes while a
+checkout is open, that checkout no longer counts: a payment for it is refunded, and
+the member clicks **Pay and accept** again to pay for the new plan.
 
 <Callout title="Add-ons and paid servers">
   With subscription billing, remove the extra memory, extra servers and Static
@@ -138,6 +140,8 @@ the **Transfer** button:
 
 - an extra server, which belongs to its main server's plan
 - a server whose payment is not settled, or whose plan is being changed
+- with subscription billing, a server whose last plan change is still to be
+  invoiced; you can transfer it after its next invoice
 - a server that is still linked to the owner's payment details while billing is
   off
 

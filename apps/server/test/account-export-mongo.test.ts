@@ -1,7 +1,15 @@
 import { describe, expect, spyOn } from "bun:test";
+import { AccountAddon } from "@alchemy/db/models/account-addon.model";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
+import { AddonCredits } from "@alchemy/db/models/addon-credits.model";
+import { CreditAutoTopUp } from "@alchemy/db/models/credit-auto-top-up.model";
+import { CreditWallet } from "@alchemy/db/models/credit-wallet.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
+import { PolarCustomerLink } from "@alchemy/db/models/polar-customer-link.model";
+import { PrioritySupportAddon } from "@alchemy/db/models/priority-support-addon.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
+import { SftpCredential } from "@alchemy/db/models/sftp-credential.model";
+import { UnpaidInvoice } from "@alchemy/db/models/unpaid-invoice.model";
 import { ACCOUNT_EXPORT_ACTIVITY_MAX } from "@alchemy/shared/account-export";
 import type { AccountExportDto } from "@alchemy/shared/api";
 
@@ -10,7 +18,19 @@ import { registerMongoSuite } from "./helpers/mongo-suite";
 
 const itMongo = registerMongoSuite({
 	collections: ["user", "apikey"],
-	models: [ActivityLog, GameServer, ServerMember],
+	models: [
+		AccountAddon,
+		ActivityLog,
+		AddonCredits,
+		CreditAutoTopUp,
+		CreditWallet,
+		GameServer,
+		PolarCustomerLink,
+		PrioritySupportAddon,
+		ServerMember,
+		SftpCredential,
+		UnpaidInvoice,
+	],
 });
 
 const END = "2027-01-01T00:00:00.000Z";
@@ -59,6 +79,129 @@ describe("what an account export holds (#221)", () => {
 			["sub_storage", STORAGE_END],
 			["sub_closing", null],
 		]);
+	});
+
+	itMongo("the wallet, add-ons, unpaid invoices and SFTP access", async () => {
+		const t = createTestApp();
+		const user = await createUser("wallet-exporter");
+		const other = await createUser("wallet-other");
+		const at = new Date(END);
+		const charge = (id: string, amount: number) => ({
+			amount,
+			at,
+			id,
+			kind: "ai" as const,
+			label: "Ask Alchemy",
+			serverId: null,
+		});
+		await CreditWallet.create({
+			_id: user.id,
+			balanceMc: 12_500,
+			recent: [charge("old", 1000), charge("new", 2500)],
+			refreshedAt: at,
+		});
+		await CreditAutoTopUp.create({
+			_id: user.id,
+			consentAt: at,
+			enabled: true,
+			monthlyCapCents: 5000,
+			packId: "pack-1000",
+			thresholdCredits: 200,
+		});
+		await PrioritySupportAddon.create({
+			addonId: "priority-support",
+			payWith: "plan",
+			since: at,
+			userId: user.id,
+		});
+		await AddonCredits.create({
+			accountId: user.id,
+			addonId: "backup-storage",
+			anchor: at,
+			nextChargeAt: new Date(MEMORY_END),
+			periodsCharged: 1,
+			quantity: 3,
+		});
+		await AccountAddon.create({
+			accountId: user.id,
+			addonId: "priority-support",
+			endedAt: at,
+			meteredThrough: at,
+			startedAt: at,
+			status: "closed",
+			units: 1,
+		});
+		for (const { id } of [user, other]) {
+			await UnpaidInvoice.create({
+				createdAt: at,
+				orderId: `order_${id}`,
+				reason: "past_due",
+				subscriptionId: `sub_${id}`,
+				userId: id,
+			});
+		}
+		await SftpCredential.create({
+			passwordHash: "never-in-the-export",
+			sftpId: "sftpexporter",
+			userId: user.id,
+		});
+		await PolarCustomerLink.create({
+			accountId: user.id,
+			customerId: "cus_linked_export",
+		});
+
+		const res = await t.request(user, "GET", "/api/account/export");
+		expect(res.status).toBe(200);
+		const text = await res.text();
+		expect(text).not.toContain("never-in-the-export");
+		const { billing, sftp } = JSON.parse(text) as AccountExportDto;
+		expect(sftp?.sftpId).toBe("sftpexporter");
+		expect(billing.customerId).toBe("cus_linked_export");
+		expect(billing.credits).toMatchObject({
+			autoTopUp: { consentAt: END, enabled: true, monthlyCapCents: 5000 },
+			balanceCredits: 12.5,
+			balanceReadAt: END,
+		});
+		expect(
+			billing.credits?.charges.map(({ credits, id }) => [id, credits])
+		).toEqual([
+			["new", 2.5],
+			["old", 1],
+		]);
+		expect(
+			billing.addons?.map(({ addonId, endedAt, paidUntil, payWith }) => [
+				addonId,
+				payWith,
+				paidUntil,
+				endedAt,
+			])
+		).toEqual([
+			["priority-support", "plan", null, null],
+			["backup-storage", "credits", MEMORY_END, null],
+			["priority-support", "usage", null, END],
+		]);
+		expect(billing.unpaidInvoices).toEqual([
+			{
+				createdAt: END,
+				orderId: `order_${user.id}`,
+				paidAt: null,
+				subscriptionId: `sub_${user.id}`,
+			},
+		]);
+
+		// An account without any of it exports nothing for them.
+		const plain = await createUser("plain-exporter");
+		const empty = (await (
+			await t.request(plain, "GET", "/api/account/export")
+		).json()) as AccountExportDto;
+		expect(empty.sftp).toBeNull();
+		expect(empty.billing).toEqual({
+			addons: [],
+			credits: null,
+			customerId: null,
+			subscriptions: [],
+			unpaidInvoices: [],
+		});
 	});
 
 	itMongo("fails when the API keys cannot be read", async () => {

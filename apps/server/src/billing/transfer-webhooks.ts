@@ -194,6 +194,35 @@ const findEventServer = async (
 		? await GameServer.findById(event.serverId).exec()
 		: null;
 
+/**
+ * #230: the target paid, but the server changed since their checkout was
+ * opened (its plan, its billing), so it cannot move for this payment. The
+ * offer waits for them again, without that checkout. False when it was not
+ * waiting for this checkout any more (another event moved the server).
+ */
+async function reopenOffer(
+	event: TransferPaymentEvent,
+	server: GameServerDoc
+): Promise<boolean> {
+	const reopened = await GameServer.updateOne(
+		{
+			_id: server._id,
+			"ownershipTransfer.checkoutId": event.checkoutId,
+			"ownershipTransfer.status": "awaiting_payment",
+		},
+		{
+			$unset: {
+				"ownershipTransfer.checkoutId": 1,
+				"ownershipTransfer.checkoutUrl": 1,
+				"ownershipTransfer.payment": 1,
+				"ownershipTransfer.planId": 1,
+				"ownershipTransfer.status": 1,
+			},
+		}
+	).exec();
+	return reopened.modifiedCount > 0;
+}
+
 /** Transfer payments: moves the server, or refunds an orphaned payment. */
 export class TransferWebhooks {
 	private readonly deps: Pick<AppDeps, "billing" | "bus">;
@@ -225,6 +254,7 @@ export class TransferWebhooks {
 		if (action === "pass") {
 			return true;
 		}
+		let reopened = false;
 		if (action === "switch" && server && event.subscriptionId) {
 			const moved = await switchPaidOwner(this.deps, server, {
 				binding: {
@@ -238,6 +268,7 @@ export class TransferWebhooks {
 				await settleTransfer(polar, server._id);
 				return false;
 			}
+			reopened = await reopenOffer(event, server);
 		}
 		// Another event of the same payment may have moved it in between.
 		const latest = await bindingOf(event, await findEventServer(event));
@@ -252,8 +283,9 @@ export class TransferWebhooks {
 		});
 		if (server) {
 			await logActivity({
-				message:
-					"A payment for a handover that was no longer waiting was refunded",
+				message: reopened
+					? "The server changed after the new owner's payment page was opened, so the payment was refunded. The offer is open again"
+					: "A payment for a handover that was no longer waiting was refunded",
 				metadata: {
 					checkoutId: event.checkoutId,
 					refundedCents: refunded,

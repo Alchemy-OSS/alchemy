@@ -33,7 +33,8 @@ const log = createLogger("transfer-settlement");
  * unused part of its period is refunded; a usage subscription is set to
  * end at its period end when no other live server uses it. Until that is
  * done the old owner may be billed too, never nobody; a failure is
- * recorded and retried (the webhook again, the maintenance loop).
+ * recorded and retried (the webhook again, the maintenance loop), and a
+ * subscription that waits for the retry no longer renews.
  */
 
 /** How long one process holds a settlement before another may retry it. */
@@ -53,7 +54,7 @@ export interface NewPayerBinding {
 
 /**
  * Refund of the unused part of the old subscription's period at `at`:
- * what its last payment actually paid (the order's net amount, after any
+ * what its last payment actually paid for it ({@link periodPaidCents}, after any
  * discount; Security LOW 4: not the plan's list price) times the share of
  * the period still to run, never more than what is left to refund of it.
  */
@@ -69,6 +70,40 @@ export function transferRefundCents(input: {
 	const share = remainingShare(input.periodEnd, input.at);
 	const cents = Math.round(Math.max(0, input.paidCents) * share);
 	return Math.max(0, Math.min(cents, input.refundableCents));
+}
+
+/** What the refund of a period reads of a Polar order. */
+interface PeriodOrder {
+	billingReason?: string;
+	items?: { amount: number; proration?: boolean }[];
+	netAmount: number;
+}
+
+/**
+ * What an order paid for its period itself (#231): not for the difference
+ * of a plan change of the period before, which is a prorated line on the
+ * same invoice. A discount counts for every line alike.
+ */
+export function periodPaidCents(order: PeriodOrder): number {
+	const items = order.items ?? [];
+	const total = items.reduce((sum, item) => sum + item.amount, 0);
+	const period = items
+		.filter((item) => !item.proration)
+		.reduce((sum, item) => sum + item.amount, 0);
+	return total > 0 && period > 0
+		? Math.round((order.netAmount * period) / total)
+		: order.netAmount;
+}
+
+/** The order that paid for the period: never one for a plan change alone. */
+export function periodOrder<T extends PeriodOrder>(
+	newestFirst: readonly T[]
+): T | undefined {
+	return (
+		newestFirst.find(
+			(order) => order.billingReason !== "subscription_update"
+		) ?? newestFirst[0]
+	);
 }
 
 /**
@@ -137,7 +172,10 @@ export async function switchPaidOwner(
 				}
 			: {}),
 		ownershipTransferSettlement: null,
-		planId: transfer.planId ?? server.planId,
+		// The paid checkout sells the plan it was opened for (#230).
+		planId: input.checkoutId
+			? (transfer.planId ?? server.planId)
+			: server.planId,
 		status: { $nin: ["deleted", "deleting", "pending_payment"] },
 		userId: oldOwnerId,
 	};
@@ -168,6 +206,8 @@ export async function switchPaidOwner(
 		return null;
 	}
 	await finishOwnerChange(deps, server._id, oldOwnerId, newOwnerId);
+	// #228: the old owner may have canceled, which ends a monthly host too.
+	await deps.billing.renewHost(updated);
 	await logActivity({
 		message: "Ownership moved to the new owner, who now pays for the server",
 		metadata: {
@@ -230,15 +270,15 @@ async function refundOldPeriod(
 	}
 	let { refund } = settlement;
 	if (!refund) {
-		const page = await polar.orders.list({ limit: 1, subscriptionId });
-		const [order] = page.result.items;
+		const page = await polar.orders.list({ limit: 10, subscriptionId });
+		const order = periodOrder(page.result.items);
 		if (!order) {
 			return 0;
 		}
 		const refunded = order.refundedAmount ?? 0;
 		const cents = transferRefundCents({
 			at: new Date(settlement.switchedAt),
-			paidCents: order.netAmount,
+			paidCents: periodPaidCents(order),
 			periodEnd: settlement.oldPeriodEnd
 				? new Date(settlement.oldPeriodEnd)
 				: null,
@@ -382,6 +422,15 @@ export async function settleTransfer(
 			serverId: serverId.toString(),
 			subscriptionId: oldSub,
 		});
+		if (oldSub && settlement.payment === "subscription") {
+			// #232: until a retry works, it is at least not renewed.
+			await endAtPeriodEnd(polar, oldSub).catch((endError: unknown) =>
+				log.error("stopping the previous owner's renewal failed", {
+					error: errorMessage(endError),
+					subscriptionId: oldSub,
+				})
+			);
+		}
 		await GameServer.updateOne(filter, {
 			$set: {
 				"ownershipTransferSettlement.lastError": message,

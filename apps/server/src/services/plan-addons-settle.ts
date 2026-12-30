@@ -136,7 +136,7 @@ async function removeOwing(
 	let waiting = money.waitingCents;
 	if (line.beforeQuantity > 1 && money.periodEnd) {
 		const unitCents = -line.monthlyChangeCents / line.beforeQuantity;
-		await payments.setSeats(subscriptionId, 1);
+		await payments.setSeats(subscriptionId, 1, { removing: true });
 		waiting += proratedCents({
 			afterMonthlyCents: unitCents,
 			beforeMonthlyCents: line.beforeQuantity * unitCents,

@@ -24,6 +24,7 @@ import { LOCATIONS, PLANS, type Plan } from "@alchemy/shared/plans";
 
 import type { PlanAddonPayments } from "../billing/plan-addon-polar";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
+import { createLogger, errorMessage } from "../lib/logger";
 import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "./activity";
@@ -33,6 +34,8 @@ import { restartForPlanAddons } from "./plan-addons-stack";
 import { type PlanAddonsStore, readPlanAddons } from "./plan-addons-store";
 import { assertPlanRestartAllowed, PLAN_CHANGEABLE } from "./plan-change";
 import type { ServerStore } from "./server-store";
+
+const log = createLogger("plan-addons");
 
 /** Jobs that must not overlap a restart of the stack. */
 const BLOCKING_JOBS = [
@@ -374,7 +377,12 @@ export class PlanAddonsService {
 		if (!(memory && servers)) {
 			throw badRequest("Nothing to change");
 		}
-		if (memory.kind === "none" && servers.kind === "none") {
+		// #233: servers an earlier change could not delete are still to be deleted.
+		if (
+			memory.kind === "none" &&
+			servers.kind === "none" &&
+			removals.length === 0
+		) {
 			return { checkoutUrl: null, state: await this.state(server) };
 		}
 		if (memory.kind === "checkout" && servers.kind === "checkout") {
@@ -395,9 +403,7 @@ export class PlanAddonsService {
 			quote,
 			caller
 		);
-		for (const id of removals) {
-			await this.deps.deleteExtraServer(id, caller.id);
-		}
+		const notDeleted = await this.deleteExtraServers(removals, caller);
 		const record = this.deps.record ?? logActivity;
 		if (refundFailed) {
 			await record({
@@ -421,6 +427,33 @@ export class PlanAddonsService {
 				server
 			);
 		}
+		if (notDeleted > 0) {
+			throw new ApiHttpError(
+				502,
+				"extra_server_not_deleted",
+				`Your add-ons were changed, but ${notDeleted === 1 ? "an extra server" : `${notDeleted} extra servers`} could not be deleted. Open ${notDeleted === 1 ? "it" : "each"} and delete it from its Settings`
+			);
+		}
 		return { checkoutUrl, state: await this.state(server) };
+	}
+
+	/** Delete the named extra servers; one failure never skips the others. */
+	private async deleteExtraServers(
+		ids: readonly string[],
+		caller: PlanAddonsCaller
+	): Promise<number> {
+		let failures = 0;
+		for (const id of ids) {
+			try {
+				await this.deps.deleteExtraServer(id, caller.id);
+			} catch (error) {
+				failures += 1;
+				log.error("extra server could not be deleted", {
+					error: errorMessage(error),
+					serverId: id,
+				});
+			}
+		}
+		return failures;
 	}
 }

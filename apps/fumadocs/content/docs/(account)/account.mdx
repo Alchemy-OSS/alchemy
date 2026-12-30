@@ -38,7 +38,10 @@ The export contains your profile and the legal version you accepted, your server
 and their settings (secret variables such as RCON passwords and the GSLT are
 masked), servers shared with you, the newest <Fact name="exportActivityMax" /> entries
 of the activity log, API keys and notification channels (only their previews, never the
-secrets), and your Polar customer and subscription ids. `activityTruncated` is `true`
+secrets), your SFTP access (never the password), and your billing records: Polar customer
+and subscription ids, the credit balance with its latest charges, auto top-up settings and
+when you agreed to them, account add-ons and unpaid invoices. Payments and full invoices
+stay with Polar, in the billing portal. `activityTruncated` is `true`
 when older activity entries were left out. Game files are not in the export: download them with the file
 manager, [SFTP](/docs/panel/sftp) or a [backup](/docs/panel/backups).
 

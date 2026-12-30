@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { transferRefundCents } from "../src/billing/transfer-settlement";
+import {
+	periodOrder,
+	periodPaidCents,
+	transferRefundCents,
+} from "../src/billing/transfer-settlement";
 import {
 	isTransferPayment,
 	transferPaymentAction,
@@ -95,6 +99,46 @@ describe("transfer refund of the old subscription", () => {
 				refundableCents: 1299,
 			})
 		).toBe(1299);
+	});
+});
+
+describe("what the last payment paid for the period (#231)", () => {
+	const renewal = {
+		billingReason: "subscription_cycle",
+		items: [{ amount: 1000, proration: false }],
+		netAmount: 1000,
+	};
+
+	test("the whole payment without a plan change on it", () => {
+		expect(periodPaidCents(renewal)).toBe(1000);
+		expect(periodPaidCents({ netAmount: 700 })).toBe(700);
+	});
+
+	test("not the difference of a plan change of the period before", () => {
+		const items = [
+			{ amount: 1000, proration: false },
+			{ amount: 500, proration: true },
+		];
+		expect(periodPaidCents({ items, netAmount: 1500 })).toBe(1000);
+		// A discount of half counts for both lines alike.
+		expect(periodPaidCents({ items, netAmount: 750 })).toBe(500);
+		// A move to a smaller plan left a credit on the invoice.
+		expect(
+			periodPaidCents({
+				items: [
+					{ amount: 1000, proration: false },
+					{ amount: -400, proration: true },
+				],
+				netAmount: 600,
+			})
+		).toBe(1000);
+	});
+
+	test("an invoice of a plan change alone is not the period's payment", () => {
+		const change = { billingReason: "subscription_update", netAmount: 500 };
+		expect(periodOrder([change, renewal])).toBe(renewal);
+		expect(periodOrder([change])).toBe(change);
+		expect(periodOrder([])).toBeUndefined();
 	});
 });
 

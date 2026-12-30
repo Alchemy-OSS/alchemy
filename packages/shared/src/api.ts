@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { AccountDeletionStatusDtoSchema } from "./account-deletion";
+import {
+	AccountExportBillingSchema,
+	AccountExportSftpSchema,
+} from "./account-export-billing";
 import { AccountSecurityDtoSchema } from "./account-security";
 import { ServerAddonDtoSchema } from "./addons";
 import {
@@ -933,18 +937,7 @@ export const AccountExportDtoSchema = z.object({
 	activity: z.array(ActivityEntryDtoSchema.extend({ serverId: z.string() })),
 	activityTruncated: z.boolean().optional(),
 	apiKeys: z.array(ApiKeyDtoSchema),
-	billing: z.object({
-		/** Polar customer id, when one exists. */
-		customerId: z.string().nullable(),
-		subscriptions: z.array(
-			z.object({
-				currentPeriodEnd: z.string().nullable(),
-				id: z.string(),
-				serverId: z.string().nullable(),
-				status: z.string(),
-			})
-		),
-	}),
+	billing: AccountExportBillingSchema,
 	exportedAt: z.string(),
 	formatVersion: z.literal(ACCOUNT_EXPORT_FORMAT_VERSION),
 	/** Servers shared with the caller (owner servers are in `servers`). */
@@ -959,6 +952,8 @@ export const AccountExportDtoSchema = z.object({
 	notificationChannels: z.array(NotificationChannelDtoSchema),
 	/** Owned servers (including deleted ones still on record). */
 	servers: z.array(GameServerDtoSchema),
+	/** SFTP access; null when there is none, absent on an older API. */
+	sftp: AccountExportSftpSchema.nullable().optional(),
 	trial: TrialStatusDtoSchema,
 });
 export type AccountExportDto = z.infer<typeof AccountExportDtoSchema>;

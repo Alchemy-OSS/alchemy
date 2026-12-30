@@ -99,7 +99,8 @@ export function serverExtraMemoryGb(server: AddonServerRecord): number {
 /**
  * Extra memory (a plan add-on): GB-minutes while a VM runs, at US$5.49 /
  * 730 per GB hour. Asleep there is no VM and nothing to bill; a wake
- * waiting for capacity has no VM either.
+ * waiting for capacity has no VM either, and one on a replacement type has
+ * the plan's memory only (#234).
  */
 function extraMemoryMeter(
 	meter: (typeof PLAN_ADDON_METERS)[number]
@@ -107,13 +108,18 @@ function extraMemoryMeter(
 	return {
 		billed: (server) =>
 			serverExtraMemoryGb(server) > 0 &&
-			!server.wakeCapacity &&
+			!(server.wakeCapacity || server.serverTypeOverride) &&
 			VM_STATUSES.has(server.status ?? ""),
 		id: meter.id,
 		priceHourlyCents: addonMeterHourlyCents(meter.meterState),
 		priceMonthlyCents: EXTRA_MEMORY_PRICE.monthlyCents,
 		recordKey: meter.recordKey,
-		select: { "planAddons.extraMemoryGb": 1, status: 1, wakeCapacity: 1 },
+		select: {
+			"planAddons.extraMemoryGb": 1,
+			serverTypeOverride: 1,
+			status: 1,
+			wakeCapacity: 1,
+		},
 		state: meter.meterState,
 		units: serverExtraMemoryGb,
 	};

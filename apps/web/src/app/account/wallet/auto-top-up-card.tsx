@@ -21,6 +21,7 @@ import { Loader2 } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { LoadFailure } from "@/components/account/load-failure";
 import { errorMessage } from "@/lib/errors";
 
 import { PackChoice } from "./pack-choice";
@@ -191,11 +192,51 @@ function AutoTopUpForm({
 	);
 }
 
-/** Auto top-up settings; nothing where this site does not offer it. */
+/** The settings could not be read; without an error they are read again now. */
+function SettingsUnread({
+	error,
+	onRetry,
+}: {
+	error: Error | null | undefined;
+	onRetry: () => void;
+}) {
+	return error ? (
+		<LoadFailure
+			busy={false}
+			error={error}
+			onRetry={onRetry}
+			title="Couldn't load your auto top-up settings"
+		/>
+	) : (
+		<p className="flex items-center gap-2 text-muted-foreground" role="status">
+			<Loader2 className="size-4 animate-spin" />
+			Loading your settings
+		</p>
+	);
+}
+
+/**
+ * Auto top-up settings; nothing where this site does not offer it. A failed
+ * read says so: hidden settings would read as "no auto top-up here".
+ */
 export function AutoTopUpCard() {
-	const saved = useAutoTopUp().data;
-	const packs = useCreditPacks().data?.packs ?? [];
-	if (!saved?.available || packs.length === 0) {
+	const settings = useAutoTopUp();
+	const packList = useCreditPacks();
+	const saved = settings.data;
+	const packs = packList.data?.packs ?? [];
+	// Counts past errors too, so the card stays while it tries again.
+	const failed = [settings, packList].find(
+		(query) => !query.data && query.errorUpdateCount > 0
+	);
+	const { refetch: refetchSettings } = settings;
+	const { refetch: refetchPacks } = packList;
+	const onRetry = useCallback(() => {
+		refetchSettings();
+		refetchPacks();
+	}, [refetchPacks, refetchSettings]);
+	const notOffered =
+		saved?.available === false || packList.data?.packs.length === 0;
+	if (notOffered || !(failed || (saved && packList.data))) {
 		return null;
 	}
 	return (
@@ -208,7 +249,11 @@ export function AutoTopUpCard() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="text-sm">
-				<AutoTopUpForm packs={packs} saved={saved} />
+				{saved && packList.data ? (
+					<AutoTopUpForm packs={packs} saved={saved} />
+				) : (
+					<SettingsUnread error={failed?.error} onRetry={onRetry} />
+				)}
 			</CardContent>
 		</Card>
 	);

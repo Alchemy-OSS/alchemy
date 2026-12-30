@@ -15,6 +15,14 @@ import mongoose from "mongoose";
 
 import { serverVisibleToClient } from "../lib/game-rules";
 import type { AppDeps, SessionUser } from "../types";
+import {
+	exportAddons,
+	exportCredits,
+	exportSftp,
+	exportUnpaidInvoices,
+	iso,
+	linkedCustomerId,
+} from "./account-export-billing";
 import { accountTimeZone } from "./account-preferences";
 import { userConsent } from "./account-state";
 
@@ -23,15 +31,11 @@ interface UserRow {
 	createdAt?: Date;
 }
 
-function iso(date: Date | null | undefined): string | null {
-	return date ? new Date(date).toISOString() : null;
-}
-
 /**
  * `GET /api/account/export` (v5 H7): everything stored about the caller,
  * parsed against `AccountExportDtoSchema` before it is sent. Secrets never
  * appear (variables are masked as in `GameServerDto`; API keys and channel
- * targets only as previews).
+ * targets only as previews; the SFTP password not at all).
  */
 export async function buildAccountExport(
 	deps: Pick<AppDeps, "apiKeys" | "notifier" | "store" | "trial">,
@@ -103,7 +107,7 @@ export async function buildAccountExport(
 	const ownServers = servers.filter((server) => !server.partner);
 	const customerId =
 		ownServers.find((server) => server.billing?.polarCustomerId)?.billing
-			?.polarCustomerId ?? null;
+			?.polarCustomerId ?? (await linkedCustomerId(user.id));
 	const body: AccountExportDto = {
 		account: {
 			createdAt: iso(row?.createdAt) ?? new Date(0).toISOString(),
@@ -133,7 +137,13 @@ export async function buildAccountExport(
 		activityTruncated: activity.length > ACCOUNT_EXPORT_ACTIVITY_MAX,
 		// A failed read fails the export: an empty list would say "no keys".
 		apiKeys: await deps.apiKeys.list(user.id),
-		billing: { customerId, subscriptions },
+		billing: {
+			addons: await exportAddons(user.id),
+			credits: await exportCredits(user.id),
+			customerId,
+			subscriptions,
+			unpaidInvoices: await exportUnpaidInvoices(user.id),
+		},
 		exportedAt: now.toISOString(),
 		formatVersion: ACCOUNT_EXPORT_FORMAT_VERSION,
 		memberships: memberships.map((member) => ({
@@ -153,6 +163,7 @@ export async function buildAccountExport(
 		servers: servers
 			.filter((server) => serverVisibleToClient(server))
 			.map((server) => deps.store.fullDto(server)),
+		sftp: await exportSftp(user.id),
 		trial: await deps.trial.status(user),
 	};
 	return AccountExportDtoSchema.parse(body);

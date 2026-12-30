@@ -21,9 +21,14 @@ import {
 	GRANTABLE_PERMISSIONS,
 	OWNER_ACCESS,
 } from "@alchemy/shared/permissions";
+import { planDifferenceWaits } from "../billing/plan-difference";
 import { adoptedOrTrial } from "../lib/adopted";
 import { ApiHttpError, conflict } from "../lib/errors";
 import type { AppDeps } from "../types";
+import {
+	TRANSFER_BLOCK_MESSAGES,
+	type TransferBlockReason,
+} from "./ownership-transfer-blocks";
 
 /**
  * Ownership transfer: the owner offers the server to an accepted member,
@@ -37,16 +42,6 @@ import type { AppDeps } from "../types";
  * person and paid by another. A paid server moves only once the new owner
  * pays for it with their own payment account (`billing/transfer-*.ts`).
  */
-
-export type TransferBlockReason =
-	| "addons"
-	| "adopted"
-	| "extra_server"
-	| "partner"
-	| "payer_bound"
-	| "plan_change"
-	| "trial"
-	| "unpaid";
 
 /** How the new owner pays: nothing (free) or their own Polar billing. */
 export type TransferPayment = "none" | "subscription" | "usage";
@@ -63,23 +58,6 @@ export type TransferBillingDecision =
 			payment: TransferPayment;
 	  }
 	| { allowed: false; message: string; reason: TransferBlockReason };
-
-const BLOCK_MESSAGES: Record<TransferBlockReason, string> = {
-	addons:
-		"Remove the extra memory, extra servers and Static IP from this server first (the unused part is refunded). The new owner can add them again. A server with extra storage cannot be handed over",
-	adopted: "An adopted server cannot be handed over",
-	extra_server:
-		"An extra server belongs to its main server's plan, so it cannot be handed over on its own",
-	partner:
-		"This server was sold to a customer of its owner, so it cannot be handed over",
-	payer_bound:
-		"This server is still linked to the owner's payment account, so it cannot be handed over",
-	plan_change:
-		"This server's plan is being changed. Hand it over once the change is done",
-	trial: "A free trial server cannot be handed over",
-	unpaid:
-		"This server's payment is not settled, so it cannot be handed over until it is paid",
-};
 
 const KNOWN_PLATFORM_MODES: ReadonlySet<string> = new Set<BillingMode>([
 	"disabled",
@@ -122,7 +100,7 @@ const NO_ADDON_SUBSCRIPTIONS_FILTER: Record<string, unknown> = {
 
 const blocked = (reason: TransferBlockReason): TransferBillingDecision => ({
 	allowed: false,
-	message: BLOCK_MESSAGES[reason],
+	message: TRANSFER_BLOCK_MESSAGES[reason],
 	reason,
 });
 
@@ -200,8 +178,9 @@ function freeServerDecision(
  * - A paid server (`billing.mode` is the platform's): the new owner pays
  *   with their own Polar billing first; refused while it is unpaid
  *   (waiting for its checkout, suspended), during a plan change and, with
- *   subscription billing, while an add-on with its own subscription is on
- *   (the owner removes it first and gets the unused part back).
+ *   subscription billing, while the last plan change is still to be
+ *   invoiced or an add-on with its own subscription is on (the owner
+ *   removes it first and gets the unused part back).
  * - Adopted, or billed in another mode than the platform's: refused.
  */
 export function transferBillingDecision(
@@ -253,9 +232,16 @@ export function transferBillingDecision(
 		if (hasAddonSubscriptions(server)) {
 			return blocked("addons");
 		}
+		if (planDifferenceWaits(billing)) {
+			return blocked("plan_difference");
+		}
 		return {
 			allowed: true,
-			filter: { ...filter, ...NO_ADDON_SUBSCRIPTIONS_FILTER },
+			filter: {
+				...filter,
+				...NO_ADDON_SUBSCRIPTIONS_FILTER,
+				"billing.planDifference.until": billing.planDifference?.until ?? null,
+			},
 			payment: "subscription",
 		};
 	}

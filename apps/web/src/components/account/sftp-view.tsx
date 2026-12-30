@@ -43,6 +43,7 @@ import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
+import { LoadFailure } from "./load-failure";
 import { SAMPLE_SFTP } from "./skeleton-samples";
 
 function PasswordReveal({ password }: { password: string }) {
@@ -126,6 +127,8 @@ export function SftpView() {
 			toast.success("SFTP password revoked. Open sessions were closed.");
 		},
 	});
+	const { refetch } = query;
+	const onRetry = useCallback(() => refetch(), [refetch]);
 	const exists = query.data?.exists ?? false;
 	// Rotating breaks saved logins on every server, so it asks first; the
 	// first password is one click.
@@ -167,10 +170,13 @@ export function SftpView() {
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">
 				{password ? <PasswordReveal password={password} /> : null}
-				{query.isError ? (
-					<p className="text-muted-foreground text-sm">
-						Couldn't load your credential: {errorMessage(query.error)}
-					</p>
+				{query.isError && !query.data ? (
+					<LoadFailure
+						busy={query.isFetching}
+						error={query.error}
+						onRetry={onRetry}
+						title="Couldn't load your SFTP access"
+					/>
 				) : (
 					<SkeletonOf
 						data={query.data}
@@ -195,7 +201,7 @@ export function SftpView() {
 					<span />
 				)}
 				<Button
-					disabled={generate.isPending || query.isPending}
+					disabled={generate.isPending || !query.data}
 					onClick={onGenerate}
 				>
 					{generate.isPending ? (

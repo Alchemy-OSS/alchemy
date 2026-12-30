@@ -1,5 +1,6 @@
 import { describe, expect } from "bun:test";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 
 import { settleOwnershipTransfers } from "../src/billing/transfer-settlement";
 import { registerMongoSuite } from "./helpers/mongo-suite";
@@ -63,6 +64,59 @@ describe("paid ownership transfer failures (MongoDB)", () => {
 		}
 	);
 
+	itMongo(
+		"a plan change after the checkout was opened: refunded, and the offer is open again (#230)",
+		async () => {
+			const w = await world("subscription");
+			await w.offer();
+			await w.accept();
+			const paid = await payCheckout(w.fake, {
+				checkoutId: "chk_t1",
+				customer: w.target,
+				productId: PRODUCTS.spark,
+				serverId: w.id,
+				subscriptionId: "sub_stale",
+			});
+			await GameServer.updateOne({ _id: w.id }, { $set: { planId: "ember" } });
+			await w.webhooks.onOrderPaid?.(paid.order);
+
+			const after = await w.doc();
+			expect(after?.userId).toBe(w.owner.id);
+			expect(after?.planId).toBe("ember");
+			expect(after?.billing?.subscriptionId).toBe("sub_old");
+			expect(w.fake.state.orders.get("ord_sub_stale")?.refundedAmount).toBe(
+				SPARK_CENTS
+			);
+			expect(w.fake.state.subscriptions.get("sub_stale")?.status).toBe(
+				"canceled"
+			);
+			// Still offered to the target, without the checkout of the old plan.
+			expect(after?.ownershipTransfer?.toUserId).toBe(w.target.id);
+			expect(after?.ownershipTransfer?.checkoutId ?? null).toBeNull();
+			expect((await w.read(w.target)).transfer?.payment?.status).toBe(
+				"offered"
+			);
+			expect(
+				await ActivityLog.countDocuments({
+					message: { $regex: "The offer is open again" },
+				})
+			).toBe(1);
+
+			// Back on a plan on sale here, accepting opens a new checkout.
+			await GameServer.updateOne({ _id: w.id }, { $set: { planId: "spark" } });
+			const again = await w.accept();
+			expect(again.body.checkoutUrl).toBe("https://polar.test/chk_t2");
+			// An open checkout of another plan is not handed out again either.
+			await GameServer.updateOne(
+				{ _id: w.id },
+				{ $set: { "ownershipTransfer.planId": "ember" } }
+			);
+			expect((await w.accept()).body.checkoutUrl).toBe(
+				"https://polar.test/chk_t3"
+			);
+		}
+	);
+
 	itMongo("a payment by someone else than the target is refunded", async () => {
 		const w = await world("subscription");
 		await w.offer();
@@ -120,7 +174,11 @@ describe("paid ownership transfer failures (MongoDB)", () => {
 				lastError: "Polar refused the refund",
 				oldSubscriptionId: "sub_old",
 			});
-			expect(w.fake.state.subscriptions.get("sub_old")?.status).toBe("active");
+			// It no longer renews though (#232).
+			expect(w.fake.state.subscriptions.get("sub_old")).toMatchObject({
+				cancelAtPeriodEnd: true,
+				status: "active",
+			});
 			expect(methods(w.fake, "subscriptions.revoke")).toHaveLength(0);
 			// A new handover cannot start before it is settled.
 			expect(

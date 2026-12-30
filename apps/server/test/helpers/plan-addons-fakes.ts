@@ -148,6 +148,8 @@ export function fakeServer(
 export function setup(
 	options: {
 		assertRoom?: (server: GameServerDoc) => Promise<void>;
+		/** Extra servers whose deletion fails, while they are in it. */
+		failDeletes?: Set<string>;
 		mode?: "disabled" | "subscription" | "usage";
 		offered?: (addonId: string, server: GameServerDoc) => boolean;
 		payments?: PlanAddonPayments | null;
@@ -165,6 +167,9 @@ export function setup(
 		...(options.assertRoom ? { assertRoom: options.assertRoom } : {}),
 		...(options.offered ? { offered: options.offered } : {}),
 		deleteExtraServer: (id) => {
+			if (options.failDeletes?.has(id)) {
+				return Promise.reject(new Error("host down"));
+			}
 			deleted.push(id);
 			return Promise.resolve();
 		},

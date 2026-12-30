@@ -230,7 +230,8 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 			query.state.data && isSettled(query.state.data) ? false : POLL_MS,
 	});
 
-	if (server.isError) {
+	// A failed refresh keeps the server that is already shown.
+	if (server.isError && !server.data) {
 		return (
 			<div className="mx-auto max-w-xl px-4 py-24 text-center">
 				<h1 className="font-semibold text-2xl tracking-[-0.02em]">

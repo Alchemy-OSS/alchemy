@@ -8,6 +8,7 @@ import type { ApiHttpError } from "../src/lib/errors";
 const calls: string[] = [];
 let status = "active";
 let refundedAmount = 0;
+let cancelAtPeriodEnd = false;
 let failing: "refund" | "revoke" | null = null;
 
 const act = (name: string, fails: boolean) => {
@@ -27,7 +28,7 @@ const polar = {
 			act(`refund ${amount}`, failing === "refund"),
 	},
 	subscriptions: {
-		get: () => Promise.resolve({ cancelAtPeriodEnd: false, status }),
+		get: () => Promise.resolve({ cancelAtPeriodEnd, status }),
 		revoke: () => act("revoke", failing === "revoke"),
 		update: () => act("update", false),
 	},
@@ -44,7 +45,29 @@ beforeEach(() => {
 	calls.length = 0;
 	status = "active";
 	refundedAmount = 0;
+	cancelAtPeriodEnd = false;
 	failing = null;
+});
+
+describe("changing the seats of an add-on subscription (#235)", () => {
+	it("updates one that renews", async () => {
+		await payments.setSeats("sub_1", 2);
+		expect(calls).toEqual(["update"]);
+	});
+
+	it("refuses one that is set to end: the change would end with it", async () => {
+		cancelAtPeriodEnd = true;
+		const error = await payments.setSeats("sub_1", 2).catch((e: unknown) => e);
+		expect((error as ApiHttpError).code).toBe("plan_addon_ending");
+		expect((error as ApiHttpError).status).toBe(409);
+		expect(calls).toEqual([]);
+	});
+
+	it("still lowers one that is being removed", async () => {
+		cancelAtPeriodEnd = true;
+		await payments.setSeats("sub_1", 1, { removing: true });
+		expect(calls).toEqual(["update"]);
+	});
 });
 
 describe("ending an add-on subscription", () => {

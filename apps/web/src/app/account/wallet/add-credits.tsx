@@ -12,7 +12,7 @@ import {
 } from "@alchemy/ui/components/dialog";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { errorMessage } from "@/lib/errors";
 
@@ -37,7 +37,17 @@ function AddCreditsDialog({
 	});
 	// Stays busy after the answer: the browser is leaving for the checkout.
 	const busy = checkout.isPending || checkout.isSuccess;
-	const { mutate } = checkout;
+	const { mutate, reset } = checkout;
+	// Back from the checkout page (back-forward cache): the form is live again.
+	useEffect(() => {
+		const onShow = (event: PageTransitionEvent) => {
+			if (event.persisted) {
+				reset();
+			}
+		};
+		window.addEventListener("pageshow", onShow);
+		return () => window.removeEventListener("pageshow", onShow);
+	}, [reset]);
 	const onSubmit = useCallback(
 		(event: React.FormEvent) => {
 			event.preventDefault();

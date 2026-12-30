@@ -185,7 +185,8 @@ VM** and keeps the storage. The next wake creates a new VM:
 - If Hetzner has no capacity for the server's type, the wake is retried after 5, 15
   and 60 minutes, and the owner gets a `server.wake_failed_capacity` notification.
   No running time is billed while it waits. As a last resort the server may wake on
-  a comparable type with the same memory in the same location.
+  a comparable type with the plan's memory in the same location. Extra memory is
+  not part of such a run and isn't billed for it; it is back after the next sleep.
 
 ## Wake-on-connect
 

@@ -256,8 +256,11 @@ function DeleteAccountCard({ email }: { email: string }) {
 						</AlertDialogHeader>
 						<div className="grid gap-1.5">
 							<Label htmlFor={inputId}>
-								Type your email <span className="font-semibold">{email}</span>{" "}
-								to confirm
+								<span className="min-w-0 leading-normal">
+									Type your email{" "}
+									<span className="wrap-anywhere font-semibold">{email}</span>{" "}
+									to confirm
+								</span>
 							</Label>
 							<Input
 								autoCapitalize="off"

@@ -277,5 +277,18 @@ describe("v5 account deletion and export (H7)", () => {
 		// #222: says that older activity was left out; absent on an older API.
 		const cut = { ...document, activityTruncated: true };
 		expect(AccountExportDtoSchema.parse(cut).activityTruncated).toBe(true);
+		// #237: the wallet, add-ons and SFTP access; absent on an older API.
+		const credits = {
+			autoTopUp: null,
+			balanceCredits: 12.5,
+			balanceReadAt: "2026-10-24T00:00:00.000Z",
+			charges: [],
+		};
+		const billed = AccountExportDtoSchema.parse({
+			...document,
+			billing: { ...document.billing, addons: [], credits, unpaidInvoices: [] },
+			sftp: null,
+		});
+		expect(billed.billing.credits).toEqual(credits);
 	});
 });

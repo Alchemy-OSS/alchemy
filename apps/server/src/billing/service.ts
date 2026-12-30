@@ -234,6 +234,11 @@ export class BillingService {
 			: this.productIdForPlan(server.planId, server.location);
 	}
 
+	/** A server someone pays for again: its monthly host renews with it. */
+	async renewHost(server: GameServerDoc): Promise<void> {
+		await this.options.hostRenews?.(server, true);
+	}
+
 	/** Usage billing: `POLAR_PRODUCTS["usage"]`; null in other modes or unset. */
 	usageProductId(): string | null {
 		return this.mode === "usage"

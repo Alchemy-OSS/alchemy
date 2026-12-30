@@ -8,7 +8,7 @@ import {
 } from "@alchemy/shared/plan-addons";
 import { getPlan } from "@alchemy/shared/plans";
 
-import { ApiHttpError, serviceUnavailable } from "../lib/errors";
+import { ApiHttpError, conflict, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { assertAccountPaid, type UnpaidInvoicePort } from "./account-unpaid";
@@ -50,8 +50,15 @@ export interface PlanAddonPayments {
 	end: (subscriptionId: string, refundCents: number) => Promise<boolean>;
 	/** Refund part of the last payment; false when it did not go through. */
 	refund: (subscriptionId: string, cents: number) => Promise<boolean>;
-	/** Move a subscription to `seats` seats; Polar prorates the difference. */
-	setSeats: (subscriptionId: string, seats: number) => Promise<void>;
+	/**
+	 * Move a subscription to `seats` seats; Polar prorates the difference.
+	 * Refused (409) for one that is set to end (#235), unless `removing` it.
+	 */
+	setSeats: (
+		subscriptionId: string,
+		seats: number,
+		options?: { removing?: boolean }
+	) => Promise<void>;
 }
 
 /** An add-on subscription as Polar has it now. */
@@ -174,7 +181,29 @@ export class PolarPlanAddonPayments
 		}
 	}
 
-	async setSeats(subscriptionId: string, seats: number): Promise<void> {
+	private async assertNotEnding(subscriptionId: string): Promise<void> {
+		let ending: boolean;
+		try {
+			({ ending } = await this.current(subscriptionId));
+		} catch (error) {
+			throw failed("plan add-on lookup failed", error, { subscriptionId });
+		}
+		if (ending) {
+			throw conflict(
+				"This add-on is set to end. Resume it in the billing portal first, then change it",
+				"plan_addon_ending"
+			);
+		}
+	}
+
+	async setSeats(
+		subscriptionId: string,
+		seats: number,
+		options: { removing?: boolean } = {}
+	): Promise<void> {
+		if (!options.removing) {
+			await this.assertNotEnding(subscriptionId);
+		}
 		try {
 			await this.options.polar.subscriptions.update({
 				id: subscriptionId,

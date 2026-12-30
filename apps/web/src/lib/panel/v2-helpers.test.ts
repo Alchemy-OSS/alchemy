@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { GAMES } from "@alchemy/shared/games";
+import { planInLocation } from "@alchemy/shared/location-prices";
 import type { InstalledMod, ModVersion } from "@alchemy/shared/mods";
 import { accessFor, OWNER_ACCESS } from "@alchemy/shared/permissions";
 import { PLAN_LIST, PLANS } from "@alchemy/shared/plans";
@@ -29,6 +30,7 @@ import {
 	canChangePlanNow,
 	planChangeBlockedText,
 	planChangeNotice,
+	planChoices,
 	planDiff,
 	planOptions,
 } from "./plan-change";
@@ -192,6 +194,21 @@ describe("plan change helpers", () => {
 		if (smaller) {
 			expect(smaller.check.ok).toBe(false);
 		}
+	});
+	test("a retired current plan keeps its region's price once (#226)", () => {
+		const location = "eastasia";
+		const retired = planInLocation(PLANS.inferno, location);
+		const [self, other] = planOptions({
+			current: retired,
+			game,
+			location,
+			plans: planChoices(retired, [PLANS.blaze]),
+		});
+		expect(retired.priceMonthlyCents).toBeGreaterThan(
+			PLANS.inferno.priceMonthlyCents
+		);
+		expect(self?.plan).toEqual(retired);
+		expect(other?.plan).toEqual(planInLocation(PLANS.blaze, location));
 	});
 	test("diff shows arrows and billing-mode price", () => {
 		const target = PLANS.blaze;

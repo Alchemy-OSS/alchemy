@@ -91,9 +91,13 @@ export function planOptions(input: {
 	salePauses?: SalePauses;
 }): PlanOption[] {
 	const { extraStorage } = input;
-	// Targets at the server's location's prices and server type.
+	// Targets at the server's location's prices and server type. `current`
+	// has them already: a second pass would raise its price twice (#226).
 	return input.plans.map((base) => {
-		const plan = planInLocation(base, input.location);
+		const plan =
+			base.id === input.current.id
+				? input.current
+				: planInLocation(base, input.location);
 		const check = validatePlanChange({
 			current: input.current,
 			currentVolumeGb: extraStorage?.dataDiskGb,

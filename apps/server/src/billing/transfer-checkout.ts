@@ -198,12 +198,19 @@ async function refuseSecondUsageCheckout(
 	}
 }
 
-/** The open checkout of the transfer, if it can still be paid. */
+/**
+ * The open checkout of the transfer, if it can still be paid and still
+ * sells the server's plan (#230: a plan change needs a new one).
+ */
 async function reusableCheckout(
 	polar: PolarClient,
-	transfer: GameServerOwnershipTransfer
+	transfer: GameServerOwnershipTransfer,
+	planId: string
 ): Promise<string | null> {
 	if (!(transfer.checkoutId && transfer.checkoutUrl)) {
+		return null;
+	}
+	if (transfer.planId && transfer.planId !== planId) {
 		return null;
 	}
 	const checkout = await polar.checkouts
@@ -239,7 +246,7 @@ export async function acceptPaidTransfer(
 	}
 	const polar = polarOf(deps);
 	await assertAccountPaid(mongoUnpaidInvoices, payer.id);
-	const reused = await reusableCheckout(polar, transfer);
+	const reused = await reusableCheckout(polar, transfer, server.planId);
 	if (reused) {
 		return { checkoutUrl: reused, serverId, status: "awaiting_payment" };
 	}

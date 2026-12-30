@@ -69,6 +69,7 @@ import {
 import { sweepJobs } from "./missing-deploys";
 import type { JobQueue } from "./queue";
 import { announceHeldStarts, recoverDriverServers } from "./recover";
+import { replacementMemory } from "./replacement-memory";
 import { vmLifetimeFields } from "./vm-lifetime";
 import {
 	cancelVmShutdown,
@@ -1035,7 +1036,7 @@ export class ProvisionerWorker {
 		const delayMs = fallbackType ? 0 : capacityRetryDelayMs(attempts);
 		const minutes = Math.round(delayMs / MINUTE_MS);
 		const statusMessage = fallbackType
-			? `No ${server.planId} capacity in ${server.location}; waking on a ${fallbackType} with the same memory`
+			? `No ${server.planId} capacity in ${server.location}; waking on a ${fallbackType} ${replacementMemory(server)}`
 			: `Waiting for data center capacity in ${server.location}; retrying in ${minutes} min (not billed while waiting)`;
 		const notify = !previous?.notifiedAt;
 		await store.update(serverId, {

@@ -90,6 +90,14 @@ describe("server add-on meters", () => {
 				wakeCapacity: { since: new Date() },
 			} as never)
 		).toEqual([]);
+		// A replacement machine has the plan's memory only (#234).
+		expect(
+			billedAddonIds({
+				planAddons: { extraMemoryGb: 2, extraServers: 0 },
+				serverTypeOverride: "cpx32",
+				status: "active",
+			} as never)
+		).toEqual([]);
 		const memory = ADDON_METERS.find((meter) => meter.id === "extra-memory");
 		expect(memory?.priceHourlyCents).toBe(549 / 730);
 		expect(memory?.priceMonthlyCents).toBe(549);

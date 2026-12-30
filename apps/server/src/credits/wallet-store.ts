@@ -1,4 +1,8 @@
-import type { WalletChargeKind } from "@alchemy/shared/credits";
+import {
+	millicreditsToCredits,
+	type WalletChargeDto,
+	type WalletChargeKind,
+} from "@alchemy/shared/credits";
 
 import { type Hold, totalAmount } from "./holds";
 
@@ -117,6 +121,30 @@ export interface WalletStore {
 		holdId: string,
 		charge: WalletCharge | null
 	) => Promise<void>;
+}
+
+/** The latest charges for people to read, newest first. */
+export function latestCharges(
+	record: Pick<WalletRecord, "outbox" | "recent">,
+	limit: number
+): WalletChargeDto[] {
+	const pending = new Set(
+		record.outbox
+			.filter((charge) => charge.sentAt === null)
+			.map((charge) => charge.id)
+	);
+	return record.recent
+		.slice(-limit)
+		.reverse()
+		.map((charge) => ({
+			at: charge.at.toISOString(),
+			credits: millicreditsToCredits(charge.amount),
+			id: charge.id,
+			kind: charge.kind,
+			label: charge.label,
+			pending: pending.has(charge.id),
+			serverId: charge.serverId,
+		}));
 }
 
 /** Millicredits the wallet may still spend (null before the first Polar read). */

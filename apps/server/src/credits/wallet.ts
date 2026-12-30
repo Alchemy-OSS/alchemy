@@ -16,6 +16,7 @@ import { holdsExpireBefore, liveHolds, totalAmount } from "./holds";
 import type { PolarCredits } from "./polar-credits";
 import {
 	type DebitOutcome,
+	latestCharges,
 	spendableMc,
 	type WalletCharge,
 	type WalletRecord,
@@ -231,25 +232,7 @@ export class CreditsWallet {
 		if (!record) {
 			return { charges: [] };
 		}
-		const pending = new Set(
-			record.outbox
-				.filter((charge) => charge.sentAt === null)
-				.map((charge) => charge.id)
-		);
-		return {
-			charges: record.recent
-				.slice(-limit)
-				.reverse()
-				.map((charge) => ({
-					at: charge.at.toISOString(),
-					credits: millicreditsToCredits(charge.amount),
-					id: charge.id,
-					kind: charge.kind,
-					label: charge.label,
-					pending: pending.has(charge.id),
-					serverId: charge.serverId,
-				})),
-		};
+		return { charges: latestCharges(record, limit) };
 	}
 
 	private stateOf(
