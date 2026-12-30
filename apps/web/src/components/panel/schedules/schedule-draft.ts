@@ -75,6 +75,22 @@ export function draftFrom(
 	};
 }
 
+/** What the editor opens with: a template never replaces a saved schedule. */
+export function firstDrafts(
+	schedule: ScheduleDto | null,
+	template: { drafts: Draft[] } | null,
+	viewerZone: string
+): Draft[] {
+	return template && !schedule
+		? template.drafts
+		: [draftFrom(schedule, viewerZone)];
+}
+
+/** The draft on screen; the last one when `index` is past the end. */
+export function draftAt(drafts: readonly Draft[], index: number): Draft {
+	return drafts[Math.min(index, drafts.length - 1)] ?? drafts[0];
+}
+
 /** First problem across every draft (prefixed with the name when several). */
 export function validateDrafts(drafts: readonly Draft[]): string | null {
 	for (const draft of drafts) {

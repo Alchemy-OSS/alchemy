@@ -82,13 +82,13 @@ export const DiscordInteractionSchema = z.object({
 });
 export type DiscordInteraction = z.infer<typeof DiscordInteractionSchema>;
 
-const ADMINISTRATOR = 1n << 3n;
-const MANAGE_SERVER = 1n << 5n;
+/** Discord's permission bits ADMINISTRATOR (8) and MANAGE_GUILD (32). */
+const MANAGES_SERVER = 40n;
 
 /** Whether a member with these permission bits may manage the Discord server. */
 export const managesDiscordServer = (permissions: string): boolean =>
 	// biome-ignore lint/suspicious/noBitwiseOperators: Discord sends a bit set.
-	(BigInt(permissions) & (ADMINISTRATOR | MANAGE_SERVER)) !== 0n;
+	(BigInt(permissions) & MANAGES_SERVER) !== 0n;
 
 /** The text a member gave for an option of the command. */
 export function commandOption(

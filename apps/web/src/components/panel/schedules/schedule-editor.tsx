@@ -45,7 +45,9 @@ import { usePanel } from "../panel-context";
 import { NextRuns, useNow } from "./next-runs";
 import {
 	type Draft,
+	draftAt,
 	draftFrom,
+	firstDrafts,
 	scheduleInput,
 	triggerOf,
 	validateDrafts,
@@ -170,10 +172,10 @@ export function ScheduleEditor({
 	const options = useTemplateOptions(remaining);
 	const [templateId, setTemplateId] = useState(template?.id ?? null);
 	const [drafts, setDrafts] = useState<Draft[]>(() =>
-		template && !schedule ? template.drafts : [draftFrom(schedule, viewerZone)]
+		firstDrafts(schedule, template, viewerZone)
 	);
 	const [active, setActive] = useState(0);
-	const draft = drafts[Math.min(active, drafts.length - 1)] ?? drafts[0];
+	const draft = draftAt(drafts, active);
 	const [submitted, setSubmitted] = useState(false);
 	const error = validateDrafts(drafts);
 	const summary = useMemo(() => describeCron(draft.cron), [draft.cron]);
