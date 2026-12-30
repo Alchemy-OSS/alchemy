@@ -138,8 +138,15 @@ describe("long tasks", () => {
 	itMongo("an older client waits for the result itself", async () => {
 		const w = await world();
 		const answer = w.send("plans-v5");
-		await Bun.sleep(ANSWER_MS * 3);
-		expect(await ServerTask.countDocuments({ status: "running" })).toBe(1);
+		const longAgo = () => new Date(Date.now() - ANSWER_MS * 3);
+		await waitFor(
+			() =>
+				ServerTask.exists({
+					startedAt: { $lt: longAgo() },
+					status: "running",
+				}),
+			{ message: "work that runs past the answer limit" }
+		);
 		w.work.resolve({ ok: true });
 		const response = await answer;
 		expect(response.status).toBe(200);

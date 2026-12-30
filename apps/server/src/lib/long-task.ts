@@ -86,7 +86,6 @@ export function longTask(
 		try {
 			let response: Response | undefined;
 			while (!response) {
-				// biome-ignore lint/performance/noAwaitInLoops: the same work, asked again
 				response = await (canFollow ? answerWithin(run, answerMs) : run);
 				const task = tasks.get("serverTask");
 				if (!response && task) {

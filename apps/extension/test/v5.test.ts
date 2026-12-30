@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	CLIENT_CAPABILITIES_HEADER,
+	CURRENT_CLIENT_CAPABILITIES,
 	formatClientCapabilities,
 	type GameServerDto,
 } from "@alchemy/shared/api";
@@ -51,7 +52,12 @@ function hibernated(overrides: Partial<GameServerDto> = {}): GameServerDto {
 describe("contract mirrors", () => {
 	test("the capability header matches the shared contract", () => {
 		expect(CAPABILITIES_HEADER).toBe(CLIENT_CAPABILITIES_HEADER);
-		expect(CAPABILITIES_VALUE).toBe(formatClientCapabilities());
+		// The popup starts no long work, so it does not offer to follow any.
+		expect(CAPABILITIES_VALUE).toBe(
+			formatClientCapabilities(
+				CURRENT_CLIENT_CAPABILITIES.filter((name) => name !== "long-tasks")
+			)
+		);
 	});
 
 	test("the zone table matches the shared locations", () => {

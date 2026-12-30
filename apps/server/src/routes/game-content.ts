@@ -19,7 +19,7 @@ import {
 } from "@alchemy/shared/versions";
 import { Effect } from "effect";
 import { Hono } from "hono";
-import { z } from "zod";
+import type { z } from "zod";
 
 import { attempt, attemptSync, failureFromHttp } from "../effect/errors";
 import {

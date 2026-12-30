@@ -289,7 +289,11 @@ export function addWorldRoutes(
 							hub.call(
 								serverId,
 								"world.import",
-								{ activate: input.activate, name: input.name, path: input.path },
+								{
+									activate: input.activate,
+									name: input.name,
+									path: input.path,
+								},
 								{ timeoutMs: rpcTimeoutFor("world.import") }
 							)
 					);
@@ -341,7 +345,9 @@ export function addWorldRoutes(
 							.call(serverId, "fs.mkdir", { path: WORLD_EXPORT_DIR })
 							.catch((error) => {
 								if (
-									!(error instanceof RpcError && error.code === "already_exists")
+									!(
+										error instanceof RpcError && error.code === "already_exists"
+									)
 								) {
 									throw error;
 								}
@@ -351,7 +357,10 @@ export function addWorldRoutes(
 						hub.call(
 							serverId,
 							"fs.compress",
-							{ destination: path, paths: [world.path, ...world.dimensionPaths] },
+							{
+								destination: path,
+								paths: [world.path, ...world.dimensionPaths],
+							},
 							{ timeoutMs: rpcTimeoutFor("fs.compress") }
 						)
 					);

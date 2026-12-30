@@ -1,12 +1,15 @@
 ---
 title: Files
-description: 'All 15 Files routes of the Alchemy API: auth, permissions,
+description: 'All 16 Files routes of the Alchemy API: auth, permissions,
   parameters, schemas and a request playground.'
 full: true
 _openapi:
   preload:
     - alchemy
   toc:
+    - depth: 2
+      title: Long jobs that run or just ended
+      url: '#long-jobs-that-run-or-just-ended'
     - depth: 2
       title: List a directory
       url: '#list-a-directory'
@@ -54,6 +57,8 @@ _openapi:
       url: '#search-files-by-name-and-content'
   structuredData:
     headings:
+      - content: Long jobs that run or just ended
+        id: long-jobs-that-run-or-just-ended
       - content: List a directory
         id: list-a-directory
       - content: Read a text file
@@ -85,6 +90,8 @@ _openapi:
       - content: Search files by name and content
         id: search-files-by-name-and-content
     contents:
+      - content: Requires any access to the server. Added in API v7.
+        heading: long-jobs-that-run-or-just-ended
       - content: 'Requires permission: files.read. Added in API v1.'
         heading: list-a-directory
       - content: 'Requires permission: files.read. Added in API v1.'
@@ -124,7 +131,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers/{id}/files","method":"get"},{"path":"/api/servers/{id}/files/content","method":"get"},{"path":"/api/servers/{id}/files/content","method":"put"},{"path":"/api/servers/{id}/files/mkdir","method":"post"},{"path":"/api/servers/{id}/files/rename","method":"post"},{"path":"/api/servers/{id}/files/copy","method":"post"},{"path":"/api/servers/{id}/files/delete","method":"post"},{"path":"/api/servers/{id}/files/chmod","method":"post"},{"path":"/api/servers/{id}/files/compress","method":"post"},{"path":"/api/servers/{id}/files/extract","method":"post"},{"path":"/api/servers/{id}/files/pull","method":"post"},{"path":"/api/servers/{id}/files/upload","method":"post"},{"path":"/api/servers/{id}/files/download","method":"get"},{"path":"/api/servers/{id}/sftp","method":"get"},{"path":"/api/servers/{id}/files/search","method":"get"}]} showTitle showDescription />
+      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers/{id}/tasks","method":"get"},{"path":"/api/servers/{id}/files","method":"get"},{"path":"/api/servers/{id}/files/content","method":"get"},{"path":"/api/servers/{id}/files/content","method":"put"},{"path":"/api/servers/{id}/files/mkdir","method":"post"},{"path":"/api/servers/{id}/files/rename","method":"post"},{"path":"/api/servers/{id}/files/copy","method":"post"},{"path":"/api/servers/{id}/files/delete","method":"post"},{"path":"/api/servers/{id}/files/chmod","method":"post"},{"path":"/api/servers/{id}/files/compress","method":"post"},{"path":"/api/servers/{id}/files/extract","method":"post"},{"path":"/api/servers/{id}/files/pull","method":"post"},{"path":"/api/servers/{id}/files/upload","method":"post"},{"path":"/api/servers/{id}/files/download","method":"get"},{"path":"/api/servers/{id}/sftp","method":"get"},{"path":"/api/servers/{id}/files/search","method":"get"}]} showTitle showDescription />
     </>
   );
 }

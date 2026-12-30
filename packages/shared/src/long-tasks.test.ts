@@ -57,9 +57,9 @@ describe("long tasks", () => {
 	});
 
 	test("waits for the end, through a reading that fails", async () => {
-		expect(await follow([[TASK], new Error("offline"), [TASK], [DONE]])).toEqual(
-			{ body: '{"ok":true}', status: 200 }
-		);
+		expect(
+			await follow([[TASK], new Error("offline"), [TASK], [DONE]])
+		).toEqual({ body: '{"ok":true}', status: 200 });
 	});
 
 	test("an error no later reading can fix ends it", async () => {

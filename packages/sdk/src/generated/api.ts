@@ -2887,6 +2887,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/servers/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Long jobs that run or just ended
+         * @description Requires any access to the server. Added in API v7.
+         */
+        get: operations["getApiServersIdTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/servers/{id}/unresponsive": {
         parameters: {
             query?: never;
@@ -4437,6 +4457,25 @@ export interface components {
         };
         /** @enum {string} */
         LocationId: "fsn1" | "nbg1" | "hel1" | "ash" | "hil" | "sin" | "southeastasia" | "eastasia" | "malaysiawest" | "indonesiacentral" | "japaneast" | "centralindia" | "australiaeast" | "swedencentral" | "westeurope" | "eastus" | "northcentralus" | "westus2";
+        LongTaskDto: {
+            answer?: {
+                body: string;
+                status: number;
+            };
+            error: string | null;
+            finishedAt: string | null;
+            id: string;
+            startedAt: string;
+            /** @enum {string} */
+            status: "done" | "failed" | "running";
+            title: string;
+        };
+        LongTasksQuery: {
+            task?: string;
+        };
+        LongTasksResponse: {
+            tasks: components["schemas"]["LongTaskDto"][];
+        };
         MaxDelayMinutes: number;
         MemberDto: {
             createdAt: string;
@@ -12436,6 +12475,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SteamUpdateNowResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdTasks: {
+        parameters: {
+            query?: {
+                task?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LongTasksResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

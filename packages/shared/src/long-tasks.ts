@@ -94,25 +94,25 @@ export async function followLongTask({
 	taskId,
 }: FollowOptions): Promise<{ body: string; status: number }> {
 	let failed = 0;
-	while (true) {
+	let lastError: unknown;
+	while (failed < MAX_FAILED_READS) {
 		// biome-ignore lint/performance/noAwaitInLoops: one reading after another
 		await pause(pollMs);
 		signal?.throwIfAborted();
-		let task: LongTask | undefined;
 		try {
 			const { tasks } = await read();
-			task = tasks.find((entry) => entry.id === taskId);
 			failed = 0;
+			const task = tasks.find((entry) => entry.id === taskId);
+			if (task?.status !== "running") {
+				return task?.answer ?? lostTask(task?.error ?? undefined);
+			}
 		} catch (error) {
-			failed += 1;
-			if (isFinal(error) || failed >= MAX_FAILED_READS) {
+			if (isFinal(error)) {
 				throw error;
 			}
-			continue;
+			failed += 1;
+			lastError = error;
 		}
-		if (task?.status === "running") {
-			continue;
-		}
-		return task?.answer ?? lostTask(task?.error ?? undefined);
 	}
+	throw lastError;
 }

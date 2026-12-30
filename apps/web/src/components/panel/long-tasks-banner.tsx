@@ -12,7 +12,11 @@ import { toast } from "sonner";
 
 import { isFollowedTask, onFollowedTask } from "@/lib/followed-tasks";
 import { formatRelativeTime } from "@/lib/format";
-import { endedTasks, longTasksQuery, runningTasks } from "@/lib/panel/long-tasks";
+import {
+	endedTasks,
+	longTasksQuery,
+	runningTasks,
+} from "@/lib/panel/long-tasks";
 import { queryKeys } from "@/lib/query-keys";
 
 import { usePanel } from "./panel-context";

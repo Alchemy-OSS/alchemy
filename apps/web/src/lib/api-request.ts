@@ -117,8 +117,7 @@ async function longTaskAnswer<T>(
 	const { body, status } = await followLongTask({
 		isFinal: (error) =>
 			error instanceof ApiRequestError && FINAL_STATUSES.has(error.status),
-		read: () =>
-			send<{ tasks: LongTask[] }>("GET", longTasksPath(serverId, id)),
+		read: () => send<{ tasks: LongTask[] }>("GET", longTasksPath(serverId, id)),
 		signal,
 		taskId: id,
 	});
