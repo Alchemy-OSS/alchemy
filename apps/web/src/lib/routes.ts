@@ -79,14 +79,23 @@ export const routes = {
 	wakeLink: (token: string) => `/w/${encodeURIComponent(token)}` as Route,
 };
 
-/** Only allow same-origin relative redirects (prevents open redirects via ?next=). */
+/** Stands in for the panel's own origin: only paths are looked at. */
+const PANEL_ORIGIN = "https://panel.invalid";
+
+/**
+ * Where `?next=` may lead: a path of the panel, normalised as the browser
+ * would read it. URL parsing drops tabs and line breaks and reads `\` as
+ * `/`, so a check of the raw text is not enough (#191). Anything else goes
+ * to the dashboard.
+ */
 export function safeNextPath(next: string | null | undefined): Route {
-	if (
-		!next?.startsWith("/") ||
-		next.startsWith("//") ||
-		next.startsWith("/\\")
-	) {
+	if (!(next?.startsWith("/") && URL.canParse(next, PANEL_ORIGIN))) {
 		return routes.dashboard;
 	}
-	return next as Route;
+	const { hash, origin, pathname, search } = new URL(next, PANEL_ORIGIN);
+	// `/.//host` stays on the origin here, but its path alone would not.
+	if (origin !== PANEL_ORIGIN || pathname.startsWith("//")) {
+		return routes.dashboard;
+	}
+	return `${pathname}${search}${hash}` as Route;
 }

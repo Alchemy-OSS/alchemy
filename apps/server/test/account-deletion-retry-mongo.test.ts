@@ -1,4 +1,4 @@
-import { describe, expect, spyOn } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { toObjectId } from "@alchemy/db/ids";
 import { AccountDeletion } from "@alchemy/db/models/account-deletion.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
@@ -7,6 +7,7 @@ import { SftpCredential } from "@alchemy/db/models/sftp-credential.model";
 import type { CreateApiKeyResponse } from "@alchemy/shared/api-keys";
 import mongoose from "mongoose";
 
+import { needsFreshSession } from "../src/services/session";
 import {
 	createGameServer,
 	createTestApp,
@@ -185,5 +186,19 @@ describe("a second try to delete an account (#192)", () => {
 		expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
 		expect((await accessLeft(user)).keys).toBe(0);
 		expect(await AccountDeletion.countDocuments({ userId: user.id })).toBe(1);
+	});
+});
+
+describe("routes that never run on a cached session (#191)", () => {
+	test("removing a key, the SFTP password or a deletion asks afresh", () => {
+		for (const path of [
+			"/api/account/deletion",
+			"/api/account/api-keys/k_1",
+			"/api/account/api-keys/k_1/",
+			"/api/account/sftp",
+		]) {
+			expect([path, needsFreshSession("DELETE", path)]).toEqual([path, true]);
+		}
+		expect(needsFreshSession("GET", "/api/account/api-keys")).toBe(false);
 	});
 });

@@ -36,6 +36,7 @@ const MARKUP_CHARACTERS = /[<>{}]/;
  */
 const CSS_COLOR =
 	/^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([0-9a-z.%\s,/+-]*\))$/i;
+const OTHER_SITE = /^\/[/\\]/;
 const HTTP_URL = /^https?:\/\//i;
 const TRUE_WORDS = new Set(["1", "true", "yes", "on"]);
 const FALSE_WORDS = new Set(["0", "false", "no", "off"]);
@@ -57,8 +58,9 @@ const siteUrl = z
 	.trim()
 	.max(2048)
 	.refine((value) => {
-		if (value.startsWith("/") && !value.startsWith("//")) {
-			return !CONTROL_CHARACTERS.test(value);
+		if (value.startsWith("/")) {
+			// Browsers read `/\` like `//`: another site, not a path here.
+			return !(OTHER_SITE.test(value) || CONTROL_CHARACTERS.test(value));
 		}
 		if (!HTTP_URL.test(value)) {
 			return false;

@@ -191,6 +191,8 @@ describe("invalid brand env", () => {
 		for (const value of [
 			"javascript:alert(1)",
 			"//evil.example.com/logo.png",
+			"/\\evil.example.com/logo.png",
+			"/\t/evil.example.com/logo.png",
 			"ftp://example.com/logo.png",
 			"logo.png",
 			"https://",

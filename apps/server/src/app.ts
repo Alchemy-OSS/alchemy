@@ -109,18 +109,18 @@ function bodyLimitFor(path: string): number {
 	}
 	return DEFAULT_BODY_LIMIT;
 }
-/** Schemes `/polar/success` may redirect to (Expo Go only outside production). */
+/** App schemes `/polar/success` may open: never a web site (#191), Expo Go only outside production. */
 export function allowedNativeProtocols(
 	config: Pick<AppDeps["config"], "nativeAppOrigins" | "nodeEnv">
 ): Set<string> {
 	const protocols = new Set<string>([new URL(NATIVE_APP_URL).protocol]);
 	for (const origin of config.nativeAppOrigins) {
-		try {
+		if (URL.canParse(origin)) {
 			protocols.add(new URL(origin).protocol);
-		} catch {
-			// Not a URL; ignored.
 		}
 	}
+	protocols.delete("http:");
+	protocols.delete("https:");
 	if (config.nodeEnv !== "production") {
 		protocols.add("exp:");
 	}

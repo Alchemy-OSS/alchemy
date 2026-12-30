@@ -13,6 +13,43 @@ describe("safeNextPath", () => {
 		expect(safeNextPath("/\\evil.example")).toBe("/dashboard");
 		expect(safeNextPath(null)).toBe("/dashboard");
 	});
+	test("rejects targets that leave the panel once parsed", () => {
+		for (const next of [
+			"/\t/evil.example",
+			"/\n/evil.example",
+			"/\r/evil.example",
+			"/\t\\evil.example",
+			"/\t//evil.example",
+			"/.//evil.example",
+			"/deploy/..//evil.example",
+			"/%2e//evil.example",
+			"\t//evil.example",
+			" //evil.example",
+			"//[",
+		]) {
+			expect(String(safeNextPath(next))).toBe("/dashboard");
+		}
+	});
+	test("what it returns always resolves inside the panel", () => {
+		for (const next of [
+			"/\tdeploy",
+			"/deploy/../account",
+			"/@evil.example",
+			"/deploy?back=//evil.example",
+			"/deploy#//evil.example",
+		]) {
+			const path = String(safeNextPath(next));
+			expect(new URL(path, "https://panel.test").origin).toBe(
+				"https://panel.test"
+			);
+			expect(path.startsWith("/")).toBe(true);
+			expect(path.startsWith("//")).toBe(false);
+		}
+	});
+	test("keeps the query, the hash and encoded characters", () => {
+		const next = "/servers/a%2Fb?tab=files&path=%2Fcfg#top";
+		expect(String(safeNextPath(next))).toBe(next);
+	});
 });
 
 describe("routes", () => {

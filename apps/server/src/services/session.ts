@@ -116,15 +116,18 @@ const FRESH_SESSION_ROUTES: readonly [method: string, pattern: RegExp][] = [
 	["POST", /^\/api\/servers\/[^/]+\/(?:plan|checkout)\/?$/],
 	["*", /^\/api\/servers\/[^/]+\/members(?:\/|$)/],
 	["*", /^\/api\/invites(?:\/|$)/],
-	// v5 H7: account deletion must not run on a revoked, cookie-cached session.
+	// v5 H7: account deletion must not be asked for or called off on a
+	// revoked, cookie-cached session.
 	["POST", /^\/api\/account\/deletion\/?$/],
+	["DELETE", /^\/api\/account\/deletion\/?$/],
 	// v6 L8: a revoked session must not list or revoke sessions.
 	["*", /^\/api\/account\/sessions(?:\/|$)/],
-	// v6: minting or changing persistent credentials (API keys, SFTP, socket
-	// tickets) must not run on a revoked / password-reset session that the
-	// cookie cache still serves.
+	// v6: minting, changing or deleting persistent credentials (API keys,
+	// SFTP, socket tickets) must not run on a revoked / password-reset
+	// session that the cookie cache still serves.
 	["POST", /^\/api\/account\/(?:api-keys|sftp)\/?$/],
 	["PATCH", /^\/api\/account\/api-keys\/[^/]+\/?$/],
+	["DELETE", /^\/api\/account\/(?:api-keys\/[^/]+|sftp)\/?$/],
 	["POST", /^\/api\/ws-ticket\/?$/],
 	// The account webhook (#107): its secret and URL outlive the session.
 	["*", /^\/api\/account\/webhook(?:\/|$)/],
