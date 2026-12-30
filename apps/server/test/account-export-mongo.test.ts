@@ -29,6 +29,7 @@ describe("what an account export holds (#221)", () => {
 				subscriptionId: "sub_plan",
 			},
 			planAddons: {
+				closingSubscriptionIds: ["sub_closing"],
 				memoryPeriodEnd: new Date(MEMORY_END),
 				memorySubscriptionId: "sub_memory",
 				serversPeriodEnd: new Date(SERVERS_END),
@@ -56,6 +57,7 @@ describe("what an account export holds (#221)", () => {
 			["sub_memory", MEMORY_END],
 			["sub_servers", SERVERS_END],
 			["sub_storage", STORAGE_END],
+			["sub_closing", null],
 		]);
 	});
 

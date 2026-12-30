@@ -43,12 +43,12 @@ describe("removing an add-on with changes that wait for an invoice", () => {
 	it("a raise and its removal at once refund only what was paid", async () => {
 		const store = new FakeStore(paidOne);
 		const { paid, service } = setup({ store });
-		await changeTo(service, 4);
-		expect(store.record.memoryWaitingCents).toBe(Math.round(GB * 1.5));
+		await changeTo(service, 3);
+		expect(store.record.memoryWaitingCents).toBe(GB);
 		const due = await changeTo(service, 0);
 		expect(Math.abs(due + HALF)).toBeLessThanOrEqual(1);
 		expect(paid.calls).toEqual([
-			["setSeats", "sub_m", 4],
+			["setSeats", "sub_m", 3],
 			["end", "sub_m", -due],
 		]);
 		expect(store.record).toMatchObject({

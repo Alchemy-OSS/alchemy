@@ -32,9 +32,7 @@ export function addonMoney(
 	const periodEnd = memory ? stored.memoryPeriodEnd : stored.serversPeriodEnd;
 	const until = memory ? stored.memoryWaitingUntil : stored.serversWaitingUntil;
 	const waits =
-		periodEnd &&
-		periodEnd > now &&
-		until?.getTime() === periodEnd.getTime();
+		periodEnd && periodEnd > now && until?.getTime() === periodEnd.getTime();
 	const cents = memory ? stored.memoryWaitingCents : stored.serversWaitingCents;
 	return {
 		periodEnd,

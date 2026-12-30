@@ -191,7 +191,8 @@ describe("PlanAddonsService", () => {
 			await service.apply(
 				fakeServer({ status: "hibernated" }),
 				{
-					acceptedDueNowCents: Math.round(-GB * 0.5),
+					// With the credit of the first change, which no invoice has yet.
+					acceptedDueNowCents: 2 * Math.round(-GB * 0.5),
 					extraMemoryGb: 0,
 					extraServers: 0,
 				},

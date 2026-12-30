@@ -3,7 +3,6 @@ import {
 	GameServer,
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
-import type { GameServerPlanAddons } from "@alchemy/db/models/game-server-plan-addons";
 import {
 	EXTRA_MEMORY_ADDON_ID,
 	EXTRA_SERVERS_ADDON_ID,
@@ -29,6 +28,7 @@ import {
 	type PlanAddonSubscription,
 	type PlanAddonSubscriptions,
 } from "./plan-addon-polar";
+import { type AddonRecord, readRecord, recordPatch } from "./plan-addon-record";
 import { refundEndsPlan } from "./refunds";
 import { liftSuspension, suspendServer } from "./suspension";
 
@@ -82,51 +82,6 @@ interface Event {
 	paidOrderId: string | null;
 	serverId: string;
 	subscriptionId: string;
-}
-
-/**
- * One add-on of the server's record. No units with a subscription recorded:
- * its payment failed, and the units come back once it is paid.
- */
-interface AddonRecord {
-	periodEnd: Date | null;
-	subscriptionId: string | null;
-	units: number;
-}
-
-function readRecord(
-	addonId: PlanAddonId,
-	stored: GameServerPlanAddons
-): AddonRecord {
-	return addonId === EXTRA_MEMORY_ADDON_ID
-		? {
-				periodEnd: stored.memoryPeriodEnd,
-				subscriptionId: stored.memorySubscriptionId,
-				units: stored.extraMemoryGb,
-			}
-		: {
-				periodEnd: stored.serversPeriodEnd,
-				subscriptionId: stored.serversSubscriptionId,
-				units: stored.extraServers,
-			};
-}
-
-function recordPatch(
-	addonId: PlanAddonId,
-	record: AddonRecord
-): Partial<GameServerPlanAddons> {
-	if (addonId === EXTRA_MEMORY_ADDON_ID) {
-		return {
-			extraMemoryGb: record.units,
-			memoryPeriodEnd: record.periodEnd,
-			memorySubscriptionId: record.subscriptionId,
-		};
-	}
-	return {
-		extraServers: record.units,
-		serversPeriodEnd: record.periodEnd,
-		serversSubscriptionId: record.subscriptionId,
-	};
 }
 
 /**
@@ -231,8 +186,7 @@ export class PlanAddonWebhooks {
 		}
 		const stored = await this.records.get(serverId);
 		if (stored.closingSubscriptionIds.includes(subscriptionId)) {
-			// Removed: it only waits for its last invoice and must not renew.
-			return ended || live.ending ? undefined : payments.close(subscriptionId);
+			return await this.keepClosing(payments, subscriptionId, live);
 		}
 		const before = readRecord(addonId, stored);
 		const recorded = before.subscriptionId === subscriptionId;
@@ -263,6 +217,17 @@ export class PlanAddonWebhooks {
 				subscriptionId,
 				units,
 			});
+		}
+	}
+
+	/** Removed: it only waits for its last invoice and must not renew. */
+	private async keepClosing(
+		payments: PlanAddonSubscriptions,
+		subscriptionId: string,
+		live: PlanAddonSubscription
+	): Promise<void> {
+		if (!(live.ending || ENDED.has(live.status))) {
+			await payments.close(subscriptionId);
 		}
 	}
 

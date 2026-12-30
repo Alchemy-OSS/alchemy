@@ -166,11 +166,7 @@ export class PolarPlanAddonPayments
 				minSeats: quantity,
 				products: [productId],
 				seats: quantity,
-				successUrl: addonSuccessUrl(
-					this.options.successUrl,
-					serverId,
-					addonId
-				),
+				successUrl: addonSuccessUrl(this.options.successUrl, serverId, addonId),
 			});
 			return { id: checkout.id, url: checkout.url };
 		} catch (error) {

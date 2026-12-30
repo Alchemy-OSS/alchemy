@@ -83,6 +83,10 @@ export async function buildAccountExport(
 			[planAddons?.memorySubscriptionId, planAddons?.memoryPeriodEnd],
 			[planAddons?.serversSubscriptionId, planAddons?.serversPeriodEnd],
 			[planStorage?.subscriptionId, planStorage?.periodEnd],
+			// Removed add-ons whose last invoice is still to come.
+			...(planAddons?.closingSubscriptionIds ?? []).map(
+				(id) => [id, null] as const
+			),
 		] as const) {
 			if (id) {
 				entries.push({
