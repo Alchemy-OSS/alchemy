@@ -45,6 +45,7 @@ import {
 	useFeatures,
 	usePlanAvailability,
 } from "@/lib/use-billing";
+import { useCheckoutRedirect } from "@/lib/use-checkout";
 import { tierPlan } from "@/lib/value-tier";
 import { showsTf2Promo } from "@/lib/xpromo";
 
@@ -229,11 +230,11 @@ export function DeployWizard() {
 	// The summary and checkout total charge the chosen location's price.
 	const pricedPlan = tierPlan(serverPlan(draft), tier.chosen, tier.offer);
 
-	// A successful create always navigates away; stay busy until it does so a
-	// second click during the (slow) redirect cannot create a duplicate server.
+	// Busy until a successful create left the page: a second click makes no second server.
 	const [redirecting, setRedirecting] = useState(false);
 	// Synchronous latch: blocks a second submit before React re-renders.
 	const submittingRef = useRef<boolean>(false);
+	const goToCheckout = useCheckoutRedirect();
 	const idempotencyKey = useRef(""); // One per submit attempt (Idempotency-Key).
 	const create = useMutation({
 		mutationFn: (input: CreateServerInput) =>
@@ -259,8 +260,7 @@ export function DeployWizard() {
 			await queryClient.invalidateQueries({ queryKey: queryKeys.servers });
 			queryClient.invalidateQueries({ queryKey: queryKeys.account });
 			if (checkoutUrl) {
-				toast.loading("Redirecting to checkout…");
-				window.location.assign(checkoutUrl);
+				goToCheckout(server.id, checkoutUrl);
 				return;
 			}
 			// The panel opens with this answer's server instead of asking again.

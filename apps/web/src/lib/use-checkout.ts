@@ -7,12 +7,14 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
+import { routes } from "@/lib/routes";
 
 interface CheckoutDeps {
 	checkout: (serverId: string) => Promise<CheckoutResponse>;
@@ -44,6 +46,38 @@ export function checkoutMutationOptions(
 		onError: (error) =>
 			toast.error(`Could not open checkout: ${errorMessage(error)}`),
 	};
+}
+
+/**
+ * Sends the browser to a new server's checkout. Back from that page
+ * (back-forward cache) shows this page as it was left, busy for good: it
+ * then opens the server's own page, which offers the same checkout again
+ * (#214). Unlocking the form instead could create a second server.
+ */
+export function useCheckoutRedirect() {
+	const router = useRouter();
+	const left = useRef<{ serverId: string; toastId: number | string } | null>(
+		null
+	);
+	useEffect(() => {
+		const onShow = (event: PageTransitionEvent) => {
+			if (event.persisted && left.current) {
+				const { serverId, toastId } = left.current;
+				left.current = null;
+				toast.dismiss(toastId);
+				router.push(routes.server(serverId));
+			}
+		};
+		window.addEventListener("pageshow", onShow);
+		return () => window.removeEventListener("pageshow", onShow);
+	}, [router]);
+	return useCallback((serverId: string, checkoutUrl: string) => {
+		left.current = {
+			serverId,
+			toastId: toast.loading("Redirecting to checkout…"),
+		};
+		window.location.assign(checkoutUrl);
+	}, []);
 }
 
 /**
