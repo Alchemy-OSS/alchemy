@@ -215,10 +215,11 @@ async function finalBackupStep(
 			await deleteUnpaid(deps, server.id, "after its final backup");
 			return "deleted";
 		}
-	} else if (deps.isConnected(server.id)) {
-		if (await startFinalBackup(deps, server.id, now)) {
-			return "backup_started";
-		}
+	} else if (
+		deps.isConnected(server.id) &&
+		(await startFinalBackup(deps, server.id, now))
+	) {
+		return "backup_started";
 	}
 	if (!timedOut) {
 		return "waiting";
