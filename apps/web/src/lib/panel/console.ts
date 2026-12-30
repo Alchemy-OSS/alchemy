@@ -293,6 +293,19 @@ export function mergeConsoleHistory(
 	return merged.length > limit ? merged.slice(merged.length - limit) : merged;
 }
 
+/**
+ * What the console shows after a full scrollback of `lines` arrived. An
+ * empty one keeps the lines on screen: the API has none yet (it was just
+ * restarted, the game's machine is not back), the game did not lose them.
+ */
+export function scrollbackToShow(
+	shown: string[],
+	lines: string[],
+	limit: number
+): string[] {
+	return lines.length === 0 ? shown : lines.slice(-limit);
+}
+
 /** "3 of 12", "No matches" or the plain-view line count. */
 export function searchStatusText(
 	term: string,

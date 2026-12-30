@@ -28,7 +28,13 @@ export type FsOp =
 			mode: number | null;
 	  }
 	| { op: "rename"; from: string; to: string }
-	| { op: "copy"; from: string; to: string }
+	/**
+	 * Copy into `temp` (next to `to`), then give it its name: a copy that
+	 * fails leaves nothing behind, and an existing file is never replaced.
+	 */
+	| { op: "copy"; from: string; temp: string; to: string }
+	/** Bytes of all files at or below `path`. Never follows symlinks. */
+	| { op: "treeBytes"; path: string }
 	| { op: "remove"; path: string }
 	| { op: "chmod"; path: string; mode: number }
 	/** Create a new file (exclusive) of `size` bytes; returns its identity. */
@@ -61,15 +67,23 @@ export type FsOp =
 	| { op: "readText"; path: string; maxBytes: number }
 	/** Read up to `length` bytes of a regular file at `offset` (base64). */
 	| { op: "readChunk"; path: string; offset: number; length: number }
-	/** Describe one entry (lstat: a symlink is reported as such). */
-	| { op: "stat"; path: string; rel: string; text: TextSniff }
-	/** Describe the entries of a directory, skipping names containing `hide`. */
+	/**
+	 * Describe one entry (lstat: a symlink is reported as such, with
+	 * `linkTo` when it leads to a file or folder inside `root` whose path
+	 * holds no `hide` fragment).
+	 */
+	| ({ op: "stat"; path: string; rel: string } & DescribeRules)
+	/**
+	 * Describe the entries of a directory, skipping names containing `hide`.
+	 * Above `max` entries: folders first, then the first names.
+	 */
 	| {
 			op: "list";
 			path: string;
 			rel: string;
 			hide: string[];
 			max: number;
+			root: string;
 			text: TextSniff;
 	  }
 	/**
@@ -143,6 +157,14 @@ export type FsOp =
 export interface TextSniff {
 	maxBytes: number;
 	sniffBytes: number;
+}
+
+/** What describing an entry needs besides its path. */
+export interface DescribeRules {
+	hide: string[];
+	/** Real path of the data root: links out of it get no `linkTo`. */
+	root: string;
+	text: TextSniff;
 }
 
 export interface FileIdentity {

@@ -14,6 +14,7 @@ import {
 	BackupUploadParamsSchema,
 	BackupUploadResultSchema,
 } from "./backups-offsite";
+import { ContainerSettingsSchema } from "./container-settings";
 import { CrashReportSchema } from "./crashes";
 import {
 	DatabaseCreateParamsSchema,
@@ -32,7 +33,6 @@ import { FsWriteTextParamsSchema } from "./file-write";
 import { EgressStatusSchema, SnatStatusSchema } from "./fleet";
 import { ContainerCommandSchema } from "./game-command";
 import {
-	CapabilitySchema,
 	DEFAULT_CONTAINER_CAP_ADD,
 	DEFAULT_CONTAINER_PIDS_LIMIT,
 	ExtraMountSchema,
@@ -190,6 +190,11 @@ export type Stats = z.infer<typeof StatsSchema>;
 export const FileEntrySchema = z.object({
 	/** True when the agent considers it safe to open in the text editor. */
 	editable: z.boolean(),
+	/**
+	 * Symlinks only: what the link leads to. Missing on a dead link, a link
+	 * out of the server's files and on older agents.
+	 */
+	linkTo: z.enum(["file", "directory"]).optional(),
 	/** Octal permission string, e.g. "644". */
 	mode: z.string().max(8),
 	modifiedAt: z.number(),
@@ -245,27 +250,6 @@ export const RuntimePortSchema = z.object({
 	public: z.boolean().default(true),
 });
 export type RuntimePort = z.infer<typeof RuntimePortSchema>;
-
-/**
- * Container hardening settings (v3 H2), applied by agents with feature
- * "hardened-runtime" (older agents ignore them). Defaults match the
- * catalog defaults, see `gameContainerLimits` in `@alchemy/shared/games`.
- */
-export const ContainerSettingsSchema = z.object({
-	/** Capabilities added back after `--cap-drop ALL`. */
-	capAdd: z
-		.array(CapabilitySchema)
-		.max(32)
-		.default(() => [...DEFAULT_CONTAINER_CAP_ADD]),
-	/** `--pids-limit`. */
-	pidsLimit: z
-		.number()
-		.int()
-		.min(64)
-		.max(65_536)
-		.default(DEFAULT_CONTAINER_PIDS_LIMIT),
-});
-export type ContainerSettings = z.infer<typeof ContainerSettingsSchema>;
 
 /**
  * v3 H2/H4: the Docker bridge every game container joins ("hardened-runtime" agents create it,

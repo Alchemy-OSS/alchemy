@@ -272,17 +272,18 @@ export const FULL_LISTING = 10_000;
 
 /** Why `path` cannot be downloaded, given its folder's list; null when it can. */
 export function downloadProblem(
-	entries: readonly Pick<FileEntry, "path" | "type">[],
+	entries: readonly Pick<FileEntry, "linkTo" | "path" | "type">[],
 	path: string
 ): string | null {
 	const entry = entries.find((item) => item.path === path);
 	if (!entry) {
 		return entries.length >= FULL_LISTING ? null : "It is no longer there";
 	}
-	if (entry.type === "directory") {
+	const kind = entry.linkTo ?? entry.type;
+	if (kind === "directory") {
 		return "It is a folder. Compress it first";
 	}
-	return entry.type === "file"
+	return kind === "file"
 		? null
-		: "It is a link to another file. Download that file instead";
+		: "It is a link that leads nowhere or out of this server's files";
 }

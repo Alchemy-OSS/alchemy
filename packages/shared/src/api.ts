@@ -749,7 +749,7 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 
 /** Server -> browser frames on /api/servers/:id/ws. */
 export const ServerSocketMessageSchema = z.discriminatedUnion("type", [
-	/** Sent once on connect. */
+	/** First frame; sent again when older console lines came in later. */
 	z.object({
 		consoleLines: z.array(z.string()),
 		server: GameServerDtoSchema,

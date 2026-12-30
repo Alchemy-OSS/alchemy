@@ -423,7 +423,7 @@ export function createFileRoutes(deps: AppDeps) {
 		const { serverId } = await readable(c);
 		const { path } = readQuery(c, requiredPathQuery);
 		const stat = await hub.call(serverId, "fs.stat", { path });
-		if (stat.type !== "file") {
+		if ((stat.linkTo ?? stat.type) !== "file") {
 			throw badRequest(
 				"Only regular files can be downloaded (compress folders first)"
 			);

@@ -34,7 +34,11 @@ function fsWorker(
 ): FsOpResult[] {
 	const safeFs = parts.safeFs(fs, path);
 	const { describe, list, readChunk, readText } = parts.read(fs, path, safeFs);
-	const { holdsHidden, merge, sanitize } = parts.tree(fs, path, safeFs);
+	const { holdsHidden, merge, sanitize, treeBytes } = parts.tree(
+		fs,
+		path,
+		safeFs
+	);
 	const { findLevelRoots, worldScan } = parts.worlds(path, safeFs);
 	const { crashReport } = parts.crash(fs, path, safeFs);
 	const { searchGrep, searchWalk } = parts.search(fs, path, safeFs);
@@ -72,13 +76,32 @@ function fsWorker(
 				fs.renameSync(op.from, op.to);
 				break;
 			case "copy":
-				fs.cpSync(op.from, op.to, {
-					errorOnExist: true,
-					force: false,
-					preserveTimestamps: true,
-					recursive: true,
-					verbatimSymlinks: true,
-				});
+				try {
+					fs.cpSync(op.from, op.temp, {
+						errorOnExist: true,
+						force: false,
+						preserveTimestamps: true,
+						recursive: true,
+						verbatimSymlinks: true,
+					});
+					if (fs.lstatSync(op.temp).isDirectory()) {
+						fs.renameSync(op.temp, op.to);
+					} else {
+						// A link, unlike a rename, never replaces its target.
+						fs.linkSync(op.temp, op.to);
+						fs.rmSync(op.temp, { force: true });
+					}
+				} catch (error) {
+					try {
+						fs.rmSync(op.temp, { force: true, recursive: true });
+					} catch {
+						// The sweep of old leftovers removes it later.
+					}
+					throw error;
+				}
+				break;
+			case "treeBytes":
+				result = treeBytes(op.path);
 				break;
 			case "remove":
 				fs.rmSync(op.path, { force: true, recursive: true });
@@ -115,7 +138,7 @@ function fsWorker(
 				result = readChunk(op);
 				break;
 			case "stat":
-				result = describe(op.path, op.rel, op.text);
+				result = describe(op.path, op.rel, op);
 				break;
 			case "list":
 				result = list(op);

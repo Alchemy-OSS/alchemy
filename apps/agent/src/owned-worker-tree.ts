@@ -46,6 +46,27 @@ export function fsWorkerTree(
 		}
 		return false;
 	};
+	const treeBytes = (top: string): number => {
+		const st = fs.lstatSync(top);
+		if (!st.isDirectory()) {
+			return st.size;
+		}
+		let total = 0;
+		const pending = [top];
+		while (pending.length > 0) {
+			const current = pending.pop() as string;
+			for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+				const abs = path.join(current, entry.name);
+				if (entry.isDirectory()) {
+					pending.push(abs);
+				} else if (entry.isFile()) {
+					// A file that vanished meanwhile needs no space.
+					total += lstatOrNull(abs)?.size ?? 0;
+				}
+			}
+		}
+		return total;
+	};
 	/** Returns 1 when the entry was removed, otherwise the count below it. */
 	const sanitizeEntry = (entry: string, rules: SanitizeRules): number => {
 		if (isHiddenName(path.basename(entry), rules.hide)) {
@@ -131,5 +152,5 @@ export function fsWorkerTree(
 		}
 		return skipped;
 	};
-	return { holdsHidden, merge, sanitize };
+	return { holdsHidden, merge, sanitize, treeBytes };
 }

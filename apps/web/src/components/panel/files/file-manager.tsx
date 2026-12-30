@@ -40,6 +40,7 @@ import {
 	toggleSelected,
 	typeAheadIndex,
 } from "@/lib/panel/files-list";
+import { leadsToFile, leadsToFolder, pathTarget } from "@/lib/panel/files-open";
 import {
 	BULK_DOWNLOAD_MAX,
 	childToward,
@@ -49,7 +50,6 @@ import {
 	type TransferItem,
 	visibleRecentFiles,
 } from "@/lib/panel/files-ops";
-import { formatBytes } from "@/lib/panel/format";
 import {
 	dirname,
 	filesHref,
@@ -89,6 +89,7 @@ import {
 	QuickAccess,
 	WriteMenus,
 } from "./file-toolbar";
+import { ListFooter } from "./list-footer";
 import { UploadQueue } from "./upload-queue";
 import { useFileDrag } from "./use-file-drag";
 import {
@@ -256,7 +257,7 @@ function FileBrowser({
 
 	const openEntry = useCallback(
 		(entry: FileEntry) => {
-			if (entry.type === "directory") {
+			if (leadsToFolder(entry)) {
 				navigate(entry.path);
 			} else if (entry.editable) {
 				onOpenFile(entry.path);
@@ -325,7 +326,7 @@ function FileBrowser({
 			const picked = latest.current.visible.filter((entry) =>
 				chosen.has(entry.path)
 			);
-			const files = picked.filter((entry) => entry.type !== "directory");
+			const files = picked.filter((entry) => !leadsToFolder(entry));
 			if (files.length < picked.length || files.length > BULK_DOWNLOAD_MAX) {
 				toast.message(
 					`Folders and more than ${BULK_DOWNLOAD_MAX} files download as one archive`,
@@ -528,12 +529,12 @@ function FileBrowser({
 					queryFn: () => api.files.list(server.id, parent),
 					queryKey: panelKeys.files(server.id, parent),
 				});
-				const entry = data.entries.find((item) => item.path === target);
-				if (!entry) {
+				const kind = pathTarget(data.entries, target);
+				if (kind === "missing") {
 					toast.error(`Nothing at /${target}`);
-				} else if (entry.type === "directory") {
+				} else if (kind === "folder") {
 					navigate(target);
-				} else if (entry.editable) {
+				} else if (kind === "editor") {
 					onOpenFile(target);
 				} else if (parent === dir) {
 					select(cursorOn(target), true);
@@ -712,7 +713,7 @@ function FileBrowser({
 			? visible.find((entry) => selection.selected.has(entry.path))
 			: undefined;
 	const extractable =
-		onlySelected?.type === "file" && isArchive(onlySelected.name)
+		onlySelected && leadsToFile(onlySelected) && isArchive(onlySelected.name)
 			? onlySelected
 			: null;
 	const onExtract = useCallback(() => {
@@ -723,10 +724,6 @@ function FileBrowser({
 	const cutPaths = useMemo(
 		() => new Set(clipboard?.mode === "move" ? clipboard.paths : []),
 		[clipboard]
-	);
-	const totalSize = (entries ?? []).reduce(
-		(sum, e) => sum + (e.type === "file" ? e.size : 0),
-		0
 	);
 	const showClipboard = clipboard !== null && canWrite;
 	const bars =
@@ -901,16 +898,7 @@ function FileBrowser({
 				</ContextMenuContent>
 			</ContextMenu>
 
-			{entries ? (
-				<p className="text-muted-foreground text-xs">
-					{entries.length} item{entries.length === 1 ? "" : "s"} ·{" "}
-					{formatBytes(totalSize)} in files
-					<span className="hidden sm:inline">
-						{" "}
-						· right-click for more actions · press ? for the keys
-					</span>
-				</p>
-			) : null}
+			{entries ? <ListFooter entries={entries} /> : null}
 
 			<FileDialogs
 				dir={dir}

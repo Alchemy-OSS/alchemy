@@ -29,6 +29,8 @@ interface Subscriber {
 export class ServerBus {
 	private readonly listeners = new Map<string, Set<Subscriber>>();
 	private readonly consoles = new Map<string, RingBuffer>();
+	/** Servers whose scrollback holds the agent's own history. */
+	private readonly seeded = new Set<string>();
 	private readonly stats = new Map<string, Stats>();
 	private readonly players = new Map<string, PlayersSnapshot>();
 	private readonly disks = new Map<string, DiskFrame>();
@@ -280,7 +282,13 @@ export class ServerBus {
 	/** Seed the scrollback (e.g. from `console.history`) without broadcasting. */
 	seedConsole(serverId: string, lines: string[]): void {
 		this.consoleBuffer(serverId).replace(lines);
+		this.seeded.add(serverId);
 		this.lastActivity.set(serverId, Date.now());
+	}
+
+	/** False when the scrollback has only what arrived since this start. */
+	isConsoleSeeded(serverId: string): boolean {
+		return this.seeded.has(serverId);
 	}
 
 	consoleTail(serverId: string, count?: number): string[] {
@@ -305,6 +313,7 @@ export class ServerBus {
 	/** Forget caches for a destroyed server. */
 	clear(serverId: string): void {
 		this.consoles.delete(serverId);
+		this.seeded.delete(serverId);
 		this.stats.delete(serverId);
 		this.players.delete(serverId);
 		this.disks.delete(serverId);
@@ -323,6 +332,7 @@ export class ServerBus {
 		this.disks.delete(serverId);
 		if (this.subscriberCount(serverId) === 0) {
 			this.consoles.delete(serverId);
+			this.seeded.delete(serverId);
 			this.lastActivity.delete(serverId);
 		}
 	}

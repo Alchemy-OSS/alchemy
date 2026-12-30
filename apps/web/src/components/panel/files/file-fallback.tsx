@@ -2,6 +2,7 @@ import type { FileEntry } from "@alchemy/shared/protocol";
 
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
+import { leadsToFolder } from "@/lib/panel/files-open";
 import { formatBytes } from "@/lib/panel/format";
 
 const UNSUPPORTED_CODES = new Set([
@@ -46,7 +47,7 @@ export function classify(
 	error: unknown,
 	ready: boolean
 ): EditorView {
-	if (entry?.type === "directory") {
+	if (entry && leadsToFolder(entry)) {
 		return "directory";
 	}
 	if (entry !== undefined && !entry.editable) {

@@ -28,6 +28,7 @@ import {
 import { Fragment, useCallback } from "react";
 
 import { Keys } from "@/components/keys";
+import { leadsToFile, leadsToFolder } from "@/lib/panel/files-open";
 import { isArchive } from "@/lib/panel/paths";
 
 import { usePanel } from "../panel-context";
@@ -71,7 +72,7 @@ export type BulkActionKey =
 /** Actions for an entry; without `canWrite` (files.write) only read actions. */
 export function entryActions(entry: FileEntry, canWrite = true): EntryAction[] {
 	const actions: EntryAction[] = [];
-	if (entry.type === "directory") {
+	if (leadsToFolder(entry)) {
 		actions.push({ icon: FolderOpen, key: "open", label: "Open" });
 	} else {
 		if (entry.editable) {
@@ -106,7 +107,7 @@ export function entryActions(entry: FileEntry, canWrite = true): EntryAction[] {
 		{ icon: CopyPlus, key: "copy", label: "Copy to…" },
 		{ icon: Archive, key: "compress", label: "Compress…", separator: true }
 	);
-	if (entry.type === "file" && isArchive(entry.name)) {
+	if (leadsToFile(entry) && isArchive(entry.name)) {
 		actions.push({ icon: ArchiveRestore, key: "extract", label: "Extract…" });
 	}
 	actions.push(

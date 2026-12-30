@@ -45,6 +45,7 @@ import { handleUnresponsiveEvent } from "../services/unresponsive";
 import type { AgentHookObservers } from "./agent-observers";
 import { createAgentStatusHandlers } from "./agent-status-events";
 import { createConsoleArrival } from "./console-arrival";
+import { seedConsoleFromAgent } from "./console-seed";
 import { helloUpdate } from "./hello-update";
 import type { TunnelHooks, TunnelHub } from "./hub";
 import { createOfflineWatch } from "./offline-watch";
@@ -61,8 +62,6 @@ const REJECT_HELLO: ReadonlySet<ServerStatus> = new Set([
 ]);
 
 const LAST_SEEN_THROTTLE_MS = 60_000;
-/** itzg / vanilla: `Starting minecraft server version 26.3` (v4 F7). */
-const CONSOLE_SEED_LINES = 500;
 
 /**
  * v5 B7: the agent reports why a game stayed stopped (e.g. "Minecraft
@@ -451,22 +450,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 						})
 					);
 			}
-			if (bus.consoleSize(serverId) > 0) {
-				return;
-			}
-			try {
-				const { lines } = await deps
-					.getHub()
-					.call(serverId, "console.history", { lines: CONSOLE_SEED_LINES });
-				if (bus.consoleSize(serverId) === 0) {
-					bus.seedConsole(serverId, lines);
-				}
-			} catch (error) {
-				log.debug("console seed failed", {
-					error: errorMessage(error),
-					serverId,
-				});
-			}
+			await seedConsoleFromAgent({ bus, hub: deps.getHub(), store }, serverId);
 		},
 
 		async onRequest(serverId, method, params, meta) {

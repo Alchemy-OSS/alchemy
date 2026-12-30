@@ -1,5 +1,5 @@
-import { type FileHandle, lstat, opendir, stat } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { type FileHandle, stat } from "node:fs/promises";
+import { dirname } from "node:path";
 import {
 	UPLOAD_TEMP_MAX_AGE_MS,
 	UPLOAD_TEMP_SWEEP_INTERVAL_MS,
@@ -10,6 +10,7 @@ import { createLogger } from "./log";
 import { createOwnedFile } from "./owned";
 import type { FsOp } from "./owned-ops";
 import { assertNotRoot } from "./paths";
+import { isStaleTemp, UPLOAD_TEMP_MARKER, walkTemps } from "./temp-sweep";
 import { randomId } from "./util";
 
 const log = createLogger("uploads");
@@ -17,17 +18,7 @@ const log = createLogger("uploads");
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024 * 1024;
 export const UPLOAD_TTL_MS = 60 * 60 * 1000;
 const MAX_CONCURRENT_UPLOADS = 16;
-/** Marker in temp upload file names: `<target>.alchemy-upload-<id>`. */
-export const UPLOAD_TEMP_MARKER = ".alchemy-upload-";
-const SWEEP_MAX_DEPTH = 32;
-const SWEEP_MAX_ENTRIES = 500_000;
-const SWEEP_YIELD_EVERY = 1000;
 const SWEEP_REMOVE_BATCH = 100;
-
-const yieldToLoop = () =>
-	new Promise<void>((resolve) => {
-		setImmediate(resolve);
-	});
 
 interface Upload {
 	/** Unique chunk offsets already written -> length (retries are idempotent). */
@@ -43,40 +34,6 @@ interface Upload {
 	tail: Promise<unknown>;
 	target: string;
 	temp: string;
-}
-
-/**
- * Yield every regular file under `root` whose name carries the temp upload
- * marker. Symlinks are never followed; at most {@link SWEEP_MAX_DEPTH}
- * levels and {@link SWEEP_MAX_ENTRIES} entries are visited, yielding to the
- * event loop every {@link SWEEP_YIELD_EVERY} entries.
- */
-async function* walkTempFiles(root: string): AsyncGenerator<string> {
-	const stack: { depth: number; dir: string }[] = [{ depth: 0, dir: root }];
-	let seen = 0;
-	while (stack.length > 0 && seen <= SWEEP_MAX_ENTRIES) {
-		const { depth, dir } = stack.pop() as { depth: number; dir: string };
-		const handle = await opendir(dir).catch(() => null);
-		if (!handle) {
-			continue;
-		}
-		for await (const entry of handle) {
-			seen += 1;
-			if (seen > SWEEP_MAX_ENTRIES) {
-				break;
-			}
-			if (seen % SWEEP_YIELD_EVERY === 0) {
-				await yieldToLoop();
-			}
-			const path = join(dir, entry.name);
-			const descend = entry.isDirectory() && depth < SWEEP_MAX_DEPTH;
-			if (descend) {
-				stack.push({ depth: depth + 1, dir: path });
-			} else if (entry.isFile() && entry.name.includes(UPLOAD_TEMP_MARKER)) {
-				yield path;
-			}
-		}
-	}
 }
 
 /** Chunked uploads: temp file written at offsets, size checked, atomically renamed. */
@@ -371,34 +328,37 @@ export class UploadManager {
 		const root = (await this.files.resolve("")).abs;
 		const active = new Set([...this.uploads.values()].map((u) => u.temp));
 		const stale: string[] = [];
-		for await (const path of walkTempFiles(root)) {
-			if (active.has(path)) {
+		// One by one: a folder that cannot be removed must not keep the rest.
+		const batches: string[][] = [];
+		for await (const entry of walkTemps(root)) {
+			if (
+				active.has(entry.path) ||
+				!(await isStaleTemp(entry, now, maxAgeMs))
+			) {
 				continue;
 			}
-			try {
-				const st = await lstat(path);
-				if (st.isFile() && now - st.mtimeMs > maxAgeMs) {
-					stale.push(path);
-				}
-			} catch {
-				// Vanished meanwhile.
+			if (entry.kind === "upload") {
+				stale.push(entry.path);
+			} else {
+				batches.push([entry.path]);
 			}
 		}
-		let removed = 0;
 		for (let i = 0; i < stale.length; i += SWEEP_REMOVE_BATCH) {
-			const batch = stale
-				.slice(i, i + SWEEP_REMOVE_BATCH)
-				// An upload may have started for that exact path meanwhile.
-				.filter((path) => !this.isActiveTemp(path));
+			batches.push(stale.slice(i, i + SWEEP_REMOVE_BATCH));
+		}
+		let removed = 0;
+		for (const paths of batches) {
+			// An upload may have started for that exact path meanwhile.
+			const batch = paths.filter((path) => !this.isActiveTemp(path));
 			try {
 				await this.files.runOps(batch.map((path) => ({ op: "remove", path })));
 				removed += batch.length;
 			} catch (error) {
-				log.warn("failed to remove stale upload temp files", error);
+				log.warn("failed to remove stale temp files", error);
 			}
 		}
-		if (removed > 0 || stale.length > 0) {
-			log.info("removed stale upload temp files", { removed });
+		if (batches.length > 0) {
+			log.info("removed stale temp files", { removed });
 		}
 		return removed;
 	}

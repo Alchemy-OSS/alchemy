@@ -4,12 +4,9 @@
  * Pure; used by ./docker.ts.
  */
 import { createHash } from "node:crypto";
+import type { ContainerSettings } from "@alchemy/shared/container-settings";
 import { DEFAULT_STOP_TIMEOUT_SECONDS } from "@alchemy/shared/games";
-import type {
-	ContainerSettings,
-	GameRuntimeConfig,
-	RuntimePort,
-} from "@alchemy/shared/protocol";
+import type { GameRuntimeConfig, RuntimePort } from "@alchemy/shared/protocol";
 import {
 	GAME_NETWORK_BRIDGE_INTERFACE,
 	GAME_NETWORK_NAME,

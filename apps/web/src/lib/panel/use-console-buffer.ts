@@ -2,7 +2,11 @@
 
 import { useCallback, useMemo, useRef } from "react";
 
-import { formatLocalEcho, mergeConsoleHistory } from "./console";
+import {
+	formatLocalEcho,
+	mergeConsoleHistory,
+	scrollbackToShow,
+} from "./console";
 
 /** Lines of console scrollback kept in the browser. */
 export const CONSOLE_BUFFER_LINES = 5000;
@@ -24,7 +28,7 @@ export interface ConsoleBuffer {
 	getLines: () => string[];
 	/** Merge a longer server history in front of the buffer. */
 	loadHistory: (history: string[]) => void;
-	/** Replace the buffer with the newest lines of a full scrollback. */
+	/** Replace the buffer with the newest lines of a full scrollback, unless that is empty. */
 	replace: (lines: string[]) => void;
 	/** Subscribe to output. The listener first receives a "reset" with the current buffer. */
 	subscribe: (listener: ConsoleListener) => () => void;
@@ -68,7 +72,8 @@ export function useConsoleBuffer(): ConsoleBuffer {
 	);
 
 	const replace = useCallback(
-		(lines: string[]) => reset(lines.slice(-CONSOLE_BUFFER_LINES)),
+		(lines: string[]) =>
+			reset(scrollbackToShow(linesRef.current, lines, CONSOLE_BUFFER_LINES)),
 		[reset]
 	);
 

@@ -6,6 +6,7 @@ import {
 	TEXT_FILE_MAX_BYTES,
 } from "@alchemy/shared/protocol";
 import { compressPaths, extractArchive } from "./archive";
+import { copyPath } from "./copy";
 import { AgentError, isErrno, toAgentError } from "./errors";
 import { dropsTo, runFsOps, runFsRead } from "./owned";
 import type {
@@ -44,6 +45,8 @@ export interface DiskGuard {
 
 export interface FileManagerOptions {
 	disk?: DiskGuard;
+	/** Free bytes of the disk a copy goes to (tests; default: statfs). */
+	freeBytes?: (path: string) => Promise<number>;
 	/**
 	 * Never hand the data root to the file owner. Set for an adopted server
 	 * (systemd runtime): its root is the host's own game folder, whose parent
@@ -66,6 +69,7 @@ export class FileManager {
 	readonly root: string;
 	private readonly getOwner: () => Owner | null;
 	private readonly disk: DiskGuard | undefined;
+	private readonly freeBytes: FileManagerOptions["freeBytes"];
 	private readonly pullGuard: PullGuard;
 	private readonly keepRootOwner: boolean;
 
@@ -77,6 +81,7 @@ export class FileManager {
 		this.root = root;
 		this.getOwner = getOwner;
 		this.disk = options.disk;
+		this.freeBytes = options.freeBytes;
 		this.pullGuard = options.pullGuard ?? {};
 		this.keepRootOwner = options.keepRootOwner ?? false;
 	}
@@ -143,6 +148,7 @@ export class FileManager {
 				op: "list",
 				path: dir.abs,
 				rel: dir.rel,
+				root: (await this.resolve("")).abs,
 				text: TEXT_SNIFF,
 			});
 			entries.sort((a, b) => {
@@ -161,9 +167,11 @@ export class FileManager {
 		return this.wrap(async () => {
 			const target = await this.resolve(rel, false);
 			return await this.read<FileEntry>({
+				hide: hiddenMarkers(),
 				op: "stat",
 				path: target.abs,
 				rel: target.rel,
+				root: (await this.resolve("")).abs,
 				text: TEXT_SNIFF,
 			});
 		});
@@ -337,10 +345,8 @@ export class FileManager {
 				throw new AgentError("already_exists", "Destination already exists");
 			}
 			await this.assertHoldsNoHidden(source, "copy");
-			await this.runOps([
-				{ op: "mkdirp", path: dirname(dest.abs) },
-				{ from: source.abs, op: "copy", to: dest.abs },
-			]);
+			await this.assertDiskNotFull("copy files");
+			await copyPath(this, source.abs, dest.abs, this.freeBytes);
 			return { ok: true as const };
 		});
 	}
