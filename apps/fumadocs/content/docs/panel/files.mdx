@@ -60,6 +60,8 @@ files** permission (see the [API reference](/docs/api/files)).
 Drag files onto the file list, or use **Upload**. Files go into the current folder.
 
 - Up to **2 GB per request**; you can upload many files at once.
+- With many small files the queue can reach the rate limit. It then waits a few
+  seconds and goes on by itself. Keep the browser tab open until it is done.
 - The server streams uploads to the agent in 512 KB chunks, and each file is
   written atomically. A half-finished upload never replaces an existing file.
 - Uploaded files are given to the game's user (`1000:1000`), so the game can read
@@ -102,6 +104,12 @@ Files the agent considers safe to edit (text files up to **5 MB**) open in the
 built-in Monaco editor, with syntax highlighting for `.properties`, `.json`,
 `.yml`, `.cfg`, `.toml` and more. Press <kbd>Ctrl/⌘</kbd>+<kbd>S</kbd> to save.
 Saves are atomic.
+
+If the game, SFTP or another member changed the file after you opened it, the
+panel doesn't save over it. It asks whether to reload the new version or
+overwrite it with yours. A file that isn't saved as UTF-8 text (some older game
+configs aren't) doesn't open in the editor, because a save would break its
+accented letters. Download it to edit it.
 
 Most games only read their config at startup, so **restart** after you save.
 

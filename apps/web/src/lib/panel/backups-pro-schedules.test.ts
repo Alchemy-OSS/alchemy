@@ -272,6 +272,12 @@ describe("schedules: search, duplicate, order", () => {
 		expect(input.steps[0]).not.toBe(source.steps[0]);
 	});
 
+	test("the copy of an event, after or one-time schedule keeps what starts it", () => {
+		const trigger = { at: "2026-12-31T20:00", kind: "once" } as const;
+		const source: ScheduleDto = { ...(list[0] as ScheduleDto), trigger };
+		expect(duplicateScheduleInput(source, list).trigger).toEqual(trigger);
+	});
+
 	test("soonest first, paused last", () => {
 		const order = sortByNextRun([
 			schedule("late", { nextRunAt: "2026-11-25T00:00:00.000Z" }),

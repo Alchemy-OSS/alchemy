@@ -78,6 +78,12 @@ export interface GameServerBillingReview {
 	 * about, so its end is not a second event. Null once it is resumed.
 	 */
 	canceledSubscriptionId?: string | null;
+	/**
+	 * Issue #165: the subscription set to end at `currentPeriodEnd` (canceled
+	 * at period end). Only counts while it is the bound `subscriptionId`, so
+	 * a new subscription clears it. Null once the cancellation is taken back.
+	 */
+	endingSubscriptionId?: string | null;
 	/** #117: the hours of a Flex server paid from credit; null / absent otherwise. */
 	flex?: GameServerFlex | null;
 	/** Issue #107: refunded Polar orders the account webhook was told about. */
@@ -152,6 +158,7 @@ export interface GameServerBilling extends GameServerBillingReview {
 /** Schema paths of {@link GameServerBillingReview} (spread into `billing`). */
 export const gameServerBillingReviewPaths = {
 	canceledSubscriptionId: { type: String },
+	endingSubscriptionId: { type: String },
 	flex: { default: null, type: Schema.Types.Mixed },
 	refundedOrderIds: { default: undefined, type: [String] },
 	renewedOrderAt: { type: Date },

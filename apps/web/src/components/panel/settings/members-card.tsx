@@ -6,7 +6,6 @@ import {
 	type InviteDto,
 	MAX_MEMBERS_PER_SERVER,
 	type MemberDto,
-	SELF_MEMBER_ID,
 } from "@alchemy/shared/permissions";
 import {
 	AlertDialog,
@@ -24,7 +23,6 @@ import {
 	Card,
 	CardContent,
 	CardDescription,
-	CardFooter,
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
@@ -40,15 +38,7 @@ import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	Loader2,
-	LogOut,
-	Mail,
-	ShieldCheck,
-	Trash2,
-	UserPlus,
-} from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Loader2, Mail, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
@@ -56,16 +46,19 @@ import { Ago, AgoTime } from "@/components/ago-time";
 import { CopyButton } from "@/components/copy-button";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { INVITE_PRESETS, permissionsChanged } from "@/lib/panel/access";
+import {
+	INVITE_PRESETS,
+	limitToGrantable,
+	permissionsChanged,
+} from "@/lib/panel/access";
 import { formatAgo } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
-import { queryKeys } from "@/lib/query-keys";
-import { routes } from "@/lib/routes";
+import { grantableOn, mayManage } from "@/lib/panel/settings-members";
 
 import { usePanel } from "../panel-context";
 import { MemberAvatar } from "./member-avatar";
 import { PermissionChips, PermissionPicker } from "./permission-picker";
-import { OwnerTransfer, TransferOffer } from "./transfer-ownership";
+import { OwnerTransfer } from "./transfer-ownership";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEFAULT_PERMISSIONS: GrantablePermission[] = [
@@ -73,9 +66,11 @@ const DEFAULT_PERMISSIONS: GrantablePermission[] = [
 ];
 
 function EditMemberDialog({
+	grantable,
 	member,
 	onClose,
 }: {
+	grantable: readonly GrantablePermission[];
 	member: MemberDto | null;
 	onClose: () => void;
 }) {
@@ -115,6 +110,7 @@ function EditMemberDialog({
 				</DialogHeader>
 				<PermissionPicker
 					disabled={mutation.isPending}
+					grantable={grantable}
 					onChange={setPermissions}
 					value={permissions}
 				/>
@@ -176,7 +172,8 @@ function MemberRow({
 			</div>
 			{owner ? (
 				<span className="text-muted-foreground text-xs">All permissions</span>
-			) : (
+			) : null}
+			{mayManage(member) ? (
 				<div className="flex items-center gap-1">
 					<Button onClick={edit} size="sm" variant="outline">
 						<ShieldCheck /> Permissions
@@ -190,7 +187,7 @@ function MemberRow({
 						<Trash2 />
 					</Button>
 				</div>
-			)}
+			) : null}
 		</li>
 	);
 }
@@ -229,27 +226,33 @@ function InviteRow({
 					/>
 				</div>
 			</div>
-			<Button disabled={pending} onClick={revoke} size="sm" variant="ghost">
-				{pending ? <Loader2 className="animate-spin" /> : <Trash2 />}
-				{expired ? "Remove" : "Revoke"}
-			</Button>
+			{mayManage(invite) ? (
+				<Button disabled={pending} onClick={revoke} size="sm" variant="ghost">
+					{pending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+					{expired ? "Remove" : "Revoke"}
+				</Button>
+			) : null}
 		</li>
 	);
 }
 
 function InviteForm({
 	disabled,
+	grantable,
 	onCreated,
 }: {
 	disabled: boolean;
+	grantable: readonly GrantablePermission[];
 	onCreated: (result: CreateInviteResponse) => void;
 }) {
 	const { server } = usePanel();
 	const queryClient = useQueryClient();
 	const emailId = useId();
 	const [email, setEmail] = useState("");
-	const [permissions, setPermissions] =
+	const [picked, setPicked] =
 		useState<GrantablePermission[]>(DEFAULT_PERMISSIONS);
+	// Never asks for more than the caller may give: that invite is refused.
+	const permissions = limitToGrantable(picked, grantable);
 	const trimmed = email.trim().toLowerCase();
 	const valid = EMAIL.test(trimmed) && permissions.length > 0;
 	const mutation = useMutation({
@@ -260,7 +263,7 @@ function InviteForm({
 			queryClient.invalidateQueries({ queryKey: panelKeys.members(server.id) });
 			toast.success(`Invitation created for ${result.invite.email}`);
 			setEmail("");
-			setPermissions(DEFAULT_PERMISSIONS);
+			setPicked(DEFAULT_PERMISSIONS);
 			onCreated(result);
 		},
 	});
@@ -296,7 +299,8 @@ function InviteForm({
 			</div>
 			<PermissionPicker
 				disabled={disabled || mutation.isPending}
-				onChange={setPermissions}
+				grantable={grantable}
+				onChange={setPicked}
 				value={permissions}
 			/>
 			<div className="flex justify-end">
@@ -341,9 +345,13 @@ type Confirm =
 	| { kind: "revoke"; invite: InviteDto }
 	| null;
 
-/** Owner view: members, pending invitations and the invite form (F5). */
+/**
+ * Members, pending invitations and the invite form (F5), for the owner and
+ * for members who may manage members. The latter only manage people whose
+ * permissions they all hold themselves.
+ */
 export function MembersCard() {
-	const { server } = usePanel();
+	const { access, isOwner, server } = usePanel();
 	const queryClient = useQueryClient();
 	const key = panelKeys.members(server.id);
 	const query = useQuery({
@@ -407,6 +415,7 @@ export function MembersCard() {
 		members.filter((m) => m.role === "member").length +
 		invites.filter((i) => i.status === "pending").length;
 	const full = seats >= MAX_MEMBERS_PER_SERVER;
+	const grantable = grantableOn(query.data, access);
 
 	let list: React.ReactNode;
 	if (query.isPending) {
@@ -462,8 +471,11 @@ export function MembersCard() {
 				<CardTitle>Members</CardTitle>
 				<CardDescription>
 					Invite friends or staff to help run {server.name}. Billing and
-					deleting the server always stay with you. {seats}/
-					{MAX_MEMBERS_PER_SERVER} seats used.
+					deleting the server always stay with {isOwner ? "you" : "the owner"}.{" "}
+					{isOwner
+						? null
+						: "You can manage people who have no permissions beyond your own. "}
+					{seats}/{MAX_MEMBERS_PER_SERVER} seats used.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-6 py-4">
@@ -476,11 +488,18 @@ export function MembersCard() {
 							revoke an invite to invite someone else.
 						</p>
 					) : null}
-					<InviteForm disabled={full} onCreated={setLastInvite} />
+					<InviteForm
+						disabled={full}
+						grantable={grantable}
+						onCreated={setLastInvite}
+					/>
 				</div>
-				{query.isSuccess ? <OwnerTransfer members={members} /> : null}
+				{isOwner && query.isSuccess ? (
+					<OwnerTransfer members={members} />
+				) : null}
 			</CardContent>
 			<EditMemberDialog
+				grantable={grantable}
 				key={editing?.id ?? "none"}
 				member={editing}
 				onClose={closeEdit}
@@ -503,80 +522,6 @@ export function MembersCard() {
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
 						<AlertDialogAction onClick={onConfirm} variant="destructive">
 							{confirm?.kind === "remove" ? "Remove" : "Revoke"}
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
-		</Card>
-	);
-}
-
-/** Member view: what you can do here and a way to leave (F5). */
-export function MembershipCard() {
-	const { server, access } = usePanel();
-	const router = useRouter();
-	const queryClient = useQueryClient();
-	const [open, setOpen] = useState(false);
-	const leave = useMutation({
-		mutationFn: () => api.members.remove(server.id, SELF_MEMBER_ID),
-		onError: (error) => toast.error(`Could not leave: ${errorMessage(error)}`),
-		onSuccess: () => {
-			queryClient.removeQueries({ queryKey: queryKeys.server(server.id) });
-			queryClient.invalidateQueries({
-				exact: true,
-				queryKey: queryKeys.servers,
-			});
-			toast.success(`You left ${server.name}`);
-			router.push(routes.dashboard);
-		},
-	});
-	const openDialog = useCallback(() => setOpen(true), []);
-	const onOpenChange = useCallback(
-		(next: boolean) => {
-			if (!leave.isPending) {
-				setOpen(next);
-			}
-		},
-		[leave.isPending]
-	);
-	const confirm = useCallback(() => leave.mutate(), [leave]);
-	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Your access</CardTitle>
-				<CardDescription>
-					This server is shared with you. The owner manages billing and can
-					change what you're allowed to do.
-				</CardDescription>
-			</CardHeader>
-			<CardContent className="grid gap-4 py-4">
-				<TransferOffer />
-				<PermissionChips permissions={access.permissions} />
-			</CardContent>
-			<CardFooter className="justify-end">
-				<Button onClick={openDialog} variant="outline">
-					<LogOut /> Leave server
-				</Button>
-			</CardFooter>
-			<AlertDialog onOpenChange={onOpenChange} open={open}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Leave {server.name}?</AlertDialogTitle>
-						<AlertDialogDescription>
-							You lose access right away. The owner can invite you again.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel disabled={leave.isPending}>
-							Cancel
-						</AlertDialogCancel>
-						<AlertDialogAction
-							disabled={leave.isPending}
-							onClick={confirm}
-							variant="destructive"
-						>
-							{leave.isPending ? <Loader2 className="animate-spin" /> : null}
-							Leave server
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

@@ -585,7 +585,8 @@ excluding VAT.
 IANA time zone, computed with croner). Each tick claims due schedules with an
 atomic `findOneAndUpdate` lease (`lockedBy`/`lockedUntil`, heartbeat) and
 advances `nextRunAt` at claim time, so restarts and multiple API instances
-never double-run a slot (missed slots are not replayed). Steps (power,
+never double-run a slot (slots missed by more than 15 minutes are recorded as
+skipped, not replayed). Steps (power,
 command, backup, hibernate, wake, wait) run in order; the first failure stops
 the run; `onlyWhenEmpty` skips the run while players are online. The last run
 (status + log) is stored on the schedule and pushed as a `schedule` WS frame.

@@ -56,7 +56,13 @@ function fsWorker(
 					if (op.mode !== null) {
 						fs.chmodSync(op.temp, op.mode);
 					}
-					fs.renameSync(op.temp, op.path);
+					if (op.createOnly) {
+						// A link, unlike a rename, never replaces its target.
+						fs.linkSync(op.temp, op.path);
+						fs.rmSync(op.temp, { force: true });
+					} else {
+						fs.renameSync(op.temp, op.path);
+					}
 				} catch (error) {
 					fs.rmSync(op.temp, { force: true });
 					throw error;

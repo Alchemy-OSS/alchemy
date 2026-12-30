@@ -4065,6 +4065,11 @@ export interface components {
         ExtraPortPreset: "bluemap" | "geyser" | "simple-voice-chat";
         /** @enum {string} */
         ExtraPortProtocol: "tcp" | "udp";
+        FileContentResponse: {
+            content: string;
+            revision?: string;
+            size: number;
+        };
         FileEntry: {
             editable: boolean;
             mode: string;
@@ -4224,6 +4229,7 @@ export interface components {
             };
             autoWake?: components["schemas"]["AutoWake"];
             billing: {
+                cancelAtPeriodEnd?: boolean;
                 currentPeriodEnd: string | null;
                 /** @enum {string} */
                 mode: "subscription" | "usage" | "free";
@@ -5742,6 +5748,17 @@ export interface components {
             active: string | null;
             layout: components["schemas"]["WorldLayout"];
             worlds: components["schemas"]["WorldInfo"][];
+        };
+        WriteFileInput: {
+            content: string;
+            createOnly?: boolean;
+            expectedRevision?: string;
+            path: string;
+        };
+        WriteFileResponse: {
+            /** @constant */
+            ok: true;
+            revision?: string;
         };
         WsTicketInput: {
             serverId: string;
@@ -9839,10 +9856,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        content: string;
-                        size: number;
-                    };
+                    "application/json": components["schemas"]["FileContentResponse"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -9873,10 +9887,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    content: string;
-                    path: string;
-                };
+                "application/json": components["schemas"]["WriteFileInput"];
             };
         };
         responses: {
@@ -9886,10 +9897,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @constant */
-                        ok: true;
-                    };
+                    "application/json": components["schemas"]["WriteFileResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

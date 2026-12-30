@@ -28,6 +28,7 @@ import {
 } from "./database-rpc";
 import { DiskEventSchema } from "./disk";
 import { FsSearchParamsSchema, FsSearchResultSchema } from "./file-search";
+import { FsWriteTextParamsSchema } from "./file-write";
 import { EgressStatusSchema, SnatStatusSchema } from "./fleet";
 import { ContainerCommandSchema } from "./game-command";
 import {
@@ -510,7 +511,7 @@ export const RpcMethods = {
 			size: z.number(),
 		}),
 	},
-	/** Read a UTF-8 text file (max TEXT_FILE_MAX_BYTES). */
+	/** Read a text file (max TEXT_FILE_MAX_BYTES); `unsupported` when it is not UTF-8. */
 	"fs.readText": {
 		params: PathParam,
 		result: z.object({ content: z.string(), size: z.number() }),
@@ -558,10 +559,7 @@ export const RpcMethods = {
 		}),
 		result: Ok,
 	},
-	"fs.writeText": {
-		params: z.object({ content: z.string(), path: z.string() }),
-		result: Ok,
-	},
+	"fs.writeText": { params: FsWriteTextParamsSchema, result: Ok },
 	/** Wipe the container (optionally the data dir) and reinstall from the image. */
 	"game.reinstall": {
 		params: z.object({ wipeData: z.boolean().default(false) }),

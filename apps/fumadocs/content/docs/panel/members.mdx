@@ -11,7 +11,8 @@ panel, the mobile app and the browser extension.
 
 ## Inviting someone
 
-1. Open **Settings → Members** (only the owner sees this card).
+1. Open **Settings → Members**. The owner sees this card, and so do members with
+   the **Manage members** permission.
 2. Enter their email and pick permissions, or start from a preset:
    - **Viewer:** view console, view files.
    - **Operator:** Viewer plus run commands, power and players.
@@ -43,6 +44,7 @@ permissions, and clicks **Accept**.
 | Schedules | Create, edit, delete and run [scheduled tasks](/docs/panel/schedules) |
 | Players | See [players](/docs/panel/players) and kick, ban, op and whitelist them (includes View console) |
 | Mods | Install and remove [mods and plugins](/docs/panel/mods), edit Workshop and modpack variables (includes View files) |
+| Manage members | Invite people, change what members can do and remove them, [within limits](#members-who-manage-members) |
 | Billing | Change plan, complete payment. **Owner only** |
 | Delete | Delete the server. **Owner only** |
 
@@ -64,7 +66,7 @@ permissions on every request and every WebSocket frame. Provisioning job logs ne
 
 ## Managing members
 
-On **Settings → Members** the owner can change a member's permissions with the
+On **Settings → Members** you can change a member's permissions with the
 checkboxes (permissions implied by another one are checked and locked) or remove
 them. Changes apply immediately: an open panel updates its tabs, and a removed
 member is sent back to their dashboard with "Your access was removed". Schedules
@@ -72,6 +74,17 @@ the member created that need a permission they no longer hold are disabled at th
 same time.
 
 Members can leave a server themselves with **Leave server** on the Settings tab.
+
+### Members who manage members
+
+A member with **Manage members** gets the same card, limited to their own
+permissions:
+
+- They can only give permissions they have themselves. The other ones are locked,
+  and presets that need more are not offered.
+- They can only change or remove members, and revoke invites, that have no
+  permissions beyond their own. They can't change their own permissions.
+- Only the owner can [transfer the server](#transfer-ownership).
 
 ## Transfer ownership
 

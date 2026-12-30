@@ -35,7 +35,7 @@ export function NewEntryDialog({
 		const ok = await run(
 			() =>
 				isFile
-					? api.files.write(serverId, path, "")
+					? api.files.write(serverId, path, "", { createOnly: true })
 					: api.files.mkdir(serverId, path),
 			{
 				dirs: [dir],

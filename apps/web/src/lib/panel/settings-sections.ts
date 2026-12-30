@@ -79,7 +79,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	},
 	{
 		id: "billing",
-		keywords: "invoice payment subscription card renews",
+		keywords: "invoice payment subscription card renews ends cancel",
 		label: "Billing",
 	},
 	{

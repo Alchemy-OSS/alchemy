@@ -66,6 +66,7 @@ import {
 	templateSelection,
 } from "./schedule-editor";
 import { ScheduleWhen } from "./schedule-when";
+import { setScheduleEnabled } from "./set-schedule-enabled";
 import { SAMPLE_SCHEDULES } from "./skeleton-samples";
 import { TemplateList, useTemplateOptions } from "./template-picker";
 
@@ -116,12 +117,7 @@ function ScheduleItem({
 	);
 	const toggle = useMutation({
 		mutationFn: (next: boolean) =>
-			api.schedules.update(server.id, schedule.id, {
-				enabled: next,
-				// Batch 2: the API refuses changes to a non-cron schedule that do
-				// not restate the trigger (that is how it spots older apps).
-				...(schedule.trigger ? { trigger: schedule.trigger } : {}),
-			}),
+			setScheduleEnabled(server.id, schedule, next),
 		onError: (error) => toast.error(`Could not update: ${errorMessage(error)}`),
 		onSuccess: setSchedule,
 	});
@@ -327,9 +323,7 @@ function SchedulesPanel() {
 	});
 	const setEnabled = useMutation({
 		mutationFn: (schedule: ScheduleDto) =>
-			api.schedules.update(server.id, schedule.id, {
-				enabled: !schedule.enabled,
-			}),
+			setScheduleEnabled(server.id, schedule, !schedule.enabled),
 		onError: (error) => toast.error(`Could not update: ${errorMessage(error)}`),
 		onSuccess: (next) => {
 			queryClient.setQueryData<SchedulesResponse>(key, (prev) =>

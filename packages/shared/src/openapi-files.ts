@@ -2,6 +2,11 @@ import { z } from "zod";
 
 import { FileListResponseSchema } from "./api";
 import {
+	FileContentResponseSchema,
+	WriteFileInputSchema,
+	WriteFileResponseSchema,
+} from "./file-write";
+import {
 	LongTasksQuerySchema,
 	LongTasksResponseSchema,
 } from "./long-tasks-dto";
@@ -47,7 +52,7 @@ export const FILE_ROUTES: readonly ApiRoute[] = [
 		method: "GET",
 		path: `${S}/files/content`,
 		query: PathQuery,
-		response: z.object({ content: z.string(), size: z.number() }),
+		response: FileContentResponseSchema,
 		since: "v1",
 		summary: "Read a text file",
 		tag: "Files",
@@ -55,10 +60,10 @@ export const FILE_ROUTES: readonly ApiRoute[] = [
 	route({
 		access: "files.write",
 		auth: "user",
-		body: z.object({ content: z.string(), path: z.string() }),
+		body: WriteFileInputSchema,
 		method: "PUT",
 		path: `${S}/files/content`,
-		response: Ok,
+		response: WriteFileResponseSchema,
 		since: "v1",
 		summary: "Write a text file",
 		tag: "Files",

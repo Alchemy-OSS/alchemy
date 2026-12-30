@@ -180,7 +180,12 @@ export class FileManager {
 		});
 	}
 
-	writeText(rel: string, content: string): Promise<{ ok: true }> {
+	/** Replaces the file; with `createOnly` an existing one is refused instead. */
+	writeText(
+		rel: string,
+		content: string,
+		createOnly = false
+	): Promise<{ ok: true }> {
 		return this.wrap(async () => {
 			const bytes = Buffer.byteLength(content, "utf8");
 			if (bytes > MAX_TEXT_BYTES) {
@@ -194,6 +199,12 @@ export class FileManager {
 				if (st.isDirectory()) {
 					throw new AgentError("invalid_path", "Path is a directory");
 				}
+				if (createOnly) {
+					throw new AgentError(
+						"already_exists",
+						"A file with that name exists"
+					);
+				}
 				mode = st.mode & 0o777;
 			} catch (error) {
 				if (!isErrno(error, "ENOENT")) {
@@ -203,6 +214,7 @@ export class FileManager {
 			}
 			await this.runOps([
 				{
+					createOnly,
 					data: Buffer.from(content, "utf8").toString("base64"),
 					mode: mode ?? null,
 					op: "write",

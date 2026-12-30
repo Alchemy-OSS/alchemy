@@ -15,9 +15,13 @@ export type FsOp =
 	| { op: "mkdirp"; path: string }
 	/** Create one directory (exclusive), with the given mode. */
 	| { op: "mkdir"; path: string; mode: number }
-	/** Write base64 `data` to a new `temp` file, set `mode`, rename over `path`. */
+	/**
+	 * Write base64 `data` to a new `temp` file, set `mode`, rename over
+	 * `path`; with `createOnly` an existing `path` fails with EEXIST.
+	 */
 	| {
 			op: "write";
+			createOnly?: boolean;
 			path: string;
 			temp: string;
 			data: string;
@@ -53,7 +57,7 @@ export type FsOp =
 	 * symlinks.
 	 */
 	| { op: "holdsHidden"; path: string; hide: string[] }
-	/** Read a whole regular file as UTF-8 (refused above `maxBytes`). */
+	/** Read a whole regular file as UTF-8 (refused above `maxBytes` or when it is not UTF-8). */
 	| { op: "readText"; path: string; maxBytes: number }
 	/** Read up to `length` bytes of a regular file at `offset` (base64). */
 	| { op: "readChunk"; path: string; offset: number; length: number }

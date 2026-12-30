@@ -544,7 +544,7 @@ export function ScheduleEditor({
 								value={draft.timezone}
 							/>
 						</div>
-						{cronValid ? (
+						{trigger.mode === "cron" && cronValid ? (
 							<div className="grid gap-1.5 sm:col-span-2">
 								<p className="font-medium text-sm">Next runs</p>
 								<NextRuns

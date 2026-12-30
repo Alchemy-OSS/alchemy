@@ -81,6 +81,7 @@ import {
 import { useConsolePins } from "./saved-commands";
 import { useConsoleFilter } from "./use-console-filter";
 import { useConsoleRegistrations } from "./use-console-registrations";
+import { useConsoleSend } from "./use-console-send";
 import { useConsoleStream, useConsoleViewPrefs } from "./use-console-stream";
 import { useNarrowViewport } from "./use-narrow-viewport";
 import type {
@@ -173,7 +174,13 @@ function ScreenReaderLog({
 /** "Load more history" (once): merges `GET …/console?lines=5000` into the buffer. */
 function useMoreHistory(
 	serverId: string,
-	loadConsoleHistory: (lines: string[]) => void
+	{
+		connected,
+		loadConsoleHistory,
+	}: Pick<
+		ReturnType<typeof useServerSocket>,
+		"connected" | "loadConsoleHistory"
+	>
 ) {
 	const [state, setState] = useState<ConsoleHistoryState>("idle");
 	const load = useCallback(async () => {
@@ -192,6 +199,12 @@ function useMoreHistory(
 		}
 	}, [loadConsoleHistory, serverId]);
 	const reset = useCallback(() => setState("idle"), []);
+	useEffect(() => {
+		// A new connection starts with the newest lines only.
+		if (connected) {
+			reset();
+		}
+	}, [connected, reset]);
 	return { load, reset, state };
 }
 
@@ -428,13 +441,7 @@ function ConsolePanel() {
 	const cardRef = useRef<HTMLDivElement>(null);
 	useConsoleFill(cardRef);
 	const socket = useServerSocket();
-	const {
-		subscribeConsole,
-		getConsoleLines,
-		clearConsole,
-		sendCommand,
-		echoCommand,
-	} = socket;
+	const { subscribeConsole, getConsoleLines, clearConsole } = socket;
 	const [screenReader, setScreenReader] = useState(false);
 	useEffect(() => {
 		setScreenReader(loadScreenReaderMode());
@@ -448,7 +455,7 @@ function ConsolePanel() {
 	const { prefs, update: updatePrefs } = useConsoleViewPrefs();
 	const stream = useConsoleStream(subscribeConsole);
 	const [plainCount, setPlainCount] = useState(0);
-	const moreHistory = useMoreHistory(server.id, socket.loadConsoleHistory);
+	const moreHistory = useMoreHistory(server.id, socket);
 	const searchTerm = consoleSearch.open ? consoleSearch.state.term : "";
 	// Phones get the plain DOM log: it wraps at words, the terminal mid-word.
 	const narrow = useNarrowViewport();
@@ -509,21 +516,7 @@ function ConsolePanel() {
 	useCommandBoxKeys(inputRef);
 
 	const { jumpToLatest } = stream;
-	const send = useCallback(
-		async (command: string) => {
-			try {
-				await sendCommand(command);
-				echoCommand(command);
-				// Show the answer: resume a paused log and go to the newest line.
-				jumpToLatest();
-				return true;
-			} catch (error) {
-				toast.error(`Command failed: ${errorMessage(error)}`);
-				return false;
-			}
-		},
-		[echoCommand, jumpToLatest, sendCommand]
-	);
+	const { send, sendPasted } = useConsoleSend(server.id, jumpToLatest);
 
 	const copyLog = useCallback(async () => {
 		try {
@@ -714,6 +707,7 @@ function ConsolePanel() {
 					placeholder={consolePlaceholder(canWrite, running)}
 					players={playerNames}
 					send={send}
+					sendPasted={sendPasted}
 					serverId={server.id}
 				/>
 			) : (

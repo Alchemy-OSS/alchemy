@@ -15,6 +15,10 @@ import type { ScheduleStep } from "@alchemy/shared/schedules";
 import { JobQueue } from "../src/provisioner/queue";
 import { ServerBus } from "../src/realtime/bus";
 import { nextRun, validateCron } from "../src/scheduler/cron";
+import {
+	MISSED_RUN_GRACE_MS,
+	missedRunLog,
+} from "../src/scheduler/missed-runs";
 import { Scheduler } from "../src/scheduler/scheduler";
 import type { StepDeps } from "../src/scheduler/steps";
 import { ServerStore } from "../src/services/server-store";
@@ -142,6 +146,94 @@ describe("cron helpers", () => {
 	});
 });
 
+describe("missed run log", () => {
+	test("names the slot on the schedule's clock, then the grace", () => {
+		const dueAt = new Date("2026-10-23T02:00:00Z");
+		expect(missedRunLog(dueAt, "Europe/Berlin", false)).toBe(
+			"Skipped: this run was due at 2026-10-23 04:00 (Europe/Berlin) and could not start within 15 minutes"
+		);
+		expect(missedRunLog(dueAt, "UTC", true)).toEndWith(
+			"within 15 minutes. This schedule is now switched off"
+		);
+	});
+});
+
+describe("missed runs (mongo)", () => {
+	const dueAt = new Date("2026-10-23T04:00:00Z");
+	const steps: ScheduleStep[] = [{ command: "restart", type: "command" }];
+
+	/** One tick `lateMs` after the slot of a schedule. */
+	async function tickLate(
+		lateMs: number,
+		fields: Record<string, unknown> = {}
+	) {
+		const agent: FakeAgent = { calls: [], connected: true, online: 0 };
+		const deps = makeDeps(agent);
+		const server = await createGameServer("owner");
+		const schedule = await createSchedule(server._id.toString(), steps, {
+			nextRunAt: dueAt,
+			...fields,
+		});
+		const scheduler = new Scheduler(deps, { instanceId: "x" });
+		const now = new Date(dueAt.getTime() + lateMs);
+		const started = await scheduler.tick(now);
+		await scheduler.drain();
+		return {
+			commands: agent.calls.filter((c) => c.method === "console.command")
+				.length,
+			doc: await Schedule.findById(schedule._id).exec(),
+			now,
+			scheduler,
+			started,
+		};
+	}
+
+	itMongo("on time and within the grace the run starts", async () => {
+		for (const lateMs of [0, MISSED_RUN_GRACE_MS]) {
+			const { commands, doc, started } = await tickLate(lateMs);
+			expect(started).toBe(1);
+			expect(commands).toBe(1);
+			expect(doc?.lastRun?.status).toBe("succeeded");
+			expect(doc?.nextRunAt?.toISOString()).toBe("2026-10-24T04:00:00.000Z");
+		}
+	});
+
+	itMongo("too late (cron): skipped, next slot set, logged once", async () => {
+		const { commands, doc, now, scheduler, started } = await tickLate(
+			MISSED_RUN_GRACE_MS + 1000
+		);
+		expect(started).toBe(0);
+		expect(commands).toBe(0);
+		expect(doc?.enabled).toBe(true);
+		expect(doc?.nextRunAt?.toISOString()).toBe("2026-10-24T04:00:00.000Z");
+		expect(doc?.lastRun?.status).toBe("skipped");
+		expect(doc?.lastRun?.finishedAt?.toISOString()).toBe(now.toISOString());
+		expect(doc?.lastRun?.log).toBe(missedRunLog(dueAt, "UTC", false));
+		expect(doc?.lockedBy).toBeNull();
+		expect(await scheduler.tick(now)).toBe(0);
+		const activity = await ActivityLog.find({ type: "schedule.run" }).exec();
+		expect(activity).toHaveLength(1);
+		expect(activity[0]?.metadata).toMatchObject({
+			createdBy: "owner",
+			reason: "missed",
+			status: "skipped",
+			trigger: "schedule",
+		});
+	});
+
+	itMongo("too late (once): skipped and switched off", async () => {
+		const { commands, doc, started } = await tickLate(6 * 3_600_000, {
+			trigger: { at: "2026-10-23T04:00", kind: "once" },
+		});
+		expect(started).toBe(0);
+		expect(commands).toBe(0);
+		expect(doc?.enabled).toBe(false);
+		expect(doc?.nextRunAt).toBeNull();
+		expect(doc?.lastRun?.status).toBe("skipped");
+		expect(doc?.lastRun?.log).toBe(missedRunLog(dueAt, "UTC", true));
+	});
+});
+
 describe("scheduler (mongo)", () => {
 	itMongo("two instances: exactly one claims a due schedule", async () => {
 		const agent: FakeAgent = { calls: [], connected: true, online: 0 };
@@ -177,7 +269,7 @@ describe("scheduler (mongo)", () => {
 			{ nextRunAt: new Date("2026-10-23T04:00:00Z") }
 		);
 		const scheduler = new Scheduler(deps, { instanceId: "x" });
-		const now = new Date("2026-10-23T10:00:00Z");
+		const now = new Date("2026-10-23T04:00:10Z");
 		expect(await scheduler.tick(now)).toBe(1);
 		await scheduler.drain();
 		const doc = await Schedule.findOne({}).exec();

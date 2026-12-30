@@ -121,6 +121,7 @@ interface GameServerDto {
     mode: "subscription" | "usage" | "free";
     subscriptionId: string | null;
     currentPeriodEnd: string | null;
+    cancelAtPeriodEnd?: boolean;     // true: canceled, ends at currentPeriodEnd; absent: it renews
   };
   variables: Record<string, string>; // secrets are masked as "••••••"
   createdAt: string;

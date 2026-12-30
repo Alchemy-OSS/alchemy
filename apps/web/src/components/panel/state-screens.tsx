@@ -18,7 +18,6 @@ import {
 	CloudOff,
 	CreditCard,
 	HardDrive,
-	LifeBuoy,
 	Loader2,
 	Lock,
 	RefreshCw,
@@ -43,25 +42,14 @@ import {
 	unreachableAdvice,
 } from "@/lib/server-status";
 import { useBillingEnabled } from "@/lib/use-billing";
-import { useCompleteCheckout } from "@/lib/use-checkout";
 
+import { CompletePaymentButton } from "./complete-payment-button";
+import { HelpLink } from "./help-link";
 import { HibernatedScreen } from "./hibernated-screen";
 import { agentAvailable, usePanel } from "./panel-context";
 import { ScreenFrame } from "./screen-frame";
+import { SuspendedScreen } from "./suspended-screen";
 import { usePanelActions } from "./use-panel-actions";
-
-/** v5 H8: from a failure screen to the support page (channels + troubleshooting). */
-function HelpLink() {
-	return (
-		<Button
-			nativeButton={false}
-			render={<Link href={routes.support} />}
-			variant="ghost"
-		>
-			<LifeBuoy /> Get help
-		</Button>
-	);
-}
 
 /** v6 M16: is it us? The platform status page from failure and offline screens. */
 function PlatformStatusLink() {
@@ -73,9 +61,7 @@ function PlatformStatusLink() {
 }
 
 export function PendingPaymentScreen() {
-	const { server, can } = usePanel();
-	const checkout = useCompleteCheckout(server.id);
-	const onCheckout = useCallback(() => checkout.mutate(), [checkout]);
+	const { can } = usePanel();
 	const canPay = can("billing");
 	return (
 		<ScreenFrame
@@ -88,16 +74,7 @@ export function PendingPaymentScreen() {
 					>
 						Back to your servers
 					</Button>
-					{canPay ? (
-						<Button disabled={checkout.isPending} onClick={onCheckout}>
-							{checkout.isPending ? (
-								<Loader2 className="animate-spin" />
-							) : (
-								<CreditCard />
-							)}
-							Complete payment
-						</Button>
-					) : null}
+					{canPay ? <CompletePaymentButton /> : null}
 				</>
 			}
 			icon={<CreditCard className="size-6" />}
@@ -205,27 +182,6 @@ export function ProvisioningScreen() {
 			{server.statusMessage ? (
 				<p className="mt-3">{server.statusMessage}</p>
 			) : null}
-		</ScreenFrame>
-	);
-}
-
-export function SuspendedScreen() {
-	return (
-		<ScreenFrame
-			actions={
-				<Button nativeButton={false} render={<Link href={routes.pricing} />}>
-					View plans
-				</Button>
-			}
-			icon={<CreditCard className="size-6" />}
-			title="Server suspended"
-			tone="danger"
-		>
-			<p>
-				The subscription for this server has ended, so it was put to sleep and
-				locked. Your files are still safe. To unlock it, renew billing under
-				Settings, Manage billing.
-			</p>
 		</ScreenFrame>
 	);
 }

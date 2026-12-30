@@ -19,6 +19,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatRate } from "@/lib/format";
 import { fastDlOffered } from "@/lib/panel/fastdl";
 import { generalVariables, groupVariables } from "@/lib/panel/mods";
+import { billingPeriodText } from "@/lib/panel/settings-plan";
 import { variableSearchText } from "@/lib/panel/settings-variables";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
@@ -31,7 +32,8 @@ import { DomainsCard } from "./domains-card";
 import { FastDlCard } from "./fast-dl-card";
 import { GeneralCard } from "./general-card";
 import { JavaRuntimeCard } from "./java-runtime-card";
-import { MembersCard, MembershipCard } from "./members-card";
+import { MembersCard } from "./members-card";
+import { MembershipCard } from "./membership-card";
 import { NotificationsCard } from "./notifications-card";
 import { PlanCard } from "./plan-card";
 import { PortsCard } from "./ports-card";
@@ -79,9 +81,7 @@ function BillingCard() {
 				<CardTitle>Billing</CardTitle>
 				<CardDescription>
 					{plan.name} plan · {modeLabel}
-					{server.billing.currentPeriodEnd
-						? ` · renews ${formatDateTime(server.billing.currentPeriodEnd)}`
-						: ""}
+					{billingPeriodText(server.billing, formatDateTime)}
 				</CardDescription>
 			</CardHeader>
 			{server.billing.mode === "free" ? null : (
@@ -259,7 +259,7 @@ function SettingsSections() {
 							</SettingsSection>
 						</>
 					) : null}
-					{isOwner ? (
+					{isOwner || can("members") ? (
 						<SettingsSection id="members">
 							<MembersCard />
 						</SettingsSection>

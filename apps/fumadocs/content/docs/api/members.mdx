@@ -11,11 +11,11 @@ Types come from `@alchemy/shared/permissions`. See
 
 | Method | Path | Body | Response | Who |
 | --- | --- | --- | --- | --- |
-| GET | `/api/servers/:id/members` | | `MembersResponse` | owner |
-| POST | `/api/servers/:id/members/invites` | `CreateInviteInput` | `CreateInviteResponse` | owner |
-| DELETE | `/api/servers/:id/members/invites/:inviteId` | | `{ ok: true }` (revoke) | owner |
-| PATCH | `/api/servers/:id/members/:memberId` | `UpdateMemberInput` | `MemberDto` | owner |
-| DELETE | `/api/servers/:id/members/:memberId` | | `{ ok: true }` | owner, or that member |
+| GET | `/api/servers/:id/members` | | `MembersResponse` | owner, or `members` |
+| POST | `/api/servers/:id/members/invites` | `CreateInviteInput` | `CreateInviteResponse` | owner, or `members` |
+| DELETE | `/api/servers/:id/members/invites/:inviteId` | | `{ ok: true }` (revoke) | owner, or `members` |
+| PATCH | `/api/servers/:id/members/:memberId` | `UpdateMemberInput` | `MemberDto` | owner, or `members` |
+| DELETE | `/api/servers/:id/members/:memberId` | | `{ ok: true }` | owner, `members`, or that member |
 | DELETE | `/api/servers/:id/members/me` | | `{ ok: true }` (leave) | member |
 | GET | `/api/invites/:token` | | `InvitePreview` | any signed-in user |
 | POST | `/api/invites/:token/accept` | | `{ serverId }` | the invited email |
@@ -26,6 +26,7 @@ Types come from `@alchemy/shared/permissions`. See
 type Permission =
   | "console.read" | "console.write" | "power" | "files.read" | "files.write"
   | "backups" | "settings" | "schedules" | "players" | "mods"
+  | "members"                           // manage members
   | "billing" | "delete";               // owner only, never grantable
 
 interface MemberDto {
@@ -37,6 +38,7 @@ interface MemberDto {
   role: "owner" | "member";
   permissions: GrantablePermission[];
   createdAt: string;     // when the invite was accepted
+  manageable?: boolean;  // whether you may change or remove them
 }
 
 interface InviteDto {
@@ -47,11 +49,13 @@ interface InviteDto {
   invitedBy: string;     // inviter's name
   createdAt: string;
   expiresAt: string;
+  manageable?: boolean;  // whether you may revoke it
 }
 
 interface MembersResponse {
   members: MemberDto[];  // the owner first, then members by acceptance date
   invites: InviteDto[];
+  grantable?: GrantablePermission[]; // what you may hand out
 }
 
 interface CreateInviteInput { email: string; permissions: GrantablePermission[] } // 1+ permissions
@@ -75,7 +79,11 @@ interface InvitePreview {
   (`console.write` → `console.read`, `files.write` → `files.read`,
   `mods` → `files.read`, `players` → `console.read`) and `billing` / `delete` are
   dropped.
-- `inviteUrl` (`<web>/invite/<token>`) is returned **once**, to the owner. Only a
+- A member with the `members` permission only hands out permissions they hold, and
+  only changes, removes or revokes members and invites whose permissions they all
+  hold. Anything else is refused with `403`. Clients that don't send the
+  `members-admin` capability never see `members` in an answer.
+- `inviteUrl` (`<web>/invite/<token>`) is returned **once**, to the inviter. Only a
   SHA-256 of the token is stored. When the platform has email configured, the
   link is also emailed.
 - An invite can't target the owner or an existing member. A new invite to an

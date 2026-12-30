@@ -32,6 +32,7 @@ import {
 import { TRIAL } from "@alchemy/shared/trial";
 
 import { isAdopted } from "./adopted";
+import { billingDto } from "./billing-dto";
 import { machineDtoFields } from "./machine-cpu";
 import type {
 	GameServerFields,
@@ -188,11 +189,7 @@ export function toGameServerDto(
 					idleMinutes: server.autoHibernate?.idleMinutes ?? 15,
 				},
 		autoWake: { enabled: server.autoWake?.enabled ?? false },
-		billing: {
-			currentPeriodEnd: iso(server.billing?.currentPeriodEnd),
-			mode: server.billing?.mode ?? "free",
-			subscriptionId: server.billing?.subscriptionId ?? null,
-		},
+		billing: billingDto(server.billing),
 		...machineDtoFields(server),
 		complimentary: complimentaryDto(server.complimentary),
 		connectAddress: connectAddress(server, options),

@@ -21,7 +21,8 @@ import {
 	setScheduleTriggerEngine,
 } from "../services/schedule-triggers";
 import { findUser } from "../services/users";
-import { triggerNextRun } from "./cron";
+import { ENGINE_KINDS, nextSlot, unlocked } from "./claims";
+import { missedBefore, skipMissedRuns } from "./missed-runs";
 import {
 	appendLog,
 	DEFAULT_STEP_TIMINGS,
@@ -60,24 +61,14 @@ interface TriggeredRun {
 	depth: number;
 }
 
-/** Trigger kinds the trigger engine starts; the tick never claims them. */
-const ENGINE_KINDS: readonly EngineTriggerKind[] = ["event", "after"];
-
 const ONCE_CAUSE = "Once at the set time; this schedule is now switched off";
-
-/** Filter matching schedules whose lock is free (or expired). */
-function unlocked(now: Date) {
-	return {
-		$or: [{ lockedUntil: null }, { lockedUntil: { $lt: now } }],
-	};
-}
 
 /**
  * Runs scheduled tasks (F2). Each tick atomically claims due schedules
  * (one `findOneAndUpdate` per schedule: whoever sets `lockedBy` runs it),
  * advances `nextRunAt` at claim time so a crash never re-runs the same
- * slot, and releases the lock when the run finishes. Missed slots while
- * the control plane was down are not replayed; the next future slot runs.
+ * slot, and releases the lock when the run finishes. A slot missed by more
+ * than MISSED_RUN_GRACE_MS is recorded as skipped; the next one runs.
  */
 export class Scheduler {
 	readonly instanceId: string;
@@ -185,6 +176,7 @@ export class Scheduler {
 				);
 				started += 1;
 			}
+			await skipMissedRuns(this.deps.bus, now);
 			this.lastTickAt = new Date();
 		} finally {
 			this.ticking = false;
@@ -306,11 +298,11 @@ export class Scheduler {
 		return true;
 	}
 
-	/** Atomically claim the oldest due schedule (null when none is due). */
+	/** Atomically claim the oldest due schedule still in its grace (or null). */
 	private async claimDue(now: Date): Promise<ScheduleDoc | null> {
 		const candidate = await Schedule.findOne({
 			enabled: true,
-			nextRunAt: { $lte: now },
+			nextRunAt: { $gte: missedBefore(now), $lte: now },
 			...unlocked(now),
 			// Event and "after" schedules never run from the clock (batch 2).
 			"trigger.kind": { $nin: [...ENGINE_KINDS] },
@@ -322,16 +314,8 @@ export class Scheduler {
 		if (!candidate) {
 			return null;
 		}
-		let next: Date | null = null;
-		try {
-			// A "once" schedule has no next run: the claim below switches it off.
-			next = triggerNextRun(candidate, now);
-		} catch (error) {
-			log.warn("invalid stored cron; disabling schedule", {
-				error: errorMessage(error),
-				scheduleId: candidate._id.toString(),
-			});
-		}
+		// Null for a "once" schedule: the claim below switches it off.
+		const next = nextSlot(candidate, now);
 		return Schedule.findOneAndUpdate(
 			{
 				_id: candidate._id,

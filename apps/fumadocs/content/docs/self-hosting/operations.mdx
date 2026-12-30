@@ -412,7 +412,8 @@ hibernate the affected servers again. See [Wakers](/docs/self-hosting/wakers).
 </Accordion>
 <Accordion title="A schedule didn't run">
 Check that it is enabled and look at its next run and last run log on the Schedules
-tab. Runs missed while the API was down are skipped, not replayed. A run with
+tab. Runs missed by more than 15 minutes while the API was down are marked skipped,
+not replayed. A run with
 "only when no players are online" is marked skipped when someone was playing.
 </Accordion>
 <Accordion title="Disk almost full, or uploads fail with disk_full">

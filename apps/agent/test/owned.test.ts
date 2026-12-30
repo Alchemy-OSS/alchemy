@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { chmod, mkdir, readFile, stat, symlink } from "node:fs/promises";
+import {
+	chmod,
+	mkdir,
+	readdir,
+	readFile,
+	stat,
+	symlink,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { FileManager } from "../src/fs";
 import { runFsOps } from "../src/owned";
@@ -43,6 +50,29 @@ describe("owned file operations", () => {
 			{ from: join(root, "missing"), op: "rename", to: join(root, "x") },
 		]).catch((e: unknown) => e);
 		expect((error as { code?: string }).code).toBe("ENOENT");
+	});
+
+	test("a create-only write never replaces a file", async () => {
+		const files = new FileManager(root, () => null);
+		await files.writeText("new.txt", "first", true);
+		const refused = await files
+			.writeText("new.txt", "", true)
+			.catch((e: unknown) => e);
+		expect((refused as { code?: string }).code).toBe("already_exists");
+		// The file appears after the check: the write itself refuses it too.
+		const raced = await runFsOps(null, [
+			{
+				createOnly: true,
+				data: "",
+				mode: null,
+				op: "write",
+				path: join(root, "new.txt"),
+				temp: join(root, "new.txt.tmp"),
+			},
+		]).catch((e: unknown) => e);
+		expect((raced as { code?: string }).code).toBe("EEXIST");
+		expect(await readFile(join(root, "new.txt"), "utf8")).toBe("first");
+		expect(await readdir(root)).toEqual(["new.txt"]);
 	});
 
 	test.skipIf(!isRoot)(

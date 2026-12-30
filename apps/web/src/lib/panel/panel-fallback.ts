@@ -1,3 +1,5 @@
+import { ApiRequestError } from "@/lib/api-request";
+
 /**
  * While the panel's live connection is refused or down (#65), it refreshes
  * stats, status and the console over plain requests instead.
@@ -8,6 +10,26 @@ export const FALLBACK_POLL_MS = 5000;
 
 /** Console lines asked for on each refresh. */
 export const FALLBACK_CONSOLE_LINES = 200;
+
+/**
+ * `read`, until the API refuses it (403: no permission). After any other
+ * error, such as a lost connection, the next call reads again.
+ */
+export function untilRefused(read: () => Promise<void>): () => Promise<void> {
+	let refused = false;
+	return async () => {
+		if (refused) {
+			return;
+		}
+		try {
+			await read();
+		} catch (error) {
+			if (error instanceof ApiRequestError && error.status === 403) {
+				refused = true;
+			}
+		}
+	};
+}
 
 /**
  * The lines of `latest` that came after `previous`, two reads of the newest

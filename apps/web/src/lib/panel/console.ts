@@ -257,7 +257,8 @@ function alignsAt(
  * Merge a longer server history (`GET …/console?lines=5000`) in front of
  * the live buffer: the earliest point where the history's tail lines up
  * with the buffer (ignoring local echoes) is where the buffer takes over,
- * so lines are neither lost nor doubled. Without any overlap the history
+ * so lines are neither lost nor doubled. A history that is shorter than the
+ * buffer and part of it adds nothing. Without any overlap the history
  * replaces the buffer. Keeps the newest `limit` lines.
  */
 export function mergeConsoleHistory(
@@ -276,6 +277,14 @@ export function mergeConsoleHistory(
 				start = index;
 				break;
 			}
+		}
+		if (
+			start === -1 &&
+			history.length > 0 &&
+			history.length <= comparable.length &&
+			comparable.some((_, index) => alignsAt(comparable, index, history))
+		) {
+			return [...current];
 		}
 		// No overlap: the server's copy is the authority (local echoes drop).
 		merged =

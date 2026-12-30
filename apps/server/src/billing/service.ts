@@ -39,6 +39,7 @@ import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
 import { revokeLater } from "./revoke-outbox";
+import { recordEnding } from "./subscription-ending";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
 import {
 	bindPayment,
@@ -902,6 +903,7 @@ export class BillingService {
 					serverId: metadataServerId(sub.metadata),
 					subscriptionId: sub.id,
 				});
+				await recordEnding(sub);
 				await settleRecoveredSubscription(this.unpaid, sub.id);
 			},
 			onSubscriptionCanceled: async (payload) => {
@@ -911,10 +913,9 @@ export class BillingService {
 					return;
 				}
 				// Every server bound to it (money review #4: shared in usage billing).
-				await GameServer.updateMany(
-					{ "billing.subscriptionId": sub.id },
-					{ $set: { "billing.currentPeriodEnd": sub.currentPeriodEnd } }
-				).exec();
+				await recordEnding(sub, {
+					"billing.currentPeriodEnd": sub.currentPeriodEnd,
+				});
 				if (sub.cancelAtPeriodEnd) {
 					await this.options.hostRenews?.(server, false);
 				}
@@ -939,6 +940,7 @@ export class BillingService {
 				const sub = payload.data;
 				const server = await boundServer(sub.id);
 				if (server) {
+					await recordEnding(sub);
 					await this.options.hostRenews?.(server, true);
 					await logActivity({
 						message: "Subscription renewed",
@@ -973,6 +975,7 @@ export class BillingService {
 						serverId,
 						subscriptionId: sub.id,
 					});
+					await recordEnding(sub);
 					// Active again = its open orders are paid (Polar re-checked).
 					await settleRecoveredSubscription(this.unpaid, sub.id);
 				}

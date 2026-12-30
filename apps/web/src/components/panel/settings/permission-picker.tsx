@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	GRANTABLE_PERMISSIONS,
 	type GrantablePermission,
 	PERMISSION_LABELS,
 	type Permission,
@@ -13,8 +14,9 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { useCallback, useId } from "react";
 
 import {
-	INVITE_PRESETS,
+	grantablePresets,
 	type InvitePreset,
+	isGrantable,
 	matchingPreset,
 	type PermissionCheckState,
 	permissionStates,
@@ -88,20 +90,30 @@ function PresetButton({
 	);
 }
 
-/** Preset buttons + one checkbox per grantable permission (implied ones locked). */
+/**
+ * Preset buttons + one checkbox per grantable permission (implied ones
+ * locked). `grantable`: what the caller may hand out; the rest is shown but
+ * locked, and presets that need more are left out. Default: everything.
+ */
 export function PermissionPicker({
 	value,
 	onChange,
 	disabled = false,
+	grantable = GRANTABLE_PERMISSIONS,
 	className,
 }: {
 	value: GrantablePermission[];
+	grantable?: readonly GrantablePermission[];
 	onChange: (next: GrantablePermission[]) => void;
 	disabled?: boolean;
 	className?: string;
 }) {
 	const states = permissionStates(value);
 	const preset = matchingPreset(value);
+	const presets = grantablePresets(grantable);
+	const limited = states.some(
+		(state) => !isGrantable(state.permission, grantable)
+	);
 	const onToggle = useCallback(
 		(permission: GrantablePermission, checked: boolean) =>
 			onChange(togglePermission(value, permission, checked)),
@@ -113,29 +125,36 @@ export function PermissionPicker({
 	);
 	return (
 		<div className={cn("grid gap-4", className)}>
-			<div className="flex flex-wrap items-center gap-1.5">
-				<span className="mr-1 text-muted-foreground text-xs">Presets</span>
-				{INVITE_PRESETS.map((item) => (
-					<PresetButton
-						active={preset?.label === item.label}
-						disabled={disabled}
-						key={item.label}
-						onPick={onPick}
-						preset={item}
-					/>
-				))}
-			</div>
+			{presets.length > 0 ? (
+				<div className="flex flex-wrap items-center gap-1.5">
+					<span className="mr-1 text-muted-foreground text-xs">Presets</span>
+					{presets.map((item) => (
+						<PresetButton
+							active={preset?.label === item.label}
+							disabled={disabled}
+							key={item.label}
+							onPick={onPick}
+							preset={item}
+						/>
+					))}
+				</div>
+			) : null}
 			<fieldset className="grid gap-3 sm:grid-cols-2">
 				<legend className="sr-only">Permissions</legend>
 				{states.map((state) => (
 					<PermissionCheckbox
-						disabled={disabled}
+						disabled={disabled || !isGrantable(state.permission, grantable)}
 						key={state.permission}
 						onToggle={onToggle}
 						state={state}
 					/>
 				))}
 			</fieldset>
+			{limited ? (
+				<p className="text-muted-foreground text-xs">
+					You can only give permissions that you have yourself.
+				</p>
+			) : null}
 		</div>
 	);
 }

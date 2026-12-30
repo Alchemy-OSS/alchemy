@@ -283,6 +283,9 @@ describe("console filter, search and download", () => {
 		]);
 		expect(mergeConsoleHistory(history, [], 100)).toEqual(history);
 		expect(mergeConsoleHistory(history, ["x", "y"], 100)).toEqual(history);
+		// The buffer already holds more than the server still has.
+		const longer = ["w", "a", echo, "b", "c", "d", "e"];
+		expect(mergeConsoleHistory(history, longer, 100)).toEqual(longer);
 		expect(mergeConsoleHistory(history, ["d", "e"], 3)).toEqual([
 			"c",
 			"d",

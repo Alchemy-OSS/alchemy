@@ -90,6 +90,11 @@ function canSettings(server: PlanServer): boolean {
 	return hasPermission(serverAccess(server), "settings");
 }
 
+/** May manage members: the Settings tab shows the Members card. */
+function canMembers(server: PlanServer): boolean {
+	return hasPermission(serverAccess(server), "members");
+}
+
 function metricsRange(search: URLSearchParams) {
 	return parseMetricsRange(search.get(METRICS_RANGE_PARAM));
 }
@@ -242,7 +247,7 @@ const TAB_QUERIES: Record<string, readonly TabQuery[]> = {
 		{
 			key: (id) => panelKeys.members(id),
 			load: (id) => api.members.list(id),
-			when: isOwner,
+			when: canMembers,
 		},
 	],
 	worlds: [

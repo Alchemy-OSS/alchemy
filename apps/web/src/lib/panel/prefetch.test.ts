@@ -345,7 +345,7 @@ describe("tab prefetch plan", () => {
 		);
 		expect(keys(withZone)).toContain(panelKeys.domains("s1").join("/"));
 		// A member who may change settings gets the settings cards' data, but
-		// not the owner's member list.
+		// not the member list.
 		const manager = server({
 			access: { permissions: ["settings"], role: "member" },
 		});

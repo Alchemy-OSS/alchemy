@@ -5,12 +5,16 @@ import {
 	broadcastCommand,
 	saveWorldCommand,
 } from "@alchemy/shared/schedule-templates";
+import { isTriggerBlindUpdate } from "@alchemy/shared/schedule-triggers";
 import {
 	CreateScheduleInputSchema,
 	MAX_SCHEDULES_PER_SERVER,
+	type ScheduleTrigger,
+	UpdateScheduleInputSchema,
 } from "@alchemy/shared/schedules";
 
 import { quickCommands } from "./panel/game-helpers";
+import { scheduleEnabledInput } from "./panel/schedule-steps";
 import {
 	createButtonLabel,
 	editorDraftsFromTemplate,
@@ -22,6 +26,28 @@ import {
 	templateContext,
 	templateOptions,
 } from "./panel/schedule-templates";
+
+describe("pause and turn on", () => {
+	test("restates the trigger of schedules that do not run on cron", () => {
+		const triggers: ScheduleTrigger[] = [
+			{ event: "server_started", kind: "event" },
+			{ kind: "after", on: "success", scheduleId: "a".repeat(24) },
+			{ at: "2026-12-31T18:00", kind: "once" },
+		];
+		for (const trigger of triggers) {
+			for (const enabled of [true, false]) {
+				const input = scheduleEnabledInput({ trigger }, enabled);
+				expect(input).toEqual({ enabled, trigger });
+				expect(UpdateScheduleInputSchema.safeParse(input).success).toBe(true);
+				expect(isTriggerBlindUpdate(trigger, input)).toBe(false);
+			}
+		}
+	});
+
+	test("sends only the switch for cron schedules", () => {
+		expect(scheduleEnabledInput({}, false)).toEqual({ enabled: false });
+	});
+});
 
 describe("schedule template picker", () => {
 	const ctx = templateContext({

@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { planCompareRows, planPlainLine, planSpecsLine } from "./settings-plan";
+import {
+	billingPeriodText,
+	planCompareRows,
+	planPlainLine,
+	planSpecsLine,
+} from "./settings-plan";
 
 const SMALL = {
 	diskGb: 40,
@@ -78,5 +83,42 @@ describe("settings plan", () => {
 			label: "Storage",
 			to: "30 GB (kept)",
 		});
+	});
+});
+
+describe("billing period", () => {
+	const now = Date.parse("2026-12-30T12:00:00.000Z");
+	const day = (value: string) => value.slice(0, 10);
+	const billing = {
+		currentPeriodEnd: "2027-01-15T00:00:00.000Z",
+		mode: "subscription",
+		subscriptionId: "sub_1",
+	} as const;
+
+	test("a running subscription renews, a canceled one ends", () => {
+		expect(billingPeriodText(billing, day, now)).toBe(" · renews 2027-01-15");
+		expect(
+			billingPeriodText({ ...billing, cancelAtPeriodEnd: true }, day, now)
+		).toBe(" · ends 2027-01-15");
+	});
+
+	test("a canceled subscription whose period is over has ended", () => {
+		expect(
+			billingPeriodText(
+				{
+					...billing,
+					cancelAtPeriodEnd: true,
+					currentPeriodEnd: "2026-12-01T00:00:00.000Z",
+				},
+				day,
+				now
+			)
+		).toBe(" · ended 2026-12-01");
+	});
+
+	test("without a period there is nothing to say", () => {
+		expect(
+			billingPeriodText({ ...billing, currentPeriodEnd: null }, day, now)
+		).toBe("");
 	});
 });

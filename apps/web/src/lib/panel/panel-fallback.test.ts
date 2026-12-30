@@ -1,6 +1,39 @@
 import { describe, expect, test } from "bun:test";
 
-import { newConsoleLines } from "./panel-fallback";
+import { ApiRequestError } from "@/lib/api-request";
+import { newConsoleLines, untilRefused } from "./panel-fallback";
+
+describe("untilRefused", () => {
+	/** Reads `times` times; each read fails with the next of `errors`, if any. */
+	async function readsOf(times: number, errors: (Error | null)[]) {
+		let reads = 0;
+		const read = untilRefused(() => {
+			const error = errors[reads] ?? null;
+			reads += 1;
+			return error ? Promise.reject(error) : Promise.resolve();
+		});
+		for (let i = 0; i < times; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one poll after another.
+			await read();
+		}
+		return reads;
+	}
+
+	test("a network error, a 5xx or a 429 is tried again", async () => {
+		const errors = [
+			new ApiRequestError(0, "network_error", "Offline"),
+			new ApiRequestError(502, "internal", "Bad gateway"),
+			new ApiRequestError(429, "rate_limited", "Too many requests"),
+			new Error("Unexpected end of JSON input"),
+		];
+		expect(await readsOf(6, errors)).toBe(6);
+	});
+
+	test("a refusal ends it", async () => {
+		const refusal = new ApiRequestError(403, "forbidden", "No permission");
+		expect(await readsOf(5, [null, refusal])).toBe(2);
+	});
+});
 
 describe("newConsoleLines", () => {
 	test("nothing new", () => {

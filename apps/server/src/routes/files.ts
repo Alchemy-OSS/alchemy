@@ -3,6 +3,7 @@ import {
 	FileSearchQuerySchema,
 	type FsSearchParams,
 } from "@alchemy/shared/file-search";
+import { WriteFileInputSchema } from "@alchemy/shared/file-write";
 import { LongTasksQuerySchema } from "@alchemy/shared/long-tasks-dto";
 import { FILE_CHUNK_BYTES } from "@alchemy/shared/protocol";
 import { Hono } from "hono";
@@ -21,6 +22,7 @@ import { extendRequestTimeout } from "../lib/request-timeout";
 import { readJson, readQuery } from "../lib/validate";
 import { serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
+import { fileRevision, writeTextFile } from "../services/file-write";
 import { listServerTasks, workKey } from "../services/server-tasks";
 import { requireUser } from "../services/session";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
@@ -126,20 +128,21 @@ export function createFileRoutes(deps: AppDeps) {
 	app.get("/:id/files/content", async (c) => {
 		const { serverId } = await readable(c);
 		const { path } = readQuery(c, requiredPathQuery);
-		return c.json(await hub.call(serverId, "fs.readText", { path }));
+		const file = await hub.call(serverId, "fs.readText", { path });
+		return c.json({ ...file, revision: fileRevision(file.content) });
 	});
 
 	app.put("/:id/files/content", async (c) => {
 		const { serverId } = await writable(c);
 		const body = await readJson(
 			c,
-			z.object({
+			WriteFileInputSchema.extend({
 				content: z.string().max(5 * 1024 * 1024),
 				path: PathSchema.min(1),
 			})
 		);
 		limitWrites(c.var.user.id);
-		await hub.call(serverId, "fs.writeText", body);
+		const revision = await writeTextFile(hub, serverId, body);
 		await activity(
 			serverId,
 			c.var.user.id,
@@ -147,7 +150,7 @@ export function createFileRoutes(deps: AppDeps) {
 			`Edited ${body.path}`,
 			{ path: body.path, size: body.content.length }
 		);
-		return c.json({ ok: true });
+		return c.json({ ok: true, revision });
 	});
 
 	app.post("/:id/files/mkdir", async (c) => {

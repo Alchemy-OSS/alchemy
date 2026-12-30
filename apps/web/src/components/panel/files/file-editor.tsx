@@ -1,6 +1,7 @@
 "use client";
 
 import { configFormFor } from "@alchemy/shared/config-forms/forms";
+import { FILE_EXISTS_CODE } from "@alchemy/shared/file-write";
 import type { FileEntry } from "@alchemy/shared/protocol";
 import {
 	AlertDialog,
@@ -35,7 +36,6 @@ import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { editorLine } from "@/lib/panel/file-search";
-import { formatBytes } from "@/lib/panel/format";
 import { basename, dirname, languageForPath } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
 
@@ -43,6 +43,8 @@ import { ConfigFormEditor } from "../config-form/config-form-editor";
 import { useUnsavedChangesGuard } from "../navigation-guard";
 import { usePanel } from "../panel-context";
 import { defineEditorThemes } from "./editor-themes";
+import { classify, FallbackView, unsupportedText } from "./file-fallback";
+import { FileChangedDialog, useSaveFile } from "./use-save-file";
 
 /** Whole-line highlight of an "open at line" target (packages/ui globals.css). */
 const TARGET_LINE_CLASS = "alchemy-target-line";
@@ -53,12 +55,6 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
 	loading: () => <SkeletonBox height="100%" radius={0} width="100%" />,
 	ssr: false,
 });
-
-const UNSUPPORTED_CODES = new Set([
-	"too_large",
-	"unsupported",
-	"invalid_params",
-]);
 
 function downloadFile(serverId: string, path: string) {
 	const a = document.createElement("a");
@@ -103,27 +99,6 @@ function EditorFrame({
 	);
 }
 
-function FallbackView({
-	icon,
-	title,
-	description,
-	action,
-}: {
-	icon: React.ReactNode;
-	title: string;
-	description: string;
-	action?: React.ReactNode;
-}) {
-	return (
-		<div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
-			<div className="text-muted-foreground [&_svg]:size-5">{icon}</div>
-			<h3 className="font-medium text-sm">{title}</h3>
-			<p className="max-w-md text-muted-foreground text-sm">{description}</p>
-			{action}
-		</div>
-	);
-}
-
 /** The editing surface once content is loaded. */
 function TextEditor({
 	serverId,
@@ -131,15 +106,17 @@ function TextEditor({
 	initial,
 	line,
 	onClose,
+	revision,
 }: {
 	serverId: string;
 	path: string;
 	initial: string;
+	/** Names the opened version (`useSaveFile`). */
+	revision: string | undefined;
 	/** 1-based line to reveal and put the cursor on (v7 P7 search results). */
 	line: number | null;
 	onClose: () => void;
 }) {
-	const queryClient = useQueryClient();
 	const { resolvedTheme } = useTheme();
 	const { can } = usePanel();
 	const canWrite = can("files.write");
@@ -153,30 +130,25 @@ function TextEditor({
 	// Tab switches, breadcrumbs and back/forward ask before discarding (F7e).
 	useUnsavedChangesGuard(`file-editor:${path}`, dirty, basename(path));
 
-	const save = useCallback(async () => {
-		if (saving || !canWrite) {
-			return;
-		}
-		setSaving(true);
-		const snapshot = content;
-		try {
-			await api.files.write(serverId, path, snapshot);
-			setOriginal(snapshot);
-			queryClient.setQueryData(panelKeys.fileContent(serverId, path), {
-				content: snapshot,
-				size: new Blob([snapshot]).size,
-			});
-			queryClient.invalidateQueries({
-				queryKey: panelKeys.files(serverId, dirname(path)),
-			});
-			toast.success(`Saved ${basename(path)}`);
-		} catch (saveError) {
-			toast.error(`Save failed: ${errorMessage(saveError)}`);
-		} finally {
+	const file = useSaveFile(serverId, path, revision);
+	const { save: saveFile } = file;
+	const save = useCallback(
+		async (overwrite = false) => {
+			if (saving || !canWrite) {
+				return;
+			}
+			setSaving(true);
+			if (await saveFile(content, { overwrite })) {
+				setOriginal(content);
+			}
 			setSaving(false);
-		}
-	}, [canWrite, content, path, queryClient, saving, serverId]);
+		},
+		[canWrite, content, saveFile, saving]
+	);
 
+	const overwrite = useCallback(() => {
+		save(true);
+	}, [save]);
 	const saveRef = useRef(save);
 	useEffect(() => {
 		saveRef.current = save;
@@ -332,6 +304,7 @@ function TextEditor({
 					theme={resolvedTheme === "light" ? "alchemy-light" : "alchemy-dark"}
 				/>
 			</div>
+			<FileChangedDialog file={file} onOverwrite={overwrite} path={path} />
 			<AlertDialog onOpenChange={onConfirmOpenChange} open={confirmClose}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
@@ -350,43 +323,6 @@ function TextEditor({
 			</AlertDialog>
 		</EditorFrame>
 	);
-}
-
-type EditorView =
-	| "directory"
-	| "unsupported"
-	| "not-found"
-	| "error"
-	| "loading"
-	| "ready";
-
-function classify(
-	entry: FileEntry | undefined,
-	error: unknown,
-	ready: boolean
-): EditorView {
-	if (entry?.type === "directory") {
-		return "directory";
-	}
-	if (entry !== undefined && !entry.editable) {
-		return "unsupported";
-	}
-	if (ready) {
-		return "ready";
-	}
-	if (error instanceof ApiRequestError) {
-		if (error.status === 404 || error.code === "not_found") {
-			return "not-found";
-		}
-		if (
-			UNSUPPORTED_CODES.has(error.code) ||
-			error.status === 413 ||
-			error.status === 415
-		) {
-			return "unsupported";
-		}
-	}
-	return error ? "error" : "loading";
 }
 
 /** Monaco-based text editor with save, Ctrl/Cmd+S and an unsaved-changes guard; falls back to download for binary files. */
@@ -428,15 +364,28 @@ export function FileEditor({
 	const createFile = useCallback(async () => {
 		setCreating(true);
 		try {
-			await api.files.write(serverId, path, "");
+			const { revision } = await api.files.write(serverId, path, "", {
+				createOnly: true,
+			});
 			queryClient.setQueryData(panelKeys.fileContent(serverId, path), {
 				content: "",
+				revision,
 				size: 0,
 			});
 			queryClient.invalidateQueries({
 				queryKey: panelKeys.files(serverId, dirname(path)),
 			});
 		} catch (createError) {
+			if (
+				createError instanceof ApiRequestError &&
+				createError.code === FILE_EXISTS_CODE
+			) {
+				// The game wrote it in the meantime: open that one.
+				queryClient.resetQueries({
+					queryKey: panelKeys.fileContent(serverId, path),
+				});
+				return;
+			}
 			toast.error(`Could not create file: ${errorMessage(createError)}`);
 		} finally {
 			setCreating(false);
@@ -454,6 +403,7 @@ export function FileEditor({
 				match={form}
 				onClose={onClose}
 				path={path}
+				revision={query.data.revision}
 				serverId={serverId}
 			/>
 		);
@@ -466,6 +416,7 @@ export function FileEditor({
 				line={line}
 				onClose={onClose}
 				path={path}
+				revision={query.data.revision}
 				serverId={serverId}
 			/>
 		);
@@ -491,7 +442,7 @@ export function FileEditor({
 			body = (
 				<FallbackView
 					action={downloadButton}
-					description={`This file${entry ? ` (${formatBytes(entry.size)})` : ""} is binary or too large to edit in the browser. Download it to inspect it locally.`}
+					description={unsupportedText(entry, query.error)}
 					icon={<FileWarning className="size-5" />}
 					title="Read-only file"
 				/>

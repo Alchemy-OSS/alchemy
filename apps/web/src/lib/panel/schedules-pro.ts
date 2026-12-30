@@ -455,6 +455,7 @@ export function duplicateScheduleInput(
 		onlyWhenEmpty: schedule.onlyWhenEmpty,
 		steps: schedule.steps.map((step) => ({ ...step })),
 		timezone: schedule.timezone,
+		...(schedule.trigger ? { trigger: schedule.trigger } : {}),
 	};
 }
 

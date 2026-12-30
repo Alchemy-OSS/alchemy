@@ -30,6 +30,7 @@ import {
 	FALLBACK_CONSOLE_LINES,
 	FALLBACK_POLL_MS,
 	newConsoleLines,
+	untilRefused,
 } from "./panel-fallback";
 import {
 	openPanelSocket,
@@ -339,14 +340,13 @@ export function useServerSocketConnection(
 	}, [applyAccess, enabled, handleFrame, id, queryClient, reconnectNonce]);
 
 	// Without the live connection (#65): stats, power state and the console
-	// over plain requests. The console read stops after its first refusal
-	// (no console permission); the next fallback tries it again.
+	// over plain requests. The console read stops once it is refused (no
+	// console permission); after any other error the next refresh tries again.
 	useEffect(() => {
 		if (!(enabled && polling)) {
 			return;
 		}
 		let stopped = false;
-		let consoleAllowed = true;
 		let lastConsole: string[] | null = null;
 		const refreshStats = async () => {
 			const { state, stats: sample } = await api.stats(id);
@@ -361,7 +361,7 @@ export function useServerSocketConnection(
 				cachePowerState(queryClient, id, state);
 			}
 		};
-		const refreshConsole = async () => {
+		const refreshConsole = untilRefused(async () => {
 			const { lines } = await api.consoleHistory(id, FALLBACK_CONSOLE_LINES);
 			if (stopped) {
 				return;
@@ -373,7 +373,7 @@ export function useServerSocketConnection(
 				consoleBuffer.replace(lines);
 			}
 			lastConsole = lines;
-		};
+		});
 		const refresh = () => {
 			if (document.visibilityState === "hidden") {
 				return;
@@ -381,11 +381,7 @@ export function useServerSocketConnection(
 			refreshStats().catch(() => {
 				// The next refresh tries again.
 			});
-			if (consoleAllowed) {
-				refreshConsole().catch(() => {
-					consoleAllowed = false;
-				});
-			}
+			refreshConsole();
 		};
 		refresh();
 		const timer = setInterval(refresh, FALLBACK_POLL_MS);

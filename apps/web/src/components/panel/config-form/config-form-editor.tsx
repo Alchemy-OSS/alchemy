@@ -14,7 +14,6 @@ import {
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
-import { useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowLeft,
 	Code,
@@ -32,10 +31,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { api } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
 import { basename, dirname, filesHref } from "@/lib/panel/paths";
-import { panelKeys } from "@/lib/panel/queries";
 
+import { FileChangedDialog, useSaveFile } from "../files/use-save-file";
 import { useUnsavedChangesGuard } from "../navigation-guard";
 import { usePanel, usePanelNavigation } from "../panel-context";
 import { usePanelActions } from "../use-panel-actions";
@@ -185,15 +183,17 @@ export function ConfigFormEditor({
 	initial,
 	match,
 	onClose,
+	revision,
 }: {
 	serverId: string;
 	path: string;
 	initial: string;
+	/** Names the opened version (`useSaveFile`). */
+	revision: string | undefined;
 	match: ConfigFormMatch;
 	onClose: () => void;
 }) {
 	const { schema, replacedOnStart } = match;
-	const queryClient = useQueryClient();
 	const { can, game, basePath } = usePanel();
 	const canWrite = can("files.write");
 
@@ -239,54 +239,44 @@ export function ConfigFormEditor({
 		setView("text");
 	}, [working]);
 
-	const save = useCallback(async () => {
-		if (saving || !canWrite || working === saved) {
-			return;
-		}
-		if (firstError) {
-			setView("form");
-			setQuery("");
-			toast.error("Some settings need fixing before you can save.");
-			requestAnimationFrame(() =>
-				document
-					.getElementById(rowDomId(firstError.key))
-					?.scrollIntoView({ behavior: "smooth", block: "center" })
-			);
-			return;
-		}
-		setSaving(true);
-		const snapshot = working;
-		try {
-			await api.files.write(serverId, path, snapshot);
-			const needRestart = keysNeedingRestart(schema, saved, snapshot);
-			setSaved(snapshot);
-			setDraft(snapshot);
-			setEdits({});
-			setRestartKeys((keys) => [...new Set([...keys, ...needRestart])]);
-			queryClient.setQueryData(panelKeys.fileContent(serverId, path), {
-				content: snapshot,
-				size: new Blob([snapshot]).size,
-			});
-			queryClient.invalidateQueries({
-				queryKey: panelKeys.files(serverId, dirname(path)),
-			});
-			toast.success(`Saved ${basename(path)}`);
-		} catch (saveError) {
-			toast.error(`Save failed: ${errorMessage(saveError)}`);
-		} finally {
+	const workingRef = useRef(working);
+	useEffect(() => {
+		workingRef.current = working;
+	}, [working]);
+	const file = useSaveFile(serverId, path, revision);
+	const { save: saveFile } = file;
+	const save = useCallback(
+		async (overwrite = false) => {
+			if (saving || !canWrite || working === saved) {
+				return;
+			}
+			if (firstError) {
+				setView("form");
+				setQuery("");
+				toast.error("Some settings need fixing before you can save.");
+				requestAnimationFrame(() =>
+					document
+						.getElementById(rowDomId(firstError.key))
+						?.scrollIntoView({ behavior: "smooth", block: "center" })
+				);
+				return;
+			}
+			setSaving(true);
+			if (await saveFile(working, { overwrite })) {
+				const needRestart = keysNeedingRestart(schema, saved, working);
+				setSaved(working);
+				// What was typed while the save ran stays, as an unsaved change.
+				setDraft(workingRef.current);
+				setEdits({});
+				setRestartKeys((keys) => [...new Set([...keys, ...needRestart])]);
+			}
 			setSaving(false);
-		}
-	}, [
-		canWrite,
-		firstError,
-		path,
-		queryClient,
-		saved,
-		saving,
-		schema,
-		serverId,
-		working,
-	]);
+		},
+		[canWrite, firstError, saved, saveFile, saving, schema, working]
+	);
+	const overwrite = useCallback(() => {
+		save(true);
+	}, [save]);
 
 	const saveRef = useRef(save);
 	useEffect(() => {
@@ -466,6 +456,7 @@ export function ConfigFormEditor({
 				</div>
 			)}
 
+			<FileChangedDialog file={file} onOverwrite={overwrite} path={path} />
 			<AlertDialog onOpenChange={setConfirmClose} open={confirmClose}>
 				<AlertDialogContent>
 					<AlertDialogHeader>

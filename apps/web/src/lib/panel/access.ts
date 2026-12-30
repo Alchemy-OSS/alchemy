@@ -101,6 +101,35 @@ export function matchingPreset(
 	);
 }
 
+/** Whether `permission`, with the ones it implies, may be handed out. */
+export function isGrantable(
+	permission: GrantablePermission,
+	grantable: readonly GrantablePermission[]
+): boolean {
+	return normalizePermissions([permission]).every((needed) =>
+		grantable.includes(needed)
+	);
+}
+
+/** The presets someone who may hand out only `grantable` can offer. */
+export function grantablePresets(
+	grantable: readonly GrantablePermission[]
+): InvitePreset[] {
+	return INVITE_PRESETS.filter((preset) =>
+		preset.permissions.every((permission) => grantable.includes(permission))
+	);
+}
+
+/** `permissions` without the ones that may not be handed out. */
+export function limitToGrantable(
+	permissions: readonly GrantablePermission[],
+	grantable: readonly GrantablePermission[]
+): GrantablePermission[] {
+	return normalizePermissions(
+		permissions.filter((permission) => isGrantable(permission, grantable))
+	);
+}
+
 export interface PermissionCheckState {
 	checked: boolean;
 	/** Checked because another selected permission implies it (not removable). */

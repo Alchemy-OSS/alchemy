@@ -1,9 +1,21 @@
 import { describe, expect, test } from "bun:test";
+import { accessFor, OWNER_ACCESS } from "@alchemy/shared/permissions";
 
+import { gameServer } from "../testing/game-server";
+import {
+	grantablePresets,
+	INVITE_PRESETS,
+	isGrantable,
+	limitToGrantable,
+} from "./access";
+import { tabPrefetchPlan } from "./prefetch";
+import { panelKeys } from "./queries";
 import {
 	CUSTOM_ROLE,
+	grantableOn,
 	inviteEmailError,
 	isValidInviteEmail,
+	mayManage,
 	permissionSummary,
 	permissionsForRole,
 	roleChoices,
@@ -79,5 +91,71 @@ describe("settings members", () => {
 		expect(inviteEmailError(" sam@example.com ", [])).toBeNull();
 		expect(isValidInviteEmail("sam@example.com")).toBe(true);
 		expect(isValidInviteEmail("sam@example")).toBe(false);
+	});
+});
+
+describe("members who manage members", () => {
+	const helper = accessFor("member", ["members", "power", "console.read"]);
+
+	test("the API says what may be handed out, an older one leaves it to the access", () => {
+		expect(grantableOn({ grantable: ["power"] }, helper)).toEqual(["power"]);
+		expect(grantableOn(undefined, helper)).toEqual([
+			"console.read",
+			"power",
+			"members",
+		]);
+		expect(grantableOn({}, OWNER_ACCESS)).toContain("files.write");
+	});
+
+	test("a permission is only offered together with what it implies", () => {
+		expect(isGrantable("power", ["power"])).toBe(true);
+		expect(isGrantable("files.read", ["power"])).toBe(false);
+		// Editing files brings viewing them along.
+		expect(isGrantable("files.write", ["files.write"])).toBe(false);
+		expect(isGrantable("files.write", ["files.read", "files.write"])).toBe(
+			true
+		);
+	});
+
+	test("presets that need more than the caller has are left out", () => {
+		const labels = (grantable: Parameters<typeof grantablePresets>[0]) =>
+			grantablePresets(grantable).map((preset) => preset.label);
+		expect(labels(["members"])).toEqual([]);
+		expect(labels(["console.read", "files.read", "members"])).toEqual([
+			"Viewer",
+		]);
+		expect(labels(grantableOn(undefined, OWNER_ACCESS))).toEqual(
+			INVITE_PRESETS.map((preset) => preset.label)
+		);
+	});
+
+	test("an invite never asks for more than the caller may give", () => {
+		expect(
+			limitToGrantable(["console.read", "files.read"], ["console.read"])
+		).toEqual(["console.read"]);
+		expect(limitToGrantable(["files.read"], ["members"])).toEqual([]);
+	});
+
+	test("only manageable members and invites get buttons, never the owner", () => {
+		expect(mayManage({ manageable: false, role: "owner" })).toBe(false);
+		expect(mayManage({ role: "owner" })).toBe(false);
+		expect(mayManage({ manageable: true, role: "member" })).toBe(true);
+		expect(mayManage({ manageable: false, role: "member" })).toBe(false);
+		expect(mayManage({ manageable: false })).toBe(false);
+		// An API from before the flag only answers the owner.
+		expect(mayManage({ role: "member" })).toBe(true);
+		expect(mayManage({})).toBe(true);
+	});
+
+	test("the member list loads ahead for whoever sees the card", () => {
+		const planned = (permissions: string[]) =>
+			tabPrefetchPlan(
+				"settings",
+				"s1",
+				gameServer({ access: accessFor("member", permissions) })
+			).map((entry) => entry.queryKey.join("/"));
+		const members = panelKeys.members("s1").join("/");
+		expect(planned(["members"])).toContain(members);
+		expect(planned(["settings"])).not.toContain(members);
 	});
 });

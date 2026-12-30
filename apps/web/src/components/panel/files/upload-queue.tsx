@@ -14,7 +14,7 @@ import {
 import { useCallback, useState } from "react";
 
 import { formatBytes } from "@/lib/panel/format";
-import type { UploadItem } from "@/lib/panel/use-uploads";
+import type { UploadItem } from "@/lib/panel/upload-runner";
 
 function UploadRow({
 	item,

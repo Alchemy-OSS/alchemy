@@ -36,6 +36,23 @@ export function planSpecsLine(
 	return `${cpuLabel(plan)} · ${plan.diskGb} GB system disk`;
 }
 
+/** " · renews 1 Feb": when the paid period is over, and what happens then. */
+export function billingPeriodText(
+	billing: GameServerDto["billing"],
+	formatDate: (value: string) => string,
+	now = Date.now()
+): string {
+	const { cancelAtPeriodEnd, currentPeriodEnd } = billing;
+	if (!currentPeriodEnd) {
+		return "";
+	}
+	let verb = "renews";
+	if (cancelAtPeriodEnd) {
+		verb = Date.parse(currentPeriodEnd) > now ? "ends" : "ended";
+	}
+	return ` · ${verb} ${formatDate(currentPeriodEnd)}`;
+}
+
 function direction(from: number, to: number): DiffDirection {
 	if (to > from) {
 		return "up";

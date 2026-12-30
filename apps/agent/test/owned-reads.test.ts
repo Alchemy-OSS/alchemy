@@ -90,6 +90,19 @@ describe("owned reads (v3 H3)", () => {
 		expect(await code(files.readText("big.log"))).toBe("too_large");
 	});
 
+	test("text that is not UTF-8 is refused, a byte order mark is kept", async () => {
+		const files = new FileManager(root, () => null);
+		// "name=Café" as Windows-1252: a save would destroy the last letter.
+		await writeFile(
+			join(root, "old.cfg"),
+			Buffer.concat([Buffer.from("name=Caf"), Buffer.from([0xe9])])
+		);
+		const error = await files.readText("old.cfg").catch((e: unknown) => e);
+		expect((error as { code?: string }).code).toBe("unsupported");
+		await writeFile(join(root, "bom.cfg"), "\uFEFFname=Café");
+		expect((await files.readText("bom.cfg")).content).toBe("\uFEFFname=Café");
+	});
+
 	test("a FIFO swapped in for a file does not hang the read", async () => {
 		const files = new FileManager(root, () => null);
 		Bun.spawnSync(["mkfifo", join(root, "pipe")]);

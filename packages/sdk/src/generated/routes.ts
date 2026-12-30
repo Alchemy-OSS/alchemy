@@ -989,7 +989,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/wake-link`
 	 */
-	turnWakeLinkOff(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/wake-link", "delete">, Omitted>>) {
+	deleteWakeLink(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/wake-link", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/wake-link", ...args);
 	}
 
@@ -1153,7 +1153,7 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"POST /api/servers/{id}/steam-updates/update": "updateGameNow",
 	"GET /api/servers/{id}/wake-link": "getWakeLink",
 	"POST /api/servers/{id}/wake-link": "createWakeLink",
-	"DELETE /api/servers/{id}/wake-link": "turnWakeLinkOff",
+	"DELETE /api/servers/{id}/wake-link": "deleteWakeLink",
 	"GET /api/catalog/value": "getValueStock",
 	"GET /api/servers/{id}/crashes": "listCrashes",
 	"GET /api/servers/{id}/files/search": "searchFiles",

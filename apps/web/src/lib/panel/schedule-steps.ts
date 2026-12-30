@@ -6,6 +6,7 @@ import {
 	type ScheduleStep,
 	type ScheduleStepType,
 	type SchedulesResponse,
+	type UpdateScheduleInput,
 } from "@alchemy/shared/schedules";
 import { supportsSteamUpdates } from "@alchemy/shared/steam-updates";
 
@@ -217,6 +218,21 @@ export function scheduleDisabledReason(
 		return "Disabled: creator lost permission";
 	}
 	return null;
+}
+
+/**
+ * The change that pauses a schedule or turns it on (row switch and command
+ * palette). Batch 2: the API refuses changes to a non-cron schedule that do
+ * not restate the trigger (that is how it spots older apps).
+ */
+export function scheduleEnabledInput(
+	schedule: Pick<ScheduleDto, "trigger">,
+	enabled: boolean
+): UpdateScheduleInput {
+	return {
+		enabled,
+		...(schedule.trigger ? { trigger: schedule.trigger } : {}),
+	};
 }
 
 /** "Created by Ana" / null when the API does not know the creator. */

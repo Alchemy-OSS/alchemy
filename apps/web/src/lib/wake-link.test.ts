@@ -27,6 +27,6 @@ describe("wake link page", () => {
 	});
 
 	test("the address is /w/<token>", () => {
-		expect(routes.wakeLink("abc_DEF-123")).toBe("/w/abc_DEF-123");
+		expect<string>(routes.wakeLink("abc_DEF-123")).toBe("/w/abc_DEF-123");
 	});
 });

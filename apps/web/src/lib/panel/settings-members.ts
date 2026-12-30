@@ -1,8 +1,10 @@
 import {
 	type GrantablePermission,
+	grantablePermissionsFor,
 	IMPLIED_PERMISSIONS,
 	normalizePermissions,
 	type Permission,
+	type ServerAccess,
 } from "@alchemy/shared/permissions";
 
 import { INVITE_PRESETS, matchingPreset } from "./access";
@@ -92,6 +94,31 @@ export function permissionsForRole(
 ): GrantablePermission[] | null {
 	const preset = INVITE_PRESETS.find((item) => item.label === label);
 	return preset ? [...preset.permissions] : null;
+}
+
+/**
+ * What the caller may hand out: the API says it; an API from before it did
+ * is answered from the caller's own access.
+ */
+export function grantableOn(
+	response:
+		| { grantable?: readonly GrantablePermission[] | undefined }
+		| undefined,
+	access: ServerAccess
+): readonly GrantablePermission[] {
+	return response?.grantable ?? grantablePermissionsFor(access);
+}
+
+/**
+ * Whether the caller may change or remove this member, or revoke this
+ * invite. Nobody manages the owner; an API that does not say so yet only
+ * answers the owner, who may manage everyone else.
+ */
+export function mayManage(entry: {
+	manageable?: boolean | undefined;
+	role?: "owner" | "member" | undefined;
+}): boolean {
+	return entry.role !== "owner" && entry.manageable !== false;
 }
 
 /** Seats in use: members besides the owner plus invites still open. */

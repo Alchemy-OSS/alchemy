@@ -75,8 +75,8 @@ import { TurnstileTokenSchema } from "./turnstile";
  *   GET    /api/servers/:id/jobs                -> { jobs: ProvisionJobDto[] }
  *
  *   GET    /api/servers/:id/files?path=          -> { entries: FileEntry[] }
- *   GET    /api/servers/:id/files/content?path=  -> { content, size }
- *   PUT    /api/servers/:id/files/content { path, content } -> { ok }
+ *   GET    /api/servers/:id/files/content?path=  -> { content, size, revision }
+ *   PUT    /api/servers/:id/files/content { path, content, createOnly?, expectedRevision? } -> { ok, revision }
  *   POST   /api/servers/:id/files/mkdir { path } -> { ok }
  *   POST   /api/servers/:id/files/rename { from, to } -> { ok }
  *   POST   /api/servers/:id/files/copy { from, to } -> { ok }
@@ -367,6 +367,8 @@ export const GameServerDtoSchema = z.object({
 	/** Wake-on-connect setting (F1). Absent from pre-v2 APIs (= disabled). */
 	autoWake: AutoWakeSchema.optional(),
 	billing: z.object({
+		/** Issue #165: canceled, so it ends at `currentPeriodEnd` instead of renewing. Absent: it renews. */
+		cancelAtPeriodEnd: z.boolean().optional(),
 		currentPeriodEnd: z.string().nullable(),
 		mode: z.enum(["subscription", "usage", "free"]),
 		subscriptionId: z.string().nullable(),

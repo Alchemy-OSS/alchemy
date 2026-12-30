@@ -63,6 +63,20 @@ export function fsWorkerRead(
 		}
 		return entries;
 	};
+	// Strict: replacement characters in place of invalid bytes would be
+	// written back into the file by the next save.
+	const decode = (bytes: Buffer): string => {
+		try {
+			return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+				bytes
+			);
+		} catch {
+			return agentFail(
+				"unsupported",
+				"This file is not saved as UTF-8 text; download it to edit it"
+			);
+		}
+	};
 	const readText = (op: Extract<FsOp, { op: "readText" }>): OwnedText => {
 		const file = openRegular(op.path);
 		try {
@@ -77,7 +91,7 @@ export function fsWorkerRead(
 			if (bytes.length > op.maxBytes) {
 				agentFail("too_large", "File grew past the text size limit");
 			}
-			return { content: bytes.toString("utf8"), size: bytes.length };
+			return { content: decode(bytes), size: bytes.length };
 		} finally {
 			fs.closeSync(file.fd);
 		}

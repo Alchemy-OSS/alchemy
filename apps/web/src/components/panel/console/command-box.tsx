@@ -13,7 +13,6 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { toast } from "sonner";
 
 import { Keys } from "@/components/keys";
 import { isImeComposing } from "@/lib/ime";
@@ -83,19 +82,6 @@ function useCommandHistory(serverId: string) {
 		[serverId]
 	);
 	return { history, push };
-}
-
-/** Sends the commands one after another; resolves with how many went out. */
-async function sendInOrder(
-	commands: readonly string[],
-	send: (command: string) => Promise<boolean>,
-	index = 0
-): Promise<number> {
-	const command = commands[index];
-	if (command === undefined || !(await send(command))) {
-		return index;
-	}
-	return sendInOrder(commands, send, index + 1);
 }
 
 function SuggestionList({
@@ -285,11 +271,14 @@ function HistoryList({
 
 /** Asks what to do with a paste of several lines. */
 function PasteBar({
+	busy,
 	commands,
 	onCancel,
 	onJoin,
 	onSendAll,
 }: {
+	/** An earlier command or paste is still being sent. */
+	busy: boolean;
 	commands: readonly string[];
 	onCancel: () => void;
 	onJoin: () => void;
@@ -315,7 +304,7 @@ function PasteBar({
 				{rest > 0 ? <li>and {rest} more</li> : null}
 			</ol>
 			<div className="flex flex-wrap gap-1.5">
-				<Button disabled={tooMany} onClick={onSendAll} size="xs">
+				<Button disabled={busy || tooMany} onClick={onSendAll} size="xs">
 					Send {commands.length} commands
 				</Button>
 				<Button onClick={onJoin} size="xs" variant="outline">
@@ -376,6 +365,7 @@ export function CommandBox({
 	placeholder,
 	players,
 	send,
+	sendPasted,
 	serverId,
 }: {
 	canSend: boolean;
@@ -387,6 +377,11 @@ export function CommandBox({
 	players: readonly string[];
 	/** Sends one command; resolves false when it failed (and said so). */
 	send: (command: string) => Promise<boolean>;
+	/** Sends the commands of a paste in order and says how it went. */
+	sendPasted: (
+		commands: readonly string[],
+		onProgress: (sent: number) => void
+	) => Promise<void>;
 	serverId: string;
 }) {
 	const id = useId();
@@ -395,6 +390,8 @@ export function CommandBox({
 	const { history, push } = useCommandHistory(serverId);
 	const [value, setValue] = useState("");
 	const [sending, setSending] = useState(false);
+	/** How far a paste is, such as "12/40". */
+	const [progress, setProgress] = useState<string | null>(null);
 	const [focused, setFocused] = useState(false);
 	const [cursor, setCursor] = useState<HistoryCursor>(NO_HISTORY_CURSOR);
 	/** Highlighted suggestion; -1 while the user has not picked one. */
@@ -681,18 +678,14 @@ export function CommandBox({
 		if (!pasted || sending) {
 			return;
 		}
-		const commands = pasted;
 		setPasted(null);
 		setSending(true);
-		const sent = await sendInOrder(commands, send);
-		setSending(false);
-		if (sent === commands.length) {
-			toast.success(`Sent ${sent} commands`);
-		} else {
-			toast.error(`Stopped after ${sent} of ${commands.length} commands`);
-		}
+		// Now, not at the end: a long paste takes a while.
 		inputRef.current?.focus();
-	}, [inputRef, pasted, send, sending]);
+		await sendPasted(pasted, (sent) => setProgress(`${sent}/${pasted.length}`));
+		setProgress(null);
+		setSending(false);
+	}, [inputRef, pasted, sendPasted, sending]);
 
 	const onPick = useCallback(
 		(pin: QuickCommand) => {
@@ -729,6 +722,7 @@ export function CommandBox({
 				<div className="relative min-w-0 flex-1">
 					{pasted ? (
 						<PasteBar
+							busy={sending}
 							commands={pasted}
 							onCancel={cancelPaste}
 							onJoin={joinPaste}
@@ -813,7 +807,7 @@ export function CommandBox({
 					type="submit"
 				>
 					{sending ? <Loader2 className="animate-spin" /> : <Send />}
-					<span className="hidden sm:inline">Send</span>
+					<span className="hidden sm:inline">{progress ?? "Send"}</span>
 				</Button>
 			</form>
 			<p className="sr-only" id={hintId}>

@@ -13,7 +13,6 @@ import type { CatalogAddonDto } from "@alchemy/shared/addons";
 import {
 	type AccountDto,
 	type AccountExportDto,
-	type ApiError,
 	type CatalogFeatures,
 	type ChangePlanResponse,
 	type CheckoutResponse,
@@ -59,6 +58,11 @@ import type {
 	SubdomainAvailability,
 } from "@alchemy/shared/domains";
 import type { FsSearchResult } from "@alchemy/shared/file-search";
+import type {
+	FileContentResponse,
+	WriteFileInput,
+	WriteFileResponse,
+} from "@alchemy/shared/file-write";
 import type { GameDefinition } from "@alchemy/shared/games";
 import type { AcceptTermsInput } from "@alchemy/shared/legal";
 import type {
@@ -168,6 +172,7 @@ import { membersApi } from "@/lib/api-members";
 import {
 	ApiRequestError,
 	apiAddress,
+	apiErrorFromBody,
 	CLIENT_CAPABILITIES,
 	type Json,
 	queryString,
@@ -448,7 +453,7 @@ export const api = {
 		pull: (id: string, url: string, path: string) =>
 			request<{ ok: true }>("POST", `/servers/${id}/files/pull`, { path, url }),
 		read: (id: string, path: string) =>
-			request<{ content: string; size: number }>(
+			request<FileContentResponse>(
 				"GET",
 				`/servers/${id}/files/content?path=${enc(path)}`
 			),
@@ -515,15 +520,7 @@ export const api = {
 					if (xhr.status >= 200 && xhr.status < 300) {
 						resolve(JSON.parse(xhr.responseText));
 					} else {
-						let message = `Upload failed (${xhr.status})`;
-						try {
-							({
-								error: { message },
-							} = JSON.parse(xhr.responseText) as ApiError);
-						} catch {
-							// ignore
-						}
-						reject(new ApiRequestError(xhr.status, "upload_failed", message));
+						reject(apiErrorFromBody(xhr.status, xhr.responseText));
 					}
 				};
 				xhr.onerror = () =>
@@ -536,8 +533,15 @@ export const api = {
 					);
 				xhr.send(form);
 			}),
-		write: (id: string, path: string, content: string) =>
-			request<{ ok: true }>("PUT", `/servers/${id}/files/content`, {
+		/** Replaces the file unless `options` names a check (`@alchemy/shared/file-write`). */
+		write: (
+			id: string,
+			path: string,
+			content: string,
+			options: Pick<WriteFileInput, "createOnly" | "expectedRevision"> = {}
+		) =>
+			request<WriteFileResponse>("PUT", `/servers/${id}/files/content`, {
+				...options,
 				content,
 				path,
 			}),

@@ -87,7 +87,7 @@ export function agentRpcHandlers(deps: AgentRpcDeps): RpcHandlers {
 		"fs.uploadBegin": (p) => uploads.begin(p.path, p.size, p.streaming),
 		"fs.uploadChunk": (p) => uploads.chunk(p.uploadId, p.offset, p.data),
 		"fs.uploadEnd": (p) => uploads.end(p.uploadId, p.size),
-		"fs.writeText": (p) => files.writeText(p.path, p.content),
+		"fs.writeText": (p) => files.writeText(p.path, p.content, p.createOnly),
 		"game.reinstall": (p) =>
 			withGrace(game.reinstall(p.wipeData), "game.reinstall"),
 		"host.cancelShutdown": () => shutdown.cancel(),
