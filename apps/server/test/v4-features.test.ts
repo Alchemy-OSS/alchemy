@@ -39,7 +39,7 @@ import type {
 } from "../src/provisioner/drivers/types";
 import { ProvisionerWorker } from "../src/provisioner/worker";
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
-import { AgentRpcFailure, FakeAgent } from "./helpers/fake-agent";
+import { AgentRpcFailure, agentOk, FakeAgent } from "./helpers/fake-agent";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
 import { S3Stub } from "./helpers/s3-stub";
 import { waitFor } from "./helpers/wait";
@@ -1385,7 +1385,7 @@ describe("v4 versions, worlds and modpacks", () => {
 			expect.objectContaining({ projectId: "1234", source: "spiget" }),
 		]);
 		const agent = new FakeAgent(deps.hub, id, {
-			handlers: { "fs.delete": () => ({}), "fs.pull": () => ({}) },
+			handlers: { "fs.delete": agentOk, "fs.pull": agentOk },
 		});
 		await agent.connect();
 		const install = await request(

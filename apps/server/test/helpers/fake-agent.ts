@@ -11,6 +11,9 @@ export class AgentRpcFailure extends Error {
 	}
 }
 
+/** The answer of a real agent to a command that returns nothing. */
+export const agentOk = () => ({ ok: true });
+
 /**
  * A scripted agent on the real hub: says hello with `features`, answers
  * RPCs with `handlers` (unknown methods: `unsupported`) and records every
