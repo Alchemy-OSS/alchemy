@@ -1,8 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, spyOn } from "bun:test";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 
+import { BillingService } from "../src/billing/service";
 import { transferRefundCents } from "../src/billing/transfer-settlement";
 import { createGameServer } from "./helpers/app";
 import { registerMongoSuite } from "./helpers/mongo-suite";
@@ -113,6 +114,36 @@ describe("paid ownership transfer (MongoDB)", () => {
 			const outcome = await w.read(w.owner);
 			expect(outcome.outcome?.status).toBe("completed");
 			expect(outcome.outcome?.toUserId).toBe(w.target.id);
+		}
+	);
+
+	itMongo(
+		"a monthly host set to end renews again once the new owner paid (#228)",
+		async () => {
+			const renewHost = spyOn(BillingService.prototype, "renewHost");
+			try {
+				const w = await world("subscription");
+				await w.offer();
+				await w.accept();
+				const paid = await payCheckout(w.fake, {
+					checkoutId: "chk_t1",
+					customer: w.target,
+					productId: PRODUCTS.spark,
+					serverId: w.id,
+					subscriptionId: "sub_new",
+				});
+				// Not before the payment: the old owner may have canceled.
+				expect(renewHost).not.toHaveBeenCalled();
+				await w.webhooks.onOrderPaid?.(paid.order);
+				expect(
+					renewHost.mock.calls.map(([server]) => [
+						server._id.toString(),
+						server.userId.toString(),
+					])
+				).toEqual([[w.id, w.target.id]]);
+			} finally {
+				renewHost.mockRestore();
+			}
 		}
 	);
 
