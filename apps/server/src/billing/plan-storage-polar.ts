@@ -9,6 +9,7 @@ import { ApiHttpError, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { assertAccountPaid, type UnpaidInvoicePort } from "./account-unpaid";
+import { addonSuccessUrl } from "./checkout-url";
 import { PLAN_ADDON_METADATA_KEY } from "./plan-addon-polar";
 import { checkoutCustomer } from "./polar-shared-customer";
 
@@ -81,7 +82,11 @@ export class PolarPlanStoragePayments implements PlanStoragePayments {
 				},
 				products: [productId],
 				seats: input.gb,
-				successUrl: this.options.successUrl,
+				successUrl: addonSuccessUrl(
+					this.options.successUrl,
+					serverId,
+					PLAN_STORAGE_ADDON_ID
+				),
 			});
 			return { id: checkout.id, url: checkout.url };
 		} catch (error) {

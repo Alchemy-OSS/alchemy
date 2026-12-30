@@ -144,10 +144,16 @@ export function quoteLineText(
 		case "checkout":
 			return `${after}: ${formatCents(line.dueNowCents)} now for the first month, at checkout, then ${formatCents(line.monthlyChangeCents)} a month.`;
 		case "next_invoice":
+			if (line.afterQuantity === 0) {
+				return `${before} removed: ${formatCents(line.dueNowCents)} is left to pay for this period, on its last invoice on ${until}.`;
+			}
 			return line.dueNowCents >= 0
 				? `${before} to ${after}: ${formatCents(line.dueNowCents)} pro rata until ${until}, added to your next invoice. Then ${formatCents(Math.abs(line.monthlyChangeCents))} a month more.`
 				: `${before} to ${after}: a credit of ${formatCents(-line.dueNowCents)} for the unused days until ${until}, taken off your next invoice. Then ${formatCents(Math.abs(line.monthlyChangeCents))} a month less.`;
 		case "refund":
+			if (line.dueNowCents === 0) {
+				return `${before} removed. Nothing is charged or refunded.`;
+			}
 			return `${before} removed: ${formatCents(-line.dueNowCents)} refunded for the unused days until ${until}.`;
 		default:
 			return "";

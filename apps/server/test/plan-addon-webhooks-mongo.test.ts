@@ -231,11 +231,11 @@ describe("plan add-ons with Polar (MongoDB)", () => {
 				200
 			);
 			expect(calls.map((call) => call.method)).toEqual([
+				"subscriptions.revoke",
 				"orders.list",
 				"refunds.create",
-				"subscriptions.revoke",
 			]);
-			expect(calls[1]?.args).toMatchObject({
+			expect(calls[2]?.args).toMatchObject({
 				amount: -quote.dueNowCents,
 				orderId: "ord_last",
 			});
@@ -276,7 +276,7 @@ describe("plan add-ons with Polar (MongoDB)", () => {
 			}),
 			200
 		);
-		expect(calls[1]).toMatchObject({
+		expect(calls[2]).toMatchObject({
 			args: { amount: 100 },
 			method: "refunds.create",
 		});

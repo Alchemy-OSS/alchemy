@@ -12,7 +12,9 @@ import { ApiHttpError, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { assertAccountPaid, type UnpaidInvoicePort } from "./account-unpaid";
+import { addonSuccessUrl } from "./checkout-url";
 import { checkoutCustomer } from "./polar-shared-customer";
+import { revokeLater } from "./revoke-outbox";
 
 const log = createLogger("plan-addon-polar");
 
@@ -35,17 +37,27 @@ export interface PlanAddonPayments {
 		user: { email: string; id: string; name?: string | null };
 	}) => Promise<{ id: string; url: string }>;
 	/**
-	 * End an add-on subscription (its last unit was removed), refunding
-	 * `refundCents` of the last payment first. Throws before ending it
-	 * when the refund fails, so nothing is half done.
+	 * End a subscription with its period: Polar still sends its last invoice,
+	 * with the changes that wait for it.
 	 */
-	end: (subscriptionId: string, refundCents: number) => Promise<void>;
+	close: (subscriptionId: string) => Promise<void>;
+	/**
+	 * End an add-on subscription now (its last unit was removed), then refund
+	 * `refundCents` of its last payment. Throws only when the subscription
+	 * could not be ended, so nothing was changed. Returns whether the refund
+	 * went through: staff send a failed one by hand.
+	 */
+	end: (subscriptionId: string, refundCents: number) => Promise<boolean>;
+	/** Refund part of the last payment; false when it did not go through. */
+	refund: (subscriptionId: string, cents: number) => Promise<boolean>;
 	/** Move a subscription to `seats` seats; Polar prorates the difference. */
 	setSeats: (subscriptionId: string, seats: number) => Promise<void>;
 }
 
 /** An add-on subscription as Polar has it now. */
 export interface PlanAddonSubscription {
+	/** Set to end with its period. */
+	ending: boolean;
 	periodEnd: Date | null;
 	productId: string;
 	/** One seat is one unit; null when Polar names none. */
@@ -55,6 +67,8 @@ export interface PlanAddonSubscription {
 
 /** What the webhooks of the plan add-ons need from the payment provider. */
 export interface PlanAddonSubscriptions {
+	/** End a subscription with its period, after its last invoice. */
+	close: (subscriptionId: string) => Promise<void>;
 	/** The subscription as it is now. */
 	current: (subscriptionId: string) => Promise<PlanAddonSubscription>;
 	/** Refund a payment that can buy nothing, and end its subscription. */
@@ -152,7 +166,11 @@ export class PolarPlanAddonPayments
 				minSeats: quantity,
 				products: [productId],
 				seats: quantity,
-				successUrl: this.options.successUrl,
+				successUrl: addonSuccessUrl(
+					this.options.successUrl,
+					serverId,
+					addonId
+				),
 			});
 			return { id: checkout.id, url: checkout.url };
 		} catch (error) {
@@ -171,25 +189,69 @@ export class PolarPlanAddonPayments
 		}
 	}
 
-	async end(subscriptionId: string, refundCents: number): Promise<void> {
-		const { polar } = this.options;
+	async close(subscriptionId: string): Promise<void> {
 		try {
-			if (refundCents > 0) {
-				const page = await polar.orders.list({ limit: 1, subscriptionId });
-				const [order] = page.result.items;
-				if (order) {
-					await polar.refunds.create({
-						amount: Math.min(refundCents, order.netAmount),
-						comment: "Unused part of the period of a removed plan add-on",
-						orderId: order.id,
-						reason: "customer_request",
-						revokeBenefits: false,
-					});
-				}
+			await this.options.polar.subscriptions.update({
+				id: subscriptionId,
+				subscriptionUpdate: { cancelAtPeriodEnd: true },
+			});
+		} catch (error) {
+			throw failed("plan add-on close failed", error, { subscriptionId });
+		}
+	}
+
+	async end(subscriptionId: string, refundCents: number): Promise<boolean> {
+		let repeated: boolean;
+		try {
+			const live = await this.current(subscriptionId);
+			repeated = live.status === "canceled";
+			if (!repeated) {
+				await this.stop(subscriptionId);
 			}
-			await polar.subscriptions.revoke({ id: subscriptionId });
 		} catch (error) {
 			throw failed("plan add-on end failed", error, { subscriptionId });
+		}
+		return await this.refundLast(subscriptionId, refundCents, repeated);
+	}
+
+	refund(subscriptionId: string, cents: number): Promise<boolean> {
+		return this.refundLast(subscriptionId, cents, false);
+	}
+
+	/** `repeated`: an earlier try may have refunded already; never twice. */
+	private async refundLast(
+		subscriptionId: string,
+		cents: number,
+		repeated: boolean
+	): Promise<boolean> {
+		if (cents <= 0) {
+			return true;
+		}
+		const { polar } = this.options;
+		try {
+			const page = await polar.orders.list({ limit: 1, subscriptionId });
+			const [order] = page.result.items;
+			if (!order || (repeated && order.refundedAmount > 0)) {
+				return true;
+			}
+			const amount = Math.min(cents, order.netAmount - order.refundedAmount);
+			if (amount > 0) {
+				await polar.refunds.create({
+					amount,
+					comment: "Unused part of the period of a removed plan add-on",
+					orderId: order.id,
+					reason: "customer_request",
+					revokeBenefits: false,
+				});
+			}
+			return true;
+		} catch (error) {
+			log.error("plan add-on refund failed: refund this part by hand", {
+				cents,
+				error: errorMessage(error),
+				subscriptionId,
+			});
+			return false;
 		}
 	}
 
@@ -198,6 +260,7 @@ export class PolarPlanAddonPayments
 			id: subscriptionId,
 		});
 		return {
+			ending: live.cancelAtPeriodEnd,
 			periodEnd: live.currentPeriodEnd ?? null,
 			productId: live.productId,
 			seats: live.seats ?? null,
@@ -259,19 +322,36 @@ export function planAddonPayments(
 		: null;
 }
 
-/** Revoke an add-on subscription without a refund (the server is deleted). */
-export async function revokeAddonSubscription(
+/**
+ * End an add-on subscription without a refund (the server is deleted). With
+ * `owes`, changes wait for its last invoice: it ends with its period, so
+ * that invoice is still sent. A failure is retried later.
+ */
+export async function endAddonSubscription(
 	polar: PolarClient | null,
-	subscriptionId: string | null | undefined
+	input: {
+		owes: boolean;
+		serverId: string;
+		subscriptionId: string | null | undefined;
+	}
 ): Promise<void> {
+	const { owes, serverId, subscriptionId } = input;
 	if (!(polar && subscriptionId)) {
 		return;
 	}
 	try {
-		await polar.subscriptions.revoke({ id: subscriptionId });
+		if (owes) {
+			await polar.subscriptions.update({
+				id: subscriptionId,
+				subscriptionUpdate: { cancelAtPeriodEnd: true },
+			});
+		} else {
+			await polar.subscriptions.revoke({ id: subscriptionId });
+		}
 	} catch (error) {
-		log.error("plan add-on subscription revoke failed", {
-			error: errorMessage(error),
+		await revokeLater("plan add-on subscription revoke failed", {
+			error,
+			serverId,
 			subscriptionId,
 		});
 	}

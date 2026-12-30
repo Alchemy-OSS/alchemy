@@ -23,16 +23,12 @@ import {
 import { LOCATIONS, PLANS, type Plan } from "@alchemy/shared/plans";
 
 import type { PlanAddonPayments } from "../billing/plan-addon-polar";
-import {
-	ApiHttpError,
-	badRequest,
-	conflict,
-	serviceUnavailable,
-} from "../lib/errors";
+import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "./activity";
 import { type PlanAddonsBilling, quotePlanAddons } from "./plan-addons-quote";
+import { addonMoney, settlePlanAddons } from "./plan-addons-settle";
 import { restartForPlanAddons } from "./plan-addons-stack";
 import { type PlanAddonsStore, readPlanAddons } from "./plan-addons-store";
 import { assertPlanRestartAllowed, PLAN_CHANGEABLE } from "./plan-change";
@@ -266,17 +262,22 @@ export class PlanAddonsService {
 			// Room in the region first: nothing is quoted or charged without it.
 			await this.deps.assertRoom?.(server);
 		}
+		const now = this.now();
+		const memory = addonMoney(EXTRA_MEMORY_ADDON_ID, stored, now);
+		const servers = addonMoney(EXTRA_SERVERS_ADDON_ID, stored, now);
 		const quote = quotePlanAddons({
 			after: target,
 			before: current,
 			billing: this.billing(server),
 			location: server.location,
-			memoryPeriodEnd: stored.memoryPeriodEnd,
-			memorySubscribed: stored.memorySubscriptionId !== null,
-			now: this.now(),
+			memoryPeriodEnd: memory.periodEnd,
+			memorySubscribed: memory.subscriptionId !== null,
+			memoryWaitingCents: memory.waitingCents,
+			now,
 			plan: planOf(server),
-			serversPeriodEnd: stored.serversPeriodEnd,
-			serversSubscribed: stored.serversSubscriptionId !== null,
+			serversPeriodEnd: servers.periodEnd,
+			serversSubscribed: servers.subscriptionId !== null,
+			serversWaitingCents: servers.waitingCents,
 		});
 		return { quote, removals };
 	}
@@ -388,12 +389,26 @@ export class PlanAddonsService {
 		}
 		await this.assertCanChange(server, memory.kind !== "none");
 		const serverId = server._id.toString();
-		const checkoutUrl = await this.settle(server, quote, caller);
-		await this.save(server, quote);
+		const { checkoutUrl, refundFailed } = await settlePlanAddons(
+			{ now: this.now(), payments: this.deps.payments, store: this.deps.store },
+			server,
+			quote,
+			caller
+		);
 		for (const id of removals) {
 			await this.deps.deleteExtraServer(id, caller.id);
 		}
-		await (this.deps.record ?? logActivity)({
+		const record = this.deps.record ?? logActivity;
+		if (refundFailed) {
+			await record({
+				message:
+					"The refund of the removed add-on did not go through. Contact support to get it",
+				serverId,
+				type: "server.plan_addons",
+				userId: caller.id,
+			});
+		}
+		await record({
 			message: `Plan add-ons changed: ${input.extraMemoryGb} GB extra memory, ${input.extraServers} extra servers`,
 			metadata: { dueNowCents: quote.dueNowCents, lines: quote.lines },
 			serverId,
@@ -407,93 +422,5 @@ export class PlanAddonsService {
 			);
 		}
 		return { checkoutUrl, state: await this.state(server) };
-	}
-
-	/** Move the money first: a failure leaves the server as it was. */
-	private async settle(
-		server: GameServerDoc,
-		quote: PlanAddonsQuote,
-		caller: PlanAddonsCaller
-	): Promise<string | null> {
-		const serverId = server._id.toString();
-		const stored = await this.deps.store.get(serverId);
-		let checkoutUrl: string | null = null;
-		const { payments } = this.deps;
-		const pay = () => {
-			if (!payments) {
-				throw serviceUnavailable(
-					"Billing is not configured",
-					"billing_not_configured"
-				);
-			}
-			return payments;
-		};
-		const raises = quote.after.monthlyCents > quote.before.monthlyCents;
-		if (raises || quote.lines.some((line) => line.kind === "checkout")) {
-			// Before any seat change, so a refusal leaves everything as it was.
-			await payments?.assertCanBuy(caller.id);
-		}
-		for (const line of quote.lines) {
-			const isMemory = line.addonId === EXTRA_MEMORY_ADDON_ID;
-			const subscriptionId = isMemory
-				? stored.memorySubscriptionId
-				: stored.serversSubscriptionId;
-			if (line.kind === "checkout") {
-				const checkout = await pay().checkout({
-					addonId: line.addonId,
-					quantity: line.afterQuantity,
-					server,
-					user: caller,
-				});
-				checkoutUrl = checkout.url;
-				await this.deps.store.patch(
-					serverId,
-					isMemory
-						? {
-								memoryCheckoutId: checkout.id,
-								memoryPendingGb: line.afterQuantity,
-							}
-						: {
-								serversCheckoutId: checkout.id,
-								serversPendingCount: line.afterQuantity,
-							}
-				);
-			} else if (line.kind === "next_invoice" && subscriptionId) {
-				await pay().setSeats(subscriptionId, line.afterQuantity);
-			} else if (line.kind === "refund" && subscriptionId) {
-				await pay().end(subscriptionId, Math.max(0, -line.dueNowCents));
-			}
-		}
-		return checkoutUrl;
-	}
-
-	/** Store the new counts of every line that is not waiting for a checkout. */
-	private async save(
-		server: GameServerDoc,
-		quote: PlanAddonsQuote
-	): Promise<void> {
-		const serverId = server._id.toString();
-		for (const line of quote.lines) {
-			if (line.kind === "none" || line.kind === "checkout") {
-				continue;
-			}
-			const memory = line.addonId === EXTRA_MEMORY_ADDON_ID;
-			const ends = line.kind === "refund";
-			if (memory) {
-				await this.deps.store.patch(serverId, {
-					extraMemoryGb: line.afterQuantity,
-					...(ends
-						? { memoryPeriodEnd: null, memorySubscriptionId: null }
-						: {}),
-				});
-			} else {
-				await this.deps.store.patch(serverId, {
-					extraServers: line.afterQuantity,
-					...(ends
-						? { serversPeriodEnd: null, serversSubscriptionId: null }
-						: {}),
-				});
-			}
-		}
 	}
 }

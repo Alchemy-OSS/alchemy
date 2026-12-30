@@ -17,6 +17,7 @@ import { GameIcon } from "@/components/game-icon";
 import { LocationName } from "@/components/location-flag";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { SkeletonOf, useIsSample } from "@/components/skullet";
+import { addonPaidText } from "@/lib/addon-paid";
 import { api } from "@/lib/api";
 import { firstBootText } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
@@ -76,7 +77,30 @@ export function SuccessView() {
 			</div>
 		);
 	}
-	return <ProvisioningProgress serverId={serverId} />;
+	const addonText = addonPaidText(searchParams.get("addon"));
+	return addonText ? (
+		<AddonPaid serverId={serverId} text={addonText} />
+	) : (
+		<ProvisioningProgress serverId={serverId} />
+	);
+}
+
+/** After the checkout of an add-on: the server itself is not set up again. */
+function AddonPaid({ serverId, text }: { serverId: string; text: string }) {
+	return (
+		<div className="mx-auto flex w-full max-w-xl flex-col items-center px-4 py-24 text-center">
+			<h1 className="font-semibold text-3xl tracking-[-0.03em]">
+				Thanks for your payment
+			</h1>
+			<p className="mt-2 text-muted-foreground text-sm">{text}</p>
+			<Link
+				className={cn(buttonVariants(), "mt-6")}
+				href={routes.server(serverId)}
+			>
+				Open your server
+			</Link>
+		</div>
+	);
 }
 
 function progressCopy(

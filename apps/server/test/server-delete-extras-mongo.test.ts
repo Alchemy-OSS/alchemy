@@ -10,6 +10,7 @@ import { createGameServer, createUser } from "./helpers/app";
 import { registerMongoSuite } from "./helpers/mongo-suite";
 import {
 	calls,
+	DAY,
 	paidServer,
 	resetPolarCalls,
 	testApp,
@@ -98,4 +99,30 @@ describe("server deletion with extra servers (MongoDB)", () => {
 			expect(await ProvisionJob.countDocuments({})).toBe(0);
 		}
 	);
+
+	itMongo("an add-on that still owes ends with its period", async () => {
+		const app = testApp();
+		const owner = await createUser("owner");
+		const periodEnd = new Date(Date.now() + 10 * DAY);
+		const main = await paidServer(owner, {
+			extraMemoryGb: 4,
+			memoryPeriodEnd: periodEnd,
+			memorySubscriptionId: "sub_mem",
+			memoryWaitingCents: 900,
+			memoryWaitingUntil: periodEnd,
+		});
+		await requestServerDeletion(app.deps, main, null, "deleted", {
+			sleep: noWait,
+		});
+		const ofAddon = calls.filter(({ args }) => args.id === "sub_mem");
+		expect(ofAddon).toEqual([
+			{
+				args: {
+					id: "sub_mem",
+					subscriptionUpdate: { cancelAtPeriodEnd: true },
+				},
+				method: "subscriptions.update",
+			},
+		]);
+	});
 });

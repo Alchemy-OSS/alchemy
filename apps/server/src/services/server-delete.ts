@@ -15,9 +15,10 @@ import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 import { WakeLink } from "@alchemy/db/models/wake-link.model";
+import { PLAN_ADDON_IDS } from "@alchemy/shared/plan-addons";
 import type { Types } from "mongoose";
 
-import { revokeAddonSubscription } from "../billing/plan-addon-polar";
+import { endAddonSubscription } from "../billing/plan-addon-polar";
 import { meterServerUntilNow } from "../billing/usage";
 import { ADOPTED_SERVER_CODE } from "../lib/adopted";
 import { conflict, serviceUnavailable } from "../lib/errors";
@@ -26,6 +27,7 @@ import type { AppDeps } from "../types";
 import { accountEvent } from "./account-events";
 import { logActivity } from "./activity";
 import { endFastDl } from "./fastdl/service";
+import { addonMoney } from "./plan-addons-settle";
 
 const log = createLogger("server-delete");
 
@@ -306,8 +308,8 @@ const liveExtraServers = (server: GameServerDoc): Promise<GameServerDoc[]> =>
 
 /**
  * The plan add-ons of a deleted server end with it: their subscriptions
- * are revoked and its extra servers (`extra`, already metered) are
- * deleted too.
+ * end (after the last invoice when changes wait for it) and its extra
+ * servers (`extra`, already metered) are deleted too.
  */
 async function endPlanAddons(
 	deps: Pick<AppDeps, "billing" | "bus" | "queue" | "store">,
@@ -315,22 +317,25 @@ async function endPlanAddons(
 	extra: GameServerDoc[],
 	meterOptions: Parameters<typeof meterBeforeDelete>[1]
 ): Promise<void> {
-	await revokeAddonSubscription(
-		deps.billing.polar,
-		server.planStorage?.subscriptionId
-	);
+	const serverId = server._id.toString();
+	const { polar } = deps.billing;
+	await endAddonSubscription(polar, {
+		owes: false,
+		serverId,
+		subscriptionId: server.planStorage?.subscriptionId,
+	});
 	const addons = server.planAddons;
 	if (!addons) {
 		return;
 	}
-	await revokeAddonSubscription(
-		deps.billing.polar,
-		addons?.memorySubscriptionId
-	);
-	await revokeAddonSubscription(
-		deps.billing.polar,
-		addons?.serversSubscriptionId
-	);
+	for (const addonId of PLAN_ADDON_IDS) {
+		const { subscriptionId, waitingCents } = addonMoney(addonId, addons);
+		await endAddonSubscription(polar, {
+			owes: waitingCents > 0,
+			serverId,
+			subscriptionId,
+		});
+	}
 	for (const doc of extra) {
 		await requestServerDeletion(
 			deps,

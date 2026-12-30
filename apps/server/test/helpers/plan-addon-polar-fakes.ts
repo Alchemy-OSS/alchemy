@@ -35,9 +35,10 @@ export const SPARK_GAME = GAME_LIST.find(
 
 export const calls: { args: Record<string, unknown>; method: string }[] = [];
 /** Net amount of the last order the fake Polar lists (refund cap). */
-export const polarOrder = { netAmount: 10_000 };
+export const polarOrder = { netAmount: 10_000, refundedAmount: 0 };
 
 interface LiveSubscription {
+	cancelAtPeriodEnd: boolean;
 	currentPeriodEnd: Date;
 	productId: string;
 	seats: number;
@@ -50,6 +51,7 @@ const subscriptions = new Map<string, LiveSubscription>();
 function subscription(id: string): LiveSubscription {
 	return (
 		subscriptions.get(id) ?? {
+			cancelAtPeriodEnd: false,
 			currentPeriodEnd: new Date(Date.now() + 30 * DAY),
 			productId: PRODUCTS["extra-memory"],
 			seats: 1,
@@ -66,6 +68,7 @@ function setSubscription(id: string, change: Partial<LiveSubscription>): void {
 export function resetPolarCalls(): void {
 	calls.length = 0;
 	polarOrder.netAmount = 10_000;
+	polarOrder.refundedAmount = 0;
 	subscriptions.clear();
 }
 
@@ -82,14 +85,13 @@ const polar = {
 		get: (args: { id: string }) =>
 			Promise.resolve({
 				id: args.id,
-				netAmount: polarOrder.netAmount,
-				refundedAmount: 0,
+				...polarOrder,
 			}),
 		list: (args: Record<string, unknown>) => {
 			calls.push({ args, method: "orders.list" });
 			return Promise.resolve({
 				result: {
-					items: [{ id: "ord_last", netAmount: polarOrder.netAmount }],
+					items: [{ id: "ord_last", ...polarOrder }],
 				},
 			});
 		},

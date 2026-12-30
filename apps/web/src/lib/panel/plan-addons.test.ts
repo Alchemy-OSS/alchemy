@@ -223,6 +223,26 @@ describe("prices", () => {
 		).toBe(
 			"1 GB of extra memory removed: $2.75 refunded for the unused days until Dec 26, 2026."
 		);
+		expect(
+			quoteLineText(
+				line({
+					afterQuantity: 0,
+					beforeQuantity: 2,
+					dueNowCents: 120,
+					kind: "next_invoice",
+					periodEnd: "2026-12-26T12:00:00.000Z",
+				}),
+				"UTC"
+			)
+		).toBe(
+			"2 GB of extra memory removed: $1.20 is left to pay for this period, on its last invoice on Dec 26, 2026."
+		);
+		expect(
+			quoteLineText(
+				line({ afterQuantity: 0, beforeQuantity: 1, kind: "refund" }),
+				"UTC"
+			)
+		).toBe("1 GB of extra memory removed. Nothing is charged or refunded.");
 		expect(quoteLineText(line({ kind: "hourly" }), "UTC")).toContain(
 			"billed per running hour"
 		);

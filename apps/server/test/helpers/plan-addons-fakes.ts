@@ -55,7 +55,10 @@ export class FakeStore implements PlanAddonsStore {
 	}
 }
 
-export function fakePayments(unpaidUserIds: string[] = []) {
+export function fakePayments(
+	unpaidUserIds: string[] = [],
+	refundsWork = true
+) {
 	const calls: unknown[][] = [];
 	const payments: PlanAddonPayments = {
 		assertCanBuy: (userId) =>
@@ -66,9 +69,17 @@ export function fakePayments(unpaidUserIds: string[] = []) {
 			calls.push(["checkout", input.addonId, input.quantity]);
 			return Promise.resolve({ id: "co_1", url: "https://pay.test/co_1" });
 		},
+		close: (id) => {
+			calls.push(["close", id]);
+			return Promise.resolve();
+		},
 		end: (id, refund) => {
 			calls.push(["end", id, refund]);
-			return Promise.resolve();
+			return Promise.resolve(refundsWork);
+		},
+		refund: (id, cents) => {
+			calls.push(["refund", id, cents]);
+			return Promise.resolve(refundsWork);
 		},
 		setSeats: (id, seats) => {
 			calls.push(["setSeats", id, seats]);
@@ -91,8 +102,14 @@ export function fakeSubscriptions(
 ) {
 	const calls: string[][] = [];
 	const payments: PlanAddonSubscriptions = {
+		close: (id) => {
+			calls.push(["close", id]);
+			live[id] = { ...live[id], ending: true };
+			return Promise.resolve();
+		},
 		current: (id) =>
 			Promise.resolve({
+				ending: false,
 				periodEnd: PERIOD_END,
 				productId: SOLD["extra-memory"],
 				seats: 1,

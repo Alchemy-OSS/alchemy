@@ -229,7 +229,12 @@ export class PlanAddonWebhooks {
 			}
 			return;
 		}
-		const before = readRecord(addonId, await this.records.get(serverId));
+		const stored = await this.records.get(serverId);
+		if (stored.closingSubscriptionIds.includes(subscriptionId)) {
+			// Removed: it only waits for its last invoice and must not renew.
+			return ended || live.ending ? undefined : payments.close(subscriptionId);
+		}
+		const before = readRecord(addonId, stored);
 		const recorded = before.subscriptionId === subscriptionId;
 		if (ended) {
 			if (recorded) {

@@ -123,6 +123,23 @@ describe("plan add-on webhooks", () => {
 		expect(delegated).toEqual([]);
 	});
 
+	it("a removed add-on that waits for its last invoice stays removed", async () => {
+		const store = new FakeStore({ closingSubscriptionIds: ["sub_m"] });
+		const { calls, handlers, jobs, live } = hooks(store, {
+			sub_m: { ending: true, seats: 1 },
+		});
+		await handlers.onSubscriptionUpdated?.(event("sub_m"));
+		await handlers.onOrderPaid?.(order("sub_m"));
+		expect(store.record.extraMemoryGb).toBe(0);
+		expect(calls).toEqual([]);
+		// Set to renew again: nothing uses it, so it still ends.
+		live.sub_m = { ...live.sub_m, ending: false };
+		await handlers.onSubscriptionUncanceled?.(event("sub_m"));
+		expect(calls).toEqual([["close", "sub_m"]]);
+		expect(store.record.extraMemoryGb).toBe(0);
+		expect(jobs).toEqual([]);
+	});
+
 	it("gives the units the payment is for, not the ones asked for", async () => {
 		const store = new FakeStore({
 			memoryCheckoutId: "co_1",

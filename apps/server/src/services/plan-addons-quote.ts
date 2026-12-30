@@ -25,10 +25,13 @@ export interface QuoteInput {
 	memoryPeriodEnd: Date | null;
 	/** The add-on has a live Polar subscription (a seat change, not a checkout). */
 	memorySubscribed: boolean;
+	/** Cents that wait for the next invoice of the add-on (`addonMoney`). */
+	memoryWaitingCents?: number;
 	now: Date;
 	plan: Plan;
 	serversPeriodEnd: Date | null;
 	serversSubscribed: boolean;
+	serversWaitingCents?: number;
 }
 
 interface LineInput {
@@ -40,6 +43,7 @@ interface LineInput {
 	periodEnd: Date | null;
 	subscribed: boolean;
 	unitCents: number;
+	waitingCents: number;
 }
 
 function chargeKind(input: LineInput): PlanAddonChargeKind {
@@ -60,7 +64,7 @@ function chargeKind(input: LineInput): PlanAddonChargeKind {
 
 /** One add-on's line: what changes and what is due now (pro rata mid-cycle). */
 function quoteLine(input: LineInput): PlanAddonQuoteLine {
-	const kind = chargeKind(input);
+	let kind = chargeKind(input);
 	const monthlyChangeCents = (input.after - input.before) * input.unitCents;
 	let dueNowCents = 0;
 	if (kind === "checkout") {
@@ -76,6 +80,12 @@ function quoteLine(input: LineInput): PlanAddonQuoteLine {
 			now: input.now,
 			periodEnd: input.periodEnd,
 		});
+	}
+	if (kind === "refund") {
+		// Earlier changes of this period that are not invoiced yet count too:
+		// what is left to pay goes on the add-on's last invoice.
+		dueNowCents += input.waitingCents;
+		kind = dueNowCents > 0 ? "next_invoice" : "refund";
 	}
 	return {
 		addonId: input.addonId,
@@ -106,6 +116,7 @@ export function quotePlanAddons(input: QuoteInput): PlanAddonsQuote {
 			periodEnd: input.memoryPeriodEnd,
 			subscribed: input.memorySubscribed,
 			unitCents: extraMemoryMonthlyCentsPerGb(),
+			waitingCents: input.memoryWaitingCents ?? 0,
 		}),
 		quoteLine({
 			addonId: EXTRA_SERVERS_ADDON_ID,
@@ -116,6 +127,7 @@ export function quotePlanAddons(input: QuoteInput): PlanAddonsQuote {
 			periodEnd: input.serversPeriodEnd,
 			subscribed: input.serversSubscribed,
 			unitCents: extraServerMonthlyCents(plan, location),
+			waitingCents: input.serversWaitingCents ?? 0,
 		}),
 	];
 	const monthly = (addons: PlanAddons) =>
