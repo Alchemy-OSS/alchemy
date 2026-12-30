@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, spyOn } from "bun:test";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { Schedule } from "@alchemy/db/models/schedule.model";
@@ -15,6 +15,7 @@ import {
 	type ScheduleWorld,
 	scheduleWorld,
 } from "./helpers/schedule-world";
+import { waitFor } from "./helpers/wait";
 
 /**
  * Whose permissions a schedule uses: a run stops once its user lost them,
@@ -90,14 +91,20 @@ describe("a run stops when its user loses the permissions", () => {
 			instanceId: "a",
 			timings: { rightsCheckMs: 10 },
 		});
+		const checks = spyOn(ServerMember, "findOne");
 		await scheduler.tick();
-		await Bun.sleep(50);
+		// The first check is before the run, the second one is in the wait.
+		await waitFor(() => checks.mock.calls.length > 1, {
+			message: "a check during the wait",
+		});
+		checks.mockRestore();
 		await ServerMember.deleteMany({ userId: member.id });
 		await scheduler.drain();
 		expect(world.calls).toEqual([]);
 		const doc = await Schedule.findOne().lean();
 		expect(doc?.enabled).toBe(false);
 		expect(doc?.lastRun?.reason).toBe("creator_lost_permission");
+		expect(doc?.lastRun?.log).toStartWith("Stopped and disabled");
 	});
 
 	itMongo("a manual run of a removed member only ends itself", async () => {
