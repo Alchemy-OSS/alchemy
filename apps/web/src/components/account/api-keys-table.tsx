@@ -85,7 +85,7 @@ function KeyRow({
 					{summary.servers}, {summary.permissions}
 				</div>
 				<div className="whitespace-normal text-muted-foreground text-xs sm:hidden">
-					{lastUsed}, {expiry}
+					{apiKey.lastUsedAt ? `Last used ${lastUsed}` : lastUsed}, {expiry}
 				</div>
 			</TableCell>
 			<TableCell className="hidden text-xs md:table-cell">
