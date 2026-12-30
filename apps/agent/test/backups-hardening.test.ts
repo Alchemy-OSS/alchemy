@@ -188,15 +188,15 @@ describe("backup metadata and space checks (v3 H9)", () => {
 		);
 		let samples = 0;
 		const backups = manager({
-			diskUsage: async () => {
+			diskUsage: () => {
 				samples += 1;
 				const freeBytes = samples === 1 ? 21 * GIB : GIB;
-				return {
+				return Promise.resolve({
 					freeBytes,
 					totalBytes: 66 * GIB,
 					usedBytes: 66 * GIB - freeBytes,
 					usedPct: 50,
-				};
+				});
 			},
 		});
 		const created = await backups.create("first");
