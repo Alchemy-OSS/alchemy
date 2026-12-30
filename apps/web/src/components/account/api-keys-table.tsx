@@ -66,7 +66,7 @@ function KeyRow({
 		: "No expiry";
 	return (
 		<TableRow>
-			<TableCell className="w-full max-w-0 md:w-auto">
+			<TableCell className="w-full max-w-0">
 				<div className="flex items-center gap-2">
 					<span className="wrap-anywhere min-w-0 whitespace-normal font-medium">
 						{apiKey.name}

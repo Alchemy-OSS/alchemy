@@ -202,7 +202,7 @@ export default async function GamePage({
 												{variable.key}
 											</span>
 										</div>
-										<p className="text-muted-foreground text-sm sm:max-w-72 sm:truncate sm:text-right">
+										<p className="wrap-anywhere text-muted-foreground text-sm sm:max-w-72 sm:text-right">
 											{variablePreview(variable)}
 										</p>
 									</li>
