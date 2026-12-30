@@ -3368,7 +3368,7 @@ export interface components {
             userAgent: string | null;
         };
         AccountAuditQuery: {
-            before?: string;
+            before?: components["schemas"]["AuditCursor"];
             /**
              * @default json
              * @enum {string}
@@ -3720,6 +3720,7 @@ export interface components {
         ApiKeysResponse: {
             keys: components["schemas"]["ApiKeyDto"][];
         };
+        AuditCursor: string;
         AutoWake: {
             enabled: boolean;
         };
@@ -4113,6 +4114,8 @@ export interface components {
         };
         FileEntry: {
             editable: boolean;
+            /** @enum {string} */
+            linkTo?: "file" | "directory";
             mode: string;
             modifiedAt: number;
             name: string;
@@ -4413,6 +4416,7 @@ export interface components {
         };
         InstallModInput: {
             projectId: string;
+            replaces?: string;
             /** @default modrinth */
             source?: components["schemas"]["PluginSource"];
             versionId?: string;
@@ -4436,6 +4440,7 @@ export interface components {
             };
         };
         InstallModResponse: {
+            dependencies?: components["schemas"]["RequiredProject"][];
             mod: components["schemas"]["InstalledMod"];
             restartRequired: boolean;
         };
@@ -5154,6 +5159,13 @@ export interface components {
         RequestAccountDeletionInput: {
             confirmEmail: string;
             reason?: string;
+        };
+        RequiredProject: {
+            /** @constant */
+            dependencyType: "required";
+            projectId: string;
+            title: string;
+            versionId: string | null;
         };
         ResetStaffInput: {
             reason: string;
@@ -5989,8 +6001,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6099,7 +6111,7 @@ export interface operations {
     getApiAccountAudit: {
         parameters: {
             query?: {
-                before?: string;
+                before?: components["schemas"]["AuditCursor"];
                 format?: "json" | "csv";
                 limit?: number;
                 serverId?: string;
@@ -6473,8 +6485,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6987,8 +6999,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7375,8 +7387,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7572,8 +7584,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8085,8 +8097,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8467,8 +8479,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8934,8 +8946,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9608,8 +9620,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10626,8 +10638,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10745,8 +10757,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11308,8 +11320,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11630,8 +11642,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11953,8 +11965,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13439,8 +13451,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

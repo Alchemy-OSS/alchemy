@@ -10,7 +10,7 @@ import { createLogger } from "./log";
 import { createOwnedFile } from "./owned";
 import type { FsOp } from "./owned-ops";
 import { assertNotRoot } from "./paths";
-import { isStaleTemp, UPLOAD_TEMP_MARKER, walkTemps } from "./temp-sweep";
+import { isStaleTemp, walkTemps } from "./temp-sweep";
 import { randomId } from "./util";
 
 const log = createLogger("uploads");

@@ -86,9 +86,6 @@ const V1 = version("V1", "1.0", "lithium-1.0.jar");
 const V2 = version("V2", "2.0", "lithium-2.0.jar");
 const V3 = version("V3", "3.0", "Lithium (3.0).jar");
 const MODRINTH: Record<string, unknown> = {
-	"/project/FAPI": project("FAPI", "Fabric API"),
-	"/project/LITH": project("LITH", "Lithium"),
-	"/project/LITH/version": [V3, V2, V1],
 	"/project/cobble/version": [
 		{
 			files: [{ primary: true, size: 1000 }],
@@ -98,11 +95,14 @@ const MODRINTH: Record<string, unknown> = {
 			name: "Cobble 2",
 		},
 	],
+	"/project/FAPI": project("FAPI", "Fabric API"),
+	"/project/LITH": project("LITH", "Lithium"),
+	"/project/LITH/version": [V3, V2, V1],
 	"/tag/game_version": [{ version: "1.21.4", version_type: "release" }],
+	"/version_files": {},
 	"/version/V1": V1,
 	"/version/V2": V2,
 	"/version/V3": V3,
-	"/version_files": {},
 };
 
 const modrinthFetch = ((input: string | URL) => {

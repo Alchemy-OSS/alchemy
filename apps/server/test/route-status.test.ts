@@ -13,7 +13,7 @@ const CREATED = /\b201\b/;
 const COMMENT = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
 /** `/:id/x`, `/{id}/x` and a path constant of the member routes. */
 const PARAM = /:\w+|\{\w+\}/g;
-const TRANSFER_CONSTANT = "$" + "{TRANSFER_SEGMENT}";
+const TRANSFER_CONSTANT = "${TRANSFER_SEGMENT}";
 
 /** Where a route file is mounted (`createApp`), for paths without `/api`. */
 function mountOf(file: string): string {
