@@ -6,9 +6,12 @@ import {
 	GONE_SERVER_STATUSES,
 } from "@alchemy/db/models/game-server.model";
 import { getPlan, serverLimits } from "@alchemy/shared/plans";
+import type { Backup } from "@alchemy/shared/protocol";
+import { MAX_BACKUP_KEEP_LAST } from "@alchemy/shared/schedules";
 import type { Types } from "mongoose";
 
 import { logActivity } from "../services/activity";
+import { listedBackups } from "../services/listed-backups";
 import { requestServerDeletion } from "../services/server-delete";
 import { findUser } from "../services/users";
 import type { AppDeps } from "../types";
@@ -66,6 +69,17 @@ function unpaidFilter(serverId?: string): Record<string, unknown> {
 
 /** The grace sweep's storage on MongoDB. */
 export const mongoUnpaidGraceStore: UnpaidGraceStore = {
+	async claimBackupFailure(serverId, now) {
+		const result = await GameServer.updateOne(
+			{
+				...unpaidFilter(serverId),
+				"billing.unpaidFinalBackup": { $type: "object" },
+				"billing.unpaidFinalBackup.failureToldAt": null,
+			},
+			{ $set: { "billing.unpaidFinalBackup.failureToldAt": now } }
+		).exec();
+		return result.modifiedCount === 1;
+	},
 	async claimFinalBackup(serverId, now) {
 		const result = await GameServer.updateOne(
 			{ ...unpaidFilter(serverId), "billing.unpaidFinalBackup": null },
@@ -135,6 +149,22 @@ export const mongoUnpaidGraceStore: UnpaidGraceStore = {
 	},
 };
 
+/**
+ * The newest ready backup of an agent that refuses to make another one
+ * (MAX_BACKUPS in apps/agent/src/backups.ts, which does not count failed
+ * ones); null while it has room.
+ */
+export function newestWhenFull(backups: Backup[]): Backup | null {
+	const held = backups.filter((backup) => backup.status !== "failed");
+	if (held.length < MAX_BACKUP_KEEP_LAST) {
+		return null;
+	}
+	const [newest] = held
+		.filter((backup) => backup.status === "ready")
+		.sort((a, b) => b.createdAt - a.createdAt);
+	return newest ?? null;
+}
+
 /** Production wiring of the grace sweep (maintenance chore). */
 export function unpaidGraceDeps(
 	deps: Pick<
@@ -161,6 +191,8 @@ export function unpaidGraceDeps(
 		},
 		email: deps.email,
 		isConnected: (serverId) => deps.hub.isConnected(serverId),
+		newestBackupWhenFull: async (serverId) =>
+			newestWhenFull((await listedBackups(deps, serverId)) ?? []),
 		offsiteRetentionDays: (server) => {
 			const plan = getPlan(server.planId);
 			if (!(deps.offsite.enabled && plan)) {

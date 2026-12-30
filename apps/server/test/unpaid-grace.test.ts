@@ -10,6 +10,7 @@ import {
 	type UnpaidGraceStore,
 	type UnpaidServer,
 } from "../src/billing/unpaid-grace";
+import { newestWhenFull } from "../src/billing/unpaid-grace-store";
 
 /**
  * Money review #2: the unpaid-server grace sweep against an in-memory
@@ -20,6 +21,16 @@ const DAY_MS = 24 * 60 * 60_000;
 const SINCE = new Date("2026-12-01T00:00:00.000Z");
 const day = (days: number, extraMs = 0) =>
 	new Date(SINCE.getTime() + days * DAY_MS + extraMs);
+
+/** A backup the agent holds; a larger `minute` is a newer one. */
+const heldBackup = (minute: number, status: Backup["status"] = "ready") =>
+	({
+		createdAt: day(0, minute * 60_000).getTime(),
+		id: `b-${minute}`,
+		name: `Backup ${minute}`,
+		sizeBytes: 10,
+		status,
+	}) as Backup;
 
 interface Fake {
 	activity: { message: string; type: string }[];
@@ -62,6 +73,14 @@ function makeFake(
 		return server && !server.gone && server.billing.unpaidSince ? server : null;
 	};
 	const store: UnpaidGraceStore = {
+		claimBackupFailure: (id, now) => {
+			const final = live(id)?.billing.unpaidFinalBackup;
+			if (!final || final.failureToldAt) {
+				return Promise.resolve(false);
+			}
+			final.failureToldAt = now;
+			return Promise.resolve(true);
+		},
 		claimFinalBackup: (id, now) => {
 			const server = live(id);
 			if (!server || server.billing.unpaidFinalBackup) {
@@ -132,6 +151,7 @@ function makeFake(
 			},
 		},
 		isConnected: () => options.connected ?? false,
+		newestBackupWhenFull: () => Promise.resolve(null),
 		offsiteRetentionDays: () => options.retentionDays ?? 0,
 		paidAfterAll: () => Promise.resolve(false),
 		recordBackup: (id, backup) => {
@@ -296,6 +316,51 @@ describe("unpaid grace sweep (money review #2)", () => {
 		expect(
 			fake.activity.some((entry) => entry.message.includes("could not be made"))
 		).toBe(true);
+	});
+
+	test("a refused final backup is told once, then the time limit ends it (#209)", async () => {
+		const fake = makeFake({ connected: true, retentionDays: 7 });
+		fake.servers.set("s1", fakeServer("s1"));
+		fake.deps.createBackup = () =>
+			Promise.reject(new Error("Not enough free disk space for a backup"));
+		const start = day(UNPAID_GRACE_DAYS);
+		for (const wait of [0, 600_000, 1_200_000, 1_800_000]) {
+			await runUnpaidGrace(fake.deps, new Date(start.getTime() + wait));
+		}
+		const told = fake.activity.filter((entry) =>
+			entry.message.includes("Not enough free disk space")
+		);
+		expect(told).toHaveLength(1);
+		expect(fake.deleted).toEqual([]);
+		await runUnpaidGrace(
+			fake.deps,
+			new Date(start.getTime() + FINAL_BACKUP_TIMEOUT_MS)
+		);
+		expect(fake.deleted).toEqual(["s1"]);
+	});
+
+	test("without room for a backup the newest one is the final one (#209)", async () => {
+		const fake = makeFake({ connected: true, retentionDays: 7 });
+		fake.servers.set("s1", fakeServer("s1"));
+		fake.deps.createBackup = () =>
+			Promise.reject(new Error("Backup limit reached (20)"));
+		const newest = heldBackup(20);
+		fake.deps.newestBackupWhenFull = () => Promise.resolve(newest);
+		const start = day(UNPAID_GRACE_DAYS);
+		await runUnpaidGrace(fake.deps, start);
+		await runUnpaidGrace(fake.deps, new Date(start.getTime() + 600_000));
+		expect(fake.backups).toEqual([`offsite s1:${newest.id}`]);
+		fake.uploaded.add(`s1:${newest.id}`);
+		await runUnpaidGrace(fake.deps, new Date(start.getTime() + 1_200_000));
+		expect(fake.backups).toContain(`kept s1:${newest.id}`);
+		expect(fake.deleted).toEqual(["s1"]);
+	});
+
+	test("the newest backup counts only while the agent has no room (#209)", () => {
+		const held = Array.from({ length: 19 }, (_, index) => heldBackup(index));
+		expect(newestWhenFull([...held, heldBackup(50, "failed")])).toBeNull();
+		const full = [...held, heldBackup(60, "creating")];
+		expect(newestWhenFull(full)?.id).toBe("b-18");
 	});
 
 	test("a failing server does not stop the sweep for the others", async () => {

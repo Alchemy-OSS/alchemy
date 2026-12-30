@@ -1,3 +1,4 @@
+import type { UnpaidFinalBackup } from "@alchemy/db/models/game-server-billing";
 import { renderUnpaidServerWarning } from "@alchemy/email/templates/unpaid-server-warning";
 import {
 	dueUnpaidWarning,
@@ -50,7 +51,7 @@ export const UNPAID_CLOCK_CLEARED: Readonly<Record<string, unknown>> = {
 /** What the grace sweep reads of a server. */
 export interface UnpaidServer {
 	billing: {
-		unpaidFinalBackup?: { backupId: string | null; startedAt: Date } | null;
+		unpaidFinalBackup?: UnpaidFinalBackup | null;
 		unpaidSince?: Date | null;
 		unpaidWarnings?: number[];
 	};
@@ -63,6 +64,8 @@ export interface UnpaidServer {
 
 /** Storage of the grace sweep (Mongo in production, a fake in unit tests). */
 export interface UnpaidGraceStore {
+	/** Marks a failed final backup told once (false: already told or paid). */
+	claimBackupFailure: (serverId: string, now: Date) => Promise<boolean>;
 	/** Starts the final backup step once (false: already started or paid). */
 	claimFinalBackup: (serverId: string, now: Date) => Promise<boolean>;
 	/** Marks a warning day sent once (false: already sent or paid meanwhile). */
@@ -88,6 +91,8 @@ export interface UnpaidGraceDeps {
 	deleteServer: (serverId: string, message: string) => Promise<void>;
 	email: Pick<EmailTransport, "send"> | null;
 	isConnected: (serverId: string) => boolean;
+	/** The newest ready backup when the agent has no room for another, else null. */
+	newestBackupWhenFull: (serverId: string) => Promise<Backup | null>;
 	/** Offsite retention of the server's plan; 0 = no final backup. */
 	offsiteRetentionDays: (server: UnpaidServer) => number;
 	/**
@@ -211,13 +216,9 @@ async function finalBackupStep(
 			return "deleted";
 		}
 	} else if (deps.isConnected(server.id)) {
-		const backup = await deps.createBackup(
-			server.id,
-			"Final backup before deletion"
-		);
-		await deps.store.recordFinalBackupId(server.id, backup.id);
-		await deps.recordBackup(server.id, backup);
-		return "backup_started";
+		if (await startFinalBackup(deps, server.id, now)) {
+			return "backup_started";
+		}
 	}
 	if (!timedOut) {
 		return "waiting";
@@ -231,6 +232,63 @@ async function finalBackupStep(
 	});
 	await deleteUnpaid(deps, server.id, "without a final backup (it failed)");
 	return "deleted";
+}
+
+/**
+ * Asks the agent for the final backup and has it copied offsite. A failure
+ * (#209) is told once and tried again by the next sweeps, until the time
+ * limit. Returns whether there is a final backup now.
+ */
+async function startFinalBackup(
+	deps: UnpaidGraceDeps,
+	serverId: string,
+	now: Date
+): Promise<boolean> {
+	let backup: Backup;
+	try {
+		backup = await createFinalBackup(deps, serverId);
+	} catch (error) {
+		const reason = errorMessage(error);
+		log.warn("final backup failed", { error: reason, serverId });
+		if (await deps.store.claimBackupFailure(serverId, now)) {
+			await deps.activity({
+				message: `The final backup could not be made yet and is tried again: ${reason}`,
+				metadata: { reason },
+				serverId,
+				type: UNPAID_BACKUP_ACTIVITY,
+			});
+		}
+		return false;
+	}
+	await deps.store.recordFinalBackupId(serverId, backup.id);
+	await deps.recordBackup(serverId, backup);
+	return true;
+}
+
+/**
+ * A new backup, or the newest one of an agent that holds as many as it can:
+ * no backup is ever deleted to make room for the final one.
+ */
+async function createFinalBackup(
+	deps: UnpaidGraceDeps,
+	serverId: string
+): Promise<Backup> {
+	try {
+		return await deps.createBackup(serverId, "Final backup before deletion");
+	} catch (error) {
+		const newest = await deps.newestBackupWhenFull(serverId);
+		if (!newest) {
+			throw error;
+		}
+		await deps.activity({
+			message:
+				"The server has no room for another backup; its newest backup is used as the final one",
+			metadata: { backupId: newest.id },
+			serverId,
+			type: UNPAID_BACKUP_ACTIVITY,
+		});
+		return newest;
+	}
 }
 
 /** Delete through the normal path, unless it was paid or deleted meanwhile. */

@@ -62,6 +62,8 @@ export interface VmRoundUp {
 export interface UnpaidFinalBackup {
 	/** Agent backup id once `backup.create` answered; null while waking. */
 	backupId: string | null;
+	/** #209: when the owner was told that making it failed (told once). */
+	failureToldAt?: Date | null;
 	/** When the final backup step started (the wake was queued). */
 	startedAt: Date;
 }

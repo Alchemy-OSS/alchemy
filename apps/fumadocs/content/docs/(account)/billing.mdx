@@ -203,7 +203,9 @@ days and on the last day, each with the date and how to pay. If your plan includ
 offsite backups, a final backup is made first and kept for the plan's backup
 retention; contact support in that time to get it back. For that backup the server
 is woken once without starting the game; in usage billing that time is billed at
-the running rate. A suspended server's port, firewall and DNS changes are saved and apply at
+the running rate. A server that already holds 20 backups keeps its newest one as
+the final backup, and none is removed to make room. If the backup cannot be made,
+the Activity log says why, and the server is deleted without it after 6 hours. A suspended server's port, firewall and DNS changes are saved and apply at
 its next wake. Paying at any point stops
 the clock and nothing is deleted. Before the deletion Alchemy asks the payment
 provider once more: a server that is paid after all starts again, and without an

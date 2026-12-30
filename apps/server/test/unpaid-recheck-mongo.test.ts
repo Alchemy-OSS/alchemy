@@ -7,7 +7,10 @@ import { UNPAID_GRACE_DAYS } from "@alchemy/shared/billing-grace";
 
 import { mongoUnpaidInvoices } from "../src/billing/account-unpaid";
 import { runUnpaidGrace } from "../src/billing/unpaid-grace";
-import { unpaidGraceDeps } from "../src/billing/unpaid-grace-store";
+import {
+	mongoUnpaidGraceStore,
+	unpaidGraceDeps,
+} from "../src/billing/unpaid-grace-store";
 import { createGameServer, createUser } from "./helpers/app";
 import { registerMongoSuite } from "./helpers/mongo-suite";
 import {
@@ -114,6 +117,23 @@ describe("Polar does not answer (#208)", () => {
 		expect(response.status).toBe(502);
 		expect(await response.json()).toMatchObject({
 			error: { code: "billing_failed" },
+		});
+	});
+});
+
+describe("the final backup of an unpaid server fails (#209)", () => {
+	itMongo("the owner is told once", async () => {
+		const { server } = await overdue();
+		const id = server._id.toString();
+		const now = new Date();
+		expect(await mongoUnpaidGraceStore.claimBackupFailure(id, now)).toBe(false);
+		await mongoUnpaidGraceStore.claimFinalBackup(id, now);
+		expect(await mongoUnpaidGraceStore.claimBackupFailure(id, now)).toBe(true);
+		expect(await mongoUnpaidGraceStore.claimBackupFailure(id, now)).toBe(false);
+		await mongoUnpaidGraceStore.recordFinalBackupId(id, "bk_1");
+		expect((await stored(server)).billing.unpaidFinalBackup).toMatchObject({
+			backupId: "bk_1",
+			startedAt: now,
 		});
 	});
 });
