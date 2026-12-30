@@ -59,6 +59,8 @@ const NEVER_OFFERED =
 /** Argument names that would hand an agent a credential, a captcha or a trial. */
 const FORBIDDEN_ARGUMENT =
 	/key|token|password|secret|session|cookie|trial|staticIp/i;
+/** Not a credential: it only makes a repeated create call safe. */
+const HARMLESS_ARGUMENTS = new Set(["idempotencyKey"]);
 
 describe("what is offered", () => {
 	test("only reading tools by default: the hand-written ones, then one per route", () => {
@@ -158,7 +160,9 @@ describe("what is offered", () => {
 		);
 		for (const tool of box.tools) {
 			for (const argument of Object.keys(tool.input)) {
-				expect(argument).not.toMatch(FORBIDDEN_ARGUMENT);
+				if (!HARMLESS_ARGUMENTS.has(argument)) {
+					expect(argument).not.toMatch(FORBIDDEN_ARGUMENT);
+				}
 			}
 		}
 	});

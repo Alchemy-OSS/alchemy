@@ -268,12 +268,15 @@ describe("schedules: search, duplicate, order", () => {
 	});
 
 	test("a schedule without a clock is found by what starts it, not by its cron", () => {
+		// A stored trigger names a real schedule id: 24 hex digits.
+		const backupId = "6b359982da56ac66fed1939e";
 		const mixed = [
 			...list,
+			schedule(backupId, { cron: "0 */6 * * *", name: "Map backup" }),
 			schedule("c", {
 				cron: "0 4 * * *",
 				name: "Tell players",
-				trigger: { kind: "after", on: "success", scheduleId: "b" },
+				trigger: { kind: "after", on: "success", scheduleId: backupId },
 			}),
 			schedule("d", {
 				cron: "0 4 * * *",
@@ -284,7 +287,7 @@ describe("schedules: search, duplicate, order", () => {
 		const matches = (query: string) =>
 			filterSchedules(mixed, query).map((item) => item.id);
 		expect(matches("every day at 04:00")).toEqual(["a"]);
-		expect(matches("after 'world backup'")).toEqual(["c"]);
+		expect(matches("after 'map backup'")).toEqual(["c"]);
 		expect(matches("server starts")).toEqual(["d"]);
 	});
 
