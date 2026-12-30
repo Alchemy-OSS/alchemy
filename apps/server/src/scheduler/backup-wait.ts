@@ -1,7 +1,7 @@
 import type { Backup } from "@alchemy/shared/protocol";
 import { MAX_BACKUP_KEEP_LAST } from "@alchemy/shared/schedules";
 
-import { RpcError } from "../tunnel/rpc";
+import { listedBackups } from "../services/listed-backups";
 import { StepFailure } from "./step-errors";
 import { sleep } from "./step-sleep";
 import type { StepContext, StepDeps } from "./steps";
@@ -16,25 +16,6 @@ const AGENT_MAX_BACKUPS = MAX_BACKUP_KEEP_LAST;
 
 /** Longest wait for a `backup` event before the agent's list is read. */
 const LIST_POLL_MS = 30_000;
-
-/** The agent's list, or null while it cannot answer (offline, too slow). */
-async function listedBackups(
-	deps: Pick<StepDeps, "hub">,
-	serverId: string
-): Promise<Backup[] | null> {
-	if (!deps.hub.isConnected(serverId)) {
-		return null;
-	}
-	try {
-		const { backups } = await deps.hub.call(serverId, "backup.list", {});
-		return backups;
-	} catch (error) {
-		if (error instanceof RpcError) {
-			return null;
-		}
-		throw error;
-	}
-}
 
 /**
  * Wait for a backup to reach ready/failed via `backup` events. The agent's

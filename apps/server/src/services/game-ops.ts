@@ -14,6 +14,7 @@ import {
 import { stopGameGracefully } from "../provisioner/vm-shutdown";
 import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps } from "../types";
+import { listedBackups } from "./listed-backups";
 import { assertEulaAccepted } from "./server-rules";
 
 const log = createLogger("game-ops");
@@ -34,12 +35,15 @@ export async function createSafetyBackup(
 	serverId: string,
 	name: string,
 	userId: string | null,
-	timeoutMs = SAFETY_BACKUP_TIMEOUT_MS
+	{
+		pollMs = BACKUP_POLL_MS,
+		timeoutMs = SAFETY_BACKUP_TIMEOUT_MS,
+	}: { pollMs?: number; timeoutMs?: number } = {}
 ): Promise<Backup> {
-	const seen = new Map<string, Backup>();
+	const finished = new Map<string, Backup>();
 	const unsubscribe = deps.bus.subscribe(serverId, (message) => {
-		if (message.type === "backup") {
-			seen.set(message.backup.id, message.backup);
+		if (message.type === "backup" && message.backup.status !== "creating") {
+			finished.set(message.backup.id, message.backup);
 		}
 	});
 	try {
@@ -62,16 +66,16 @@ export async function createSafetyBackup(
 				);
 			}
 			await sleep(250);
-			const event = seen.get(created.id);
-			if (event) {
-				current = event;
-				continue;
-			}
-			if (Date.now() - lastPoll >= BACKUP_POLL_MS) {
+			let listed: Backup[] | null = null;
+			if (!finished.has(created.id) && Date.now() - lastPoll >= pollMs) {
+				// The last event can be lost, for example when the agent restarts.
+				listed = await listedBackups(deps, serverId);
 				lastPoll = Date.now();
-				const { backups } = await deps.hub.call(serverId, "backup.list", {});
-				current = backups.find((b) => b.id === created.id) ?? current;
 			}
+			current =
+				finished.get(created.id) ??
+				listed?.find((backup) => backup.id === created.id) ??
+				current;
 		}
 		if (current.status !== "ready") {
 			throw new ApiHttpError(
