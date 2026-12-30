@@ -61,7 +61,7 @@ export function VersionDialog({
 
 	return (
 		<VersionListDialog
-			description="Compatible with this server. Required dependencies aren't installed automatically: install them from search."
+			description="Compatible with this server. Required dependencies aren't installed with it: the panel lists what is missing after the install."
 			detailsOf={modDetails}
 			empty={`No version of ${hit?.title ?? "this project"} supports this server's loader and Minecraft version.`}
 			fileOf={primaryModFile}

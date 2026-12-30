@@ -57,8 +57,12 @@ goes for Hangar versions that only link to an external download.
 3. The agent downloads the jar straight from the source's CDN onto the server.
 4. **Restart** the server to load it. The panel shows a restart banner.
 
+Installing another version of a project replaces the jar that is there. A download
+that fails leaves the old jar in place.
+
 Dependencies are not installed automatically. When a project needs other projects,
-the panel lists them with an **Install dependency** button.
+the panel lists the ones that are missing after the install, each with an
+**Install dependency** button.
 
 The **Installed** list shows every `.jar` (and `.jar.disabled`) in the folder,
 including ones you uploaded yourself, which are identified through Modrinth when
@@ -67,7 +71,8 @@ exists. **Remove** deletes the jar; restart to unload it.
 
 <Callout type="info" title="Safety">
   The control plane only installs files from the source's own download host (see
-  the table above), over HTTPS, with a plain `.jar` name and at most 512 MB. Spigot
+  the table above), over HTTPS, as a `.jar` of at most 512 MB. Spaces and other
+  special characters in the file name become `_`. Spigot
   download links are resolved on the control plane first. The search runs through
   the control plane, so your browser never talks to the sources directly.
 </Callout>
@@ -138,7 +143,7 @@ Before installing, the panel checks the pack against your plan:
 
    | Source | Server type (`TYPE`) | Variables |
    | --- | --- | --- |
-   | Modrinth | `MODRINTH` | `MODRINTH_MODPACK`, `MODRINTH_VERSION` |
+   | Modrinth | `MODRINTH` | `MODRINTH_MODPACK`, `MODRINTH_VERSION`, and `VERSION` set to the Minecraft version of the chosen pack version (`LATEST` for the newest) |
    | CurseForge | `AUTO_CURSEFORGE` | `CF_SLUG`, `CF_FILE_ID` |
    | FTB | `FTBA` | `FTB_MODPACK_ID`, `FTB_MODPACK_VERSION_ID` |
 

@@ -1,7 +1,6 @@
 import {
 	HANGAR_API_BASE,
 	isAllowedModDownloadUrl,
-	isSafeJarName,
 	MAX_MOD_FILE_BYTES,
 	type ModSearchHit,
 	type ModSearchQuery,
@@ -10,6 +9,7 @@ import {
 	type ModVersion,
 	type PluginSource,
 	SPIGET_API_BASE,
+	safeJarFileName,
 } from "@alchemy/shared/mods";
 import { z } from "zod";
 
@@ -217,11 +217,15 @@ export class PluginSources {
 		const path = query.query
 			? `/search/resources/${encodeURIComponent(query.query)}?${params}`
 			: `/resources?${params}`;
-		const resources = await this.spiget.get(
-			path,
-			z.array(SpigetResource),
-			SEARCH_TTL_MS
-		);
+		const resources = await this.spiget
+			.get(path, z.array(SpigetResource), SEARCH_TTL_MS)
+			.catch((error: unknown) => {
+				// Spiget answers 404 to a search without matches.
+				if (error instanceof ApiHttpError && error.status === 404) {
+					return [];
+				}
+				throw error;
+			});
 		const installable = resources.filter(
 			(resource) => !(resource.premium || resource.external)
 		);
@@ -386,7 +390,8 @@ export class PluginSources {
 		if (!isAllowedModDownloadUrl(url, source)) {
 			throw badRequest(`Only files hosted by ${source} can be installed`);
 		}
-		if (!isSafeJarName(file.filename)) {
+		const filename = safeJarFileName(file.filename);
+		if (!filename) {
 			throw badRequest("Only .jar files can be installed");
 		}
 		if (file.size > MAX_MOD_FILE_BYTES) {
@@ -394,8 +399,8 @@ export class PluginSources {
 		}
 		const title = input.projectId.split("/").at(-1) ?? input.projectId;
 		return {
-			file: { filename: file.filename, sha1: "", size: file.size, url },
-			path: `${target.directory}/${file.filename}`,
+			file: { filename, sha1: "", size: file.size, url },
+			path: `${target.directory}/${filename}`,
 			projectTitle: title,
 			source,
 			version,

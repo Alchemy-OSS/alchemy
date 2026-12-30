@@ -447,15 +447,14 @@ describe("mods", () => {
 		stub(deps.modrinth, "versions", () => versions());
 		stub(deps.modrinth, "version", (id: string) =>
 			Promise.resolve(
-				modVersion(
-					id === "OTHER" ? { id, projectId: "PROJ2" } : { id: "VERSION1" }
-				)
+				modVersion(id === "OTHER" ? { id, projectId: "PROJ2" } : {})
 			)
 		);
 		stub(deps.plugins, "planInstall", () =>
 			Promise.reject(conflict("Plugin source unavailable", "plugin_source"))
 		);
 		stub(InstalledModRecord, "findOneAndUpdate", () => query({}));
+		stub(InstalledModRecord, "find", () => query([]));
 		const calls = agent(deps, { "fs.pull": () => ({}) });
 		const install = (body: unknown, user = owner) =>
 			request(user, "POST", `${BASE}/mods/install`, body, ORIGIN);

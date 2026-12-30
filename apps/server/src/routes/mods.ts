@@ -29,6 +29,7 @@ import {
 	installMod,
 	listInstalledMods,
 	planModInstall,
+	requiredProjects,
 	requireModTarget,
 	unsupportedReason,
 } from "../services/mods";
@@ -165,7 +166,10 @@ export function createModRoutes(deps: AppDeps) {
 				);
 				extendRequestTimeout(c, rpcTimeoutFor("fs.pull"));
 				const mod = yield* attempt(() =>
-					installMod({ hub, serverId, userId: user.id }, plan)
+					installMod(
+						{ hub, serverId, userId: user.id },
+						{ ...plan, replaces: input.replaces }
+					)
 				);
 				yield* attempt(() =>
 					logActivity({
@@ -182,8 +186,8 @@ export function createModRoutes(deps: AppDeps) {
 					})
 				);
 				return c.json({
-					dependencies: plan.version.dependencies.filter(
-						(dependency) => dependency.dependencyType === "required"
+					dependencies: yield* attempt(() =>
+						requiredProjects(modrinth, plan.version)
 					),
 					mod,
 					restartRequired: true,

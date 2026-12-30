@@ -630,10 +630,7 @@ export const api = {
 			request<InstallModResponse>(
 				"POST",
 				`/servers/${id}/mods/install`,
-				// Older APIs reject unknown keys; only send a non-default source.
-				(input.source && input.source !== "modrinth"
-					? input
-					: { projectId: input.projectId, versionId: input.versionId }) as Json
+				input as Json
 			),
 		list: (id: string) =>
 			request<InstalledModsResponse>("GET", `/servers/${id}/mods`),

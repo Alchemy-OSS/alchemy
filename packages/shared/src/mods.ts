@@ -20,8 +20,12 @@ export const MODRINTH_API_BASE = "https://api.modrinth.com/v2";
 export const MODRINTH_DOWNLOAD_HOSTS = ["cdn.modrinth.com"] as const;
 /** Max size of a single mod/plugin file accepted for install. */
 export const MAX_MOD_FILE_BYTES = 512 * 1024 * 1024;
-const DISABLED_SUFFIX = /\.disabled$/;
-const JAR_FILE = /^[\w.+-]{1,200}\.jar$/;
+const JAR_SUFFIX = /\.jar$/i;
+const JAR_NAME_MAX_CHARS = 200;
+const UNSAFE_JAR_CHARS = /[^\w.+-]+/g;
+const LEADING_DOTS = /^\.+/;
+/** A jar as it can be on the disk: any name without a path or control characters. */
+const INSTALLED_JAR_FILE = /^[^/\\\p{Cc}]{1,240}\.jar(?:\.disabled)?$/u;
 
 /**
  * Plugin/mod sources (v4 F6). Modrinth serves mods and plugins; Hangar
@@ -88,9 +92,29 @@ export function isAllowedModDownloadUrl(
 	}
 }
 
-/** Safe jar file name (no path separators, `.jar` suffix). */
-export function isSafeJarName(name: string): boolean {
-	return JAR_FILE.test(name) && !name.startsWith(".");
+/**
+ * A safe file name for a downloaded jar (other characters become `_`, no
+ * leading dot), or null when it is not a `.jar`.
+ */
+export function safeJarFileName(filename: string): string | null {
+	if (!JAR_SUFFIX.test(filename)) {
+		return null;
+	}
+	const base = filename
+		.replace(JAR_SUFFIX, "")
+		.replace(UNSAFE_JAR_CHARS, "_")
+		.replace(LEADING_DOTS, "")
+		.slice(0, JAR_NAME_MAX_CHARS);
+	return `${base || "plugin"}.jar`;
+}
+
+/**
+ * The name of a jar in the mods or plugins folder, also one that was
+ * uploaded by hand (spaces, brackets, accents) or turned off
+ * (`.jar.disabled`). Never a path.
+ */
+export function isInstalledJarName(name: string): boolean {
+	return INSTALLED_JAR_FILE.test(name);
 }
 
 export const ModKindSchema = z.enum(["plugin", "mod"]);
@@ -290,6 +314,15 @@ export function primaryModFile(version: ModVersion): ModFile | null {
 
 export const InstallModInputSchema = z.object({
 	projectId: z.string().trim().min(1).max(128),
+	/**
+	 * File name of an installed jar in the same folder that the new one
+	 * replaces. Jars the panel installed from the same project are replaced
+	 * without it.
+	 */
+	replaces: z
+		.string()
+		.refine(isInstalledJarName, { message: "Invalid jar file name" })
+		.optional(),
 	/** v4 F6: default modrinth. */
 	source: PluginSourceSchema.default("modrinth"),
 	/** Omit to install the newest version compatible with the target. */
@@ -339,7 +372,18 @@ export const InstalledModsResponseSchema = z.object({
 });
 export type InstalledModsResponse = z.infer<typeof InstalledModsResponseSchema>;
 
+/** A project that an installed mod needs. */
+export const RequiredProjectSchema = z.object({
+	dependencyType: z.literal("required"),
+	projectId: z.string(),
+	title: z.string(),
+	versionId: z.string().nullable(),
+});
+export type RequiredProject = z.infer<typeof RequiredProjectSchema>;
+
 export const InstallModResponseSchema = z.object({
+	/** Projects this version needs. They are not installed with it. */
+	dependencies: z.array(RequiredProjectSchema).optional(),
 	mod: InstalledModSchema,
 	/** True when the game must be restarted to load it (always, for jars). */
 	restartRequired: z.boolean(),
@@ -349,10 +393,6 @@ export type InstallModResponse = z.infer<typeof InstallModResponseSchema>;
 export const RemoveModInputSchema = z.object({
 	fileName: z
 		.string()
-		.refine(
-			(name) =>
-				isSafeJarName(name) || isSafeJarName(name.replace(DISABLED_SUFFIX, "")),
-			{ message: "Invalid jar file name" }
-		),
+		.refine(isInstalledJarName, { message: "Invalid jar file name" }),
 });
 export type RemoveModInput = z.infer<typeof RemoveModInputSchema>;

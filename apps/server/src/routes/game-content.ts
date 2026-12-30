@@ -6,6 +6,7 @@ import {
 	MODPACK_VARIABLE_KEYS,
 	ModpackSearchQuerySchema,
 	ModpackSourceSchema,
+	modpackGameVersion,
 	modpackVariables,
 } from "@alchemy/shared/modpacks";
 import {
@@ -405,11 +406,18 @@ export function createGameContentRoutes(deps: AppDeps) {
 							)
 						)).id;
 					}
-					const variables = modpackVariables({
+					const selection = {
 						packId: input.packId,
 						source: input.source,
 						versionId: input.versionId ?? null,
-					});
+					};
+					const variables = {
+						...modpackVariables(selection),
+						...modpackGameVersion(
+							selection,
+							preflight.version?.gameVersion ?? null
+						),
+					};
 					const updated = yield* attempt(() =>
 						setServerVariables(deps, server, variables)
 					);

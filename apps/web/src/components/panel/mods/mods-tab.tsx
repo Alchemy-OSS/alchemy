@@ -5,6 +5,7 @@ import type {
 	InstallModResponse,
 	ModSearchHit,
 	ModVersion,
+	RequiredProject,
 } from "@alchemy/shared/mods";
 import {
 	Alert,
@@ -37,6 +38,7 @@ import {
 	effectiveVariable,
 	groupVariables,
 	hitSource,
+	uploadedJarOf,
 	workshopDescription,
 	workshopLink,
 } from "@/lib/panel/mods";
@@ -49,6 +51,7 @@ import { PermissionGate } from "../state-screens";
 import { usePanelActions } from "../use-panel-actions";
 import { DatapacksSection } from "./datapacks/datapacks-section";
 import { InstalledMods } from "./installed-mods";
+import { MissingDependencies } from "./missing-dependencies";
 import { ModSearch } from "./mod-search";
 import { ModpacksSection } from "./modpacks-section";
 import { SAMPLE_INSTALLED_MODS } from "./skeleton-samples";
@@ -93,6 +96,7 @@ function ModrinthSection() {
 	const [installingProjectId, setInstallingProjectId] = useState<string | null>(
 		null
 	);
+	const [needed, setNeeded] = useState<RequiredProject[]>([]);
 	const query = useQuery({
 		enabled: agentAvailable(server),
 		queryFn: () => api.mods.list(server.id),
@@ -102,19 +106,36 @@ function ModrinthSection() {
 		if (result.restartRequired) {
 			setRestartNeeded(true);
 		}
+		const { dependencies } = result;
+		if (dependencies?.length) {
+			setNeeded((prev) => [...prev, ...dependencies]);
+		}
 	}, []);
 	const { install, remove, update } = useModActions(onInstalled);
 	const dismiss = useCallback(() => setRestartNeeded(false), []);
+	const dismissNeeded = useCallback(() => setNeeded([]), []);
+	const installed = query.data?.mods;
 	const onInstall = useCallback(
 		(hit: ModSearchHit, version?: ModVersion) => {
 			setInstallingProjectId(hit.projectId);
 			install.mutate(
 				{
 					projectId: hit.projectId,
+					replaces: uploadedJarOf(installed ?? [], hit),
 					source: hitSource(hit),
 					title: hit.title,
 					versionId: version?.id,
 				},
+				{ onSettled: () => setInstallingProjectId(null) }
+			);
+		},
+		[install, installed]
+	);
+	const onInstallNeeded = useCallback(
+		({ projectId, title }: RequiredProject) => {
+			setInstallingProjectId(projectId);
+			install.mutate(
+				{ projectId, title },
 				{ onSettled: () => setInstallingProjectId(null) }
 			);
 		},
@@ -162,6 +183,13 @@ function ModrinthSection() {
 				target ? (
 					<div className="grid grid-cols-1 gap-12">
 						{restartNeeded ? <RestartBanner onDismiss={dismiss} /> : null}
+						<MissingDependencies
+							installed={mods}
+							installingProjectId={installingProjectId}
+							needed={needed}
+							onDismiss={dismissNeeded}
+							onInstall={onInstallNeeded}
+						/>
 						<InstalledMods
 							busy={remove.isPending || update.isPending}
 							mods={mods}

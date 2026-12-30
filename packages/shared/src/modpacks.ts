@@ -29,7 +29,8 @@ import { z } from "zod";
  *   for the download.
  * - ftb: base {@link FTB_API_BASE}. Search
  *   `GET /modpack/search/<limit>?term=<q>` -> `{packs: number[], curseforge: number[]}`
- *   (ids only; details per id), pack `GET /modpack/<id>` -> `{id, name, synopsis,
+ *   (ids only, no offset or total, 400 for an empty term; details per id),
+ *   most installed `GET /modpack/popular/installs/<limit>` -> `{packs: number[]}`, pack `GET /modpack/<id>` -> `{id, name, synopsis,
  *   art[{type:"square", url}], installs, versions[{id, name, type, updated,
  *   specs{minimum, recommended} (MB), targets[{name: "minecraft"|"neoforge"|"forge"|"fabric", version, type}]}]}`.
  *   itzg: `TYPE=FTBA`, `FTB_MODPACK_ID`, `FTB_MODPACK_VERSION_ID` (optional).
@@ -92,6 +93,22 @@ export interface ModpackSelection {
 	source: ModpackSource;
 	/** Modrinth version id, CurseForge file id, FTB version id; null = newest. */
 	versionId: string | null;
+}
+
+/**
+ * The Minecraft version to set with a pack. The game image gives an exact
+ * `VERSION` to the Modrinth installer as a filter, so a version from before
+ * the pack would hide the chosen build. CurseForge and FTB packs ignore
+ * `VERSION`: nothing to set.
+ */
+export function modpackGameVersion(
+	selection: Pick<ModpackSelection, "source" | "versionId">,
+	gameVersion: string | null
+): Record<string, string> {
+	if (selection.source !== "modrinth") {
+		return {};
+	}
+	return { VERSION: (selection.versionId && gameVersion) || "LATEST" };
 }
 
 /**

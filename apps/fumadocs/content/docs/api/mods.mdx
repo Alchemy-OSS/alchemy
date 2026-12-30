@@ -18,7 +18,7 @@ Types come from `@alchemy/shared/mods`. See
 | GET | `/api/servers/:id/mods` | | `InstalledModsResponse` |
 | GET | `/api/servers/:id/mods/search?query=&offset=&limit=&sort=` | | `ModSearchResponse` |
 | GET | `/api/servers/:id/mods/projects/:projectId/versions` | | `{ versions: ModVersion[] }` |
-| POST | `/api/servers/:id/mods/install` | `{ projectId, versionId? }` | `{ mod: InstalledMod, restartRequired: boolean }` |
+| POST | `/api/servers/:id/mods/install` | `{ projectId, versionId?, replaces? }` | `{ mod: InstalledMod, restartRequired: boolean, dependencies: { dependencyType: "required", projectId, title, versionId }[] }` |
 | POST | `/api/servers/:id/mods/remove` | `{ fileName }` | `{ ok: true }` |
 
 `sort` is `relevance` (default), `downloads`, `follows`, `newest` or `updated`;
@@ -219,10 +219,16 @@ interface InstalledModsResponse {
   loader, project type and game-version facets, and cached briefly.
 - Without `versionId`, install picks the newest compatible version (releases
   before betas before alphas). Its primary file must come from
-  `https://cdn.modrinth.com`, have a safe `.jar` name and be at most 512 MB.
-  The agent then downloads it into `plugins/` or `mods/`.
-- Dependencies are never installed automatically; read them from the version's
-  `dependencies`.
+  `https://cdn.modrinth.com`, be a `.jar` and be at most 512 MB. The agent then
+  downloads it into `plugins/` or `mods/`; characters other than letters, digits
+  and `_ . + -` in the file name become `_`.
+- After the download, older jars that the panel installed from the same project
+  are deleted from that folder, also when they are disabled. `replaces` names
+  one more jar to delete, such as one uploaded by hand.
+- A second install of the same project while the first still runs answers
+  `409 mod_install_running`.
+- Dependencies are never installed automatically. The install answer names the
+  required ones in `dependencies`.
 - Installs and removals are logged as `mods.install` and `mods.remove`.
 - Workshop (CS2, TF2, Garry's Mod, Project Zomboid) and Modrinth modpacks are plain startup variables in the
   `workshop` / `modpack` groups, changed with `PATCH /api/servers/:id`.

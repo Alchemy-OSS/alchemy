@@ -4,6 +4,7 @@ import type {
 	ModSearchHit,
 	ModVersion,
 	PluginSource,
+	RequiredProject,
 } from "@alchemy/shared/mods";
 import { sourceModTargetFor } from "@alchemy/shared/source-mods";
 
@@ -170,6 +171,42 @@ export function projectKey(
 	hit: Pick<ModSearchHit, "projectId" | "source">
 ): string {
 	return `${hitSource(hit)}:${hit.projectId}`;
+}
+
+/**
+ * The jar an install of `hit` replaces when the server cannot know it: one
+ * that was uploaded by hand and recognised on Modrinth. Jars the panel
+ * installed are replaced by the server itself. With two jars of the project
+ * it is not clear which one to replace: none.
+ */
+export function uploadedJarOf(
+	installed: readonly InstalledMod[],
+	hit: Pick<ModSearchHit, "projectId" | "source">
+): string | undefined {
+	if (hitSource(hit) !== "modrinth") {
+		return;
+	}
+	const jars = installed.filter(
+		(mod) => mod.modrinth?.projectId === hit.projectId
+	);
+	const [jar] = jars;
+	return jars.length === 1 && jar && !jar.source ? jar.fileName : undefined;
+}
+
+/** The needed projects that are not on the server, each once. */
+export function missingProjects(
+	needed: readonly RequiredProject[],
+	installed: readonly InstalledMod[]
+): RequiredProject[] {
+	const seen = installedProjectKeys(installed);
+	return needed.filter((project) => {
+		const key = projectKey(project);
+		if (seen.has(key)) {
+			return false;
+		}
+		seen.add(key);
+		return true;
+	});
 }
 
 /** Display title of an installed jar. */

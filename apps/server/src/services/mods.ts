@@ -8,17 +8,18 @@ import { DATAPACK_PATH } from "@alchemy/shared/datapacks";
 import { GAMES } from "@alchemy/shared/games";
 import {
 	type InstalledMod,
-	isSafeJarName,
 	type ModTarget,
 	type ModVersion,
 	modTargetFor,
 	type PluginSource,
 	primaryModFile,
+	type RequiredProject,
+	safeJarFileName,
 } from "@alchemy/shared/mods";
 
 import { badRequest, conflict } from "../lib/errors";
 import type { TunnelHub } from "../tunnel/hub";
-import { rpcTimeoutFor } from "../tunnel/rpc";
+import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import type { ModrinthClient } from "./modrinth";
 import {
 	assertModrinthDownload,
@@ -98,6 +99,8 @@ export interface ModInstallPlan {
 	file: { filename: string; sha1: string; size: number; url: string };
 	path: string;
 	projectTitle: string;
+	/** Jar file name in the same folder to delete once the new one is there. */
+	replaces?: string;
 	/** v4 F6: where the file comes from (default modrinth). */
 	source?: PluginSource;
 	version: ModVersion;
@@ -125,20 +128,142 @@ export async function planModInstall(
 		throw badRequest("That version has no downloadable file");
 	}
 	assertModrinthDownload(file);
-	if (!isSafeJarName(file.filename)) {
+	const filename = safeJarFileName(file.filename);
+	if (!filename) {
 		throw badRequest("Only .jar files can be installed");
 	}
 	return {
-		file,
-		path: `${target.directory}/${file.filename}`,
+		file: { ...file, filename },
+		path: `${target.directory}/${filename}`,
 		projectTitle: project.title,
 		version,
 	};
 }
 
-/** Download the planned file onto the VM and record it. */
+/** The projects a version needs, by name (the id when the name is unknown). */
+export async function requiredProjects(
+	modrinth: Pick<ModrinthClient, "project" | "version">,
+	version: ModVersion
+): Promise<RequiredProject[]> {
+	const required = await Promise.all(
+		version.dependencies
+			.filter((dependency) => dependency.dependencyType === "required")
+			.map(async ({ projectId, versionId }) => {
+				const id =
+					projectId ??
+					(versionId
+						? await modrinth.version(versionId).then(
+								(found) => found.projectId,
+								() => null
+							)
+						: null);
+				if (!id) {
+					return null;
+				}
+				const title = await modrinth.project(id).then(
+					(project) => project.title,
+					() => id
+				);
+				return {
+					dependencyType: "required" as const,
+					projectId: id,
+					title,
+					versionId,
+				};
+			})
+	);
+	return required.filter((project) => project !== null);
+}
+
+interface InstallDeps {
+	hub: Pick<TunnelHub, "call">;
+	serverId: string;
+	userId: string;
+}
+
+/** Projects being installed now: two at once would each keep their own jar. */
+const installing = new Set<string>();
+
+/**
+ * Download the planned file onto the VM, record it and delete the jars it
+ * replaces. 409 `mod_install_running` while the same project is being
+ * installed on the server.
+ */
 export async function installMod(
-	deps: { hub: Pick<TunnelHub, "call">; serverId: string; userId: string },
+	deps: InstallDeps,
+	plan: ModInstallPlan
+): Promise<InstalledMod> {
+	const key = `${deps.serverId}:${plan.source ?? "modrinth"}:${plan.version.projectId}`;
+	if (installing.has(key)) {
+		throw conflict(
+			`${plan.projectTitle} is already being installed. Try again when it is done.`,
+			"mod_install_running"
+		);
+	}
+	installing.add(key);
+	try {
+		return await downloadMod(deps, plan);
+	} finally {
+		installing.delete(key);
+	}
+}
+
+/** `fs.delete` that treats a missing file as done. */
+async function deleteIfPresent(deps: InstallDeps, path: string): Promise<void> {
+	try {
+		await deps.hub.call(deps.serverId, "fs.delete", { paths: [path] });
+	} catch (error) {
+		if (!(error instanceof RpcError && error.code === "not_found")) {
+			throw error;
+		}
+	}
+}
+
+/**
+ * Delete the other jars of the installed project: the ones the panel
+ * installed in the same folder before, and `plan.replaces`. A jar that was
+ * turned off (`.jar.disabled`) goes too. Records go last, so a retry finds
+ * what an interrupted install left.
+ */
+async function deleteReplacedJars(
+	deps: InstallDeps,
+	plan: ModInstallPlan
+): Promise<void> {
+	const source = plan.source ?? "modrinth";
+	const serverId = toObjectId(deps.serverId);
+	const directory = plan.path.slice(0, plan.path.lastIndexOf("/") + 1);
+	const records = await InstalledModRecord.find({
+		projectId: plan.version.projectId,
+		serverId,
+		source: source === "modrinth" ? { $in: ["modrinth", null] } : source,
+	})
+		.lean()
+		.exec();
+	const recorded = records
+		.map((record) => record.path)
+		.filter((path) => path.slice(0, path.lastIndexOf("/") + 1) === directory);
+	const files = new Set(recorded.flatMap((path) => [path, `${path}.disabled`]));
+	const old = recorded.filter((path) => path !== plan.path);
+	if (plan.replaces) {
+		const path = `${directory}${plan.replaces}`;
+		files.add(path);
+		old.push(path.replace(DISABLED_SUFFIX, ""));
+	}
+	files.delete(plan.path);
+	for (const path of files) {
+		await deleteIfPresent(deps, path);
+	}
+	const gone = old.filter((path) => path !== plan.path);
+	if (gone.length > 0) {
+		await InstalledModRecord.deleteMany({
+			path: { $in: gone },
+			serverId,
+		}).exec();
+	}
+}
+
+async function downloadMod(
+	deps: InstallDeps,
 	plan: ModInstallPlan
 ): Promise<InstalledMod> {
 	await deps.hub.call(
@@ -162,6 +287,7 @@ export async function installMod(
 		},
 		{ upsert: true }
 	).exec();
+	await deleteReplacedJars(deps, plan);
 	const record = {
 		projectId: plan.version.projectId,
 		title: plan.projectTitle,

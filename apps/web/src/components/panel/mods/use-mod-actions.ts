@@ -41,6 +41,7 @@ export function useModActions(
 		mutationFn: (input: InstallModInput & { title?: string }) =>
 			api.mods.install(server.id, {
 				projectId: input.projectId,
+				replaces: input.replaces,
 				source: input.source,
 				versionId: input.versionId,
 			}),
@@ -74,9 +75,9 @@ export function useModActions(
 		},
 	});
 
-	/** Install `versionId` and delete the old jar when the file name changed. */
+	/** Install `versionId` in place of the jar; the server deletes the old one. */
 	const update = useMutation({
-		mutationFn: async ({
+		mutationFn: ({
 			mod,
 			versionId,
 		}: {
@@ -84,16 +85,15 @@ export function useModActions(
 			versionId: string;
 		}) => {
 			if (!mod.modrinth) {
-				throw new Error("Only Modrinth installs can be updated");
+				return Promise.reject(
+					new Error("Only Modrinth installs can be updated")
+				);
 			}
-			const result = await api.mods.install(server.id, {
+			return api.mods.install(server.id, {
 				projectId: mod.modrinth.projectId,
+				replaces: mod.fileName,
 				versionId,
 			});
-			if (result.mod.fileName !== mod.fileName) {
-				await api.mods.remove(server.id, mod.fileName);
-			}
-			return result;
 		},
 		onError: (error, { mod }) =>
 			toast.error(

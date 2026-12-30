@@ -178,8 +178,8 @@ export function minecraftJavaMajor(version: string): number | null {
 /**
  * itzg `TYPE`s whose modpack picks its own Minecraft version (VERSION is
  * not what runs), so "Automatic" cannot know the Java and keeps the
- * catalog image. MODRINTH too: the modpack install pins the pack build
- * (`MODRINTH_VERSION`) and leaves `VERSION` as it was before the pack.
+ * catalog image. MODRINTH too: the pack build (`MODRINTH_VERSION`) decides,
+ * and `VERSION` is `LATEST` for the newest build.
  */
 const MODPACK_PICKS_VERSION = new Set(["AUTO_CURSEFORGE", "FTBA", "MODRINTH"]);
 /** itzg docs note 1: Java 16 is the version recommended for PaperMC 1.16.5. */

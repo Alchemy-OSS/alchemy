@@ -428,7 +428,7 @@ exports[`mods POST /:id/mods/install 2`] = `
 
 exports[`mods POST /:id/mods/install 3`] = `
 {
-  "body": "{"dependencies":[{"dependencyType":"required","projectId":"DEPPROJ1","versionId":null}],"mod":{"disabled":false,"fileName":"cool-mod-1.0.jar","modifiedAt":1795953600000,"modrinth":{"projectId":"PROJ1","title":"Cool Mod","versionId":"VERSION1","versionNumber":"1.0"},"path":"plugins/cool-mod-1.0.jar","sizeBytes":1024,"source":{"kind":"modrinth","projectId":"PROJ1","title":"Cool Mod","versionId":"VERSION1","versionNumber":"1.0"}},"restartRequired":true}",
+  "body": "{"dependencies":[{"dependencyType":"required","projectId":"DEPPROJ1","title":"Cool Mod","versionId":null}],"mod":{"disabled":false,"fileName":"cool-mod-1.0.jar","modifiedAt":1795953600000,"modrinth":{"projectId":"PROJ1","title":"Cool Mod","versionId":"VERSION1","versionNumber":"1.0"},"path":"plugins/cool-mod-1.0.jar","sizeBytes":1024,"source":{"kind":"modrinth","projectId":"PROJ1","title":"Cool Mod","versionId":"VERSION1","versionNumber":"1.0"}},"restartRequired":true}",
   "cacheControl": null,
   "contentType": "application/json",
   "location": null,
@@ -2246,7 +2246,7 @@ exports[`game-content modpacks POST preflight and install 8`] = `
 
 exports[`game-content modpacks POST preflight and install 9`] = `
 {
-  "body": "{"backupId":null,"preflight":{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":true,"recommendedMb":null,"requiredMb":1024,"suggestedPlanId":null},"ok":true,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":1024,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["Free disk space is unknown while the server is offline"]},"variables":{"CF_FILE_ID":"","CF_SLUG":"","FTB_MODPACK_ID":"","FTB_MODPACK_VERSION_ID":"","MODRINTH_MODPACK":"cobblemon","MODRINTH_VERSION":"","TYPE":"MODRINTH"}}",
+  "body": "{"backupId":null,"preflight":{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":true,"recommendedMb":null,"requiredMb":1024,"suggestedPlanId":null},"ok":true,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":1024,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["Free disk space is unknown while the server is offline"]},"variables":{"CF_FILE_ID":"","CF_SLUG":"","FTB_MODPACK_ID":"","FTB_MODPACK_VERSION_ID":"","MODRINTH_MODPACK":"cobblemon","MODRINTH_VERSION":"","TYPE":"MODRINTH","VERSION":"LATEST"}}",
   "cacheControl": null,
   "contentType": "application/json",
   "location": null,
@@ -2259,7 +2259,7 @@ exports[`game-content modpacks POST preflight and install 9`] = `
 
 exports[`game-content modpacks POST preflight and install 10`] = `
 {
-  "body": "{"backupId":"safety-1","preflight":{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":true,"recommendedMb":null,"requiredMb":1024,"suggestedPlanId":null},"ok":true,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":1024,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["Free disk space is unknown while the server is offline"]},"variables":{"CF_FILE_ID":"","CF_SLUG":"","FTB_MODPACK_ID":"","FTB_MODPACK_VERSION_ID":"","MODRINTH_MODPACK":"cobblemon","MODRINTH_VERSION":"PV1","TYPE":"MODRINTH"}}",
+  "body": "{"backupId":"safety-1","preflight":{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":true,"recommendedMb":null,"requiredMb":1024,"suggestedPlanId":null},"ok":true,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":1024,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["Free disk space is unknown while the server is offline"]},"variables":{"CF_FILE_ID":"","CF_SLUG":"","FTB_MODPACK_ID":"","FTB_MODPACK_VERSION_ID":"","MODRINTH_MODPACK":"cobblemon","MODRINTH_VERSION":"PV1","TYPE":"MODRINTH","VERSION":"1.21.1"}}",
   "cacheControl": null,
   "contentType": "application/json",
   "location": null,

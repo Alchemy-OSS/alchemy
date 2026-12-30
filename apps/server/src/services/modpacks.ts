@@ -312,10 +312,10 @@ export class ModpackService {
 				updatedAt: mod.dateModified ?? null,
 			}));
 		} else {
-			const term = encodeURIComponent(query.query);
-			const window = Math.min(100, query.offset + query.limit);
 			const result = await this.ftb.get(
-				`/modpack/search/${window}?term=${term}`,
+				query.query
+					? `/modpack/search/100?term=${encodeURIComponent(query.query)}`
+					: "/modpack/popular/installs/100",
 				FtbSearch,
 				ttl
 			);
