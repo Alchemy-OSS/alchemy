@@ -1,6 +1,7 @@
 "use client";
 
 import type { GameServerDto } from "@alchemy/shared/api";
+import { PAID_AGAIN_MESSAGE } from "@alchemy/shared/billing-grace";
 import { type GameDefinition, getGame } from "@alchemy/shared/games";
 import { LOCATIONS } from "@alchemy/shared/plans";
 import { buttonVariants } from "@alchemy/ui/components/button";
@@ -27,17 +28,34 @@ import { PROVISION_STEPS, provisionStepIndex } from "@/lib/server-status";
 import { SAMPLE_NEW_SERVER } from "./skeleton-samples";
 
 const POLL_MS = 3000;
-/** After this long in pending_payment, explain that the webhook may be delayed. */
+/** After this long without the payment, explain that the webhook may be delayed. */
 const SLOW_PAYMENT_MS = 60_000;
 const DONE_STATUSES = new Set([
 	"active",
 	"hibernated",
 	"error",
-	"suspended",
 	"deleted",
 	"deleting",
 	"unreachable",
 ]);
+/**
+ * The payment is not confirmed yet: a new server's first one, or the one
+ * that brings a suspended server back.
+ */
+const UNPAID_STATUSES = new Set(["pending_payment", "suspended"]);
+
+/** Paid again after a suspension: still asleep, its start is on the way. */
+function isWaking(server: GameServerDto): boolean {
+	return (
+		server.status === "hibernated" &&
+		server.statusMessage === PAID_AGAIN_MESSAGE
+	);
+}
+
+/** Nothing more will change here by itself. */
+function isSettled(server: GameServerDto): boolean {
+	return DONE_STATUSES.has(server.status) && !isWaking(server);
+}
 
 export function SuccessView() {
 	const searchParams = useSearchParams();
@@ -66,6 +84,12 @@ function progressCopy(
 	game: GameDefinition | undefined,
 	slowPayment: boolean
 ): { title: string; body: string } {
+	if (isWaking(server)) {
+		return {
+			body: "Your payment arrived. The server starts with all its files, which usually takes a few minutes. You can safely leave this page.",
+			title: "Starting your server…",
+		};
+	}
 	if (server.status === "active" || server.status === "hibernated") {
 		return {
 			body: "Share the address below with your players.",
@@ -80,7 +104,7 @@ function progressCopy(
 			title: "Setup failed",
 		};
 	}
-	if (server.status === "pending_payment") {
+	if (UNPAID_STATUSES.has(server.status)) {
 		return {
 			body: slowPayment
 				? "Payment confirmation is taking longer than usual. You can leave this page. We'll keep going in the background."
@@ -179,7 +203,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 		queryFn: () => api.getServer(serverId),
 		queryKey: queryKeys.server(serverId),
 		refetchInterval: (query) =>
-			query.state.data && DONE_STATUSES.has(query.state.data.status)
+			query.state.data && isSettled(query.state.data)
 				? false
 				: POLL_MS,
 	});
@@ -229,13 +253,14 @@ function ProgressBody({
 	const isSample = useIsSample();
 	const game = getGame(data.gameId);
 	const location = LOCATIONS[data.location];
-	const stepIndex = provisionStepIndex(data.status);
+	const waking = isWaking(data);
+	const stepIndex = waking ? 1 : provisionStepIndex(data.status);
 	const failed = data.status === "error";
-	const ready = data.status === "active" || data.status === "hibernated";
-	const provisioning =
-		data.status !== "pending_payment" && !DONE_STATUSES.has(data.status);
-	const slowPayment =
-		data.status === "pending_payment" && waitedMs > SLOW_PAYMENT_MS;
+	const ready =
+		data.status === "active" || (data.status === "hibernated" && !waking);
+	const unpaid = UNPAID_STATUSES.has(data.status);
+	const provisioning = !(unpaid || isSettled(data));
+	const slowPayment = unpaid && waitedMs > SLOW_PAYMENT_MS;
 	const copy = progressCopy(data, game, slowPayment);
 
 	return (
@@ -278,7 +303,7 @@ function ProgressBody({
 									<StepIcon
 										active={active}
 										done={done}
-										waiting={data.status === "pending_payment" && i === 0}
+										waiting={unpaid && i === 0}
 									/>
 								</span>
 								<span

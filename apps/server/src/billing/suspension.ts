@@ -1,6 +1,7 @@
 import { isAdopted } from "@alchemy/db/adopted";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { GameServerAccountEvent } from "@alchemy/db/models/game-server-account-events";
+import { PAID_AGAIN_MESSAGE } from "@alchemy/shared/billing-grace";
 
 import type { JobQueue } from "../provisioner/queue";
 import { accountEvent } from "../services/account-events";
@@ -76,7 +77,7 @@ export async function liftSuspension(
 			$push: { accountEvents: accountEvent("billing.paid", server.userId) },
 			$set: {
 				desiredState: "running",
-				statusMessage: "Payment received, waking up",
+				statusMessage: PAID_AGAIN_MESSAGE,
 				suspendedAt: null,
 				...(server.status === "suspended" ? { status: "hibernated" } : {}),
 				...UNPAID_CLOCK_CLEARED,

@@ -7,7 +7,7 @@ export interface UnpaidServerWarningProps extends BaseEmailProps {
 	/** Days the final backup is kept; 0 means there is none. */
 	backupRetentionDays: number;
 	deletionAt: Date;
-	/** Server settings, where the invoice is paid or the plan renewed. */
+	/** The page of the server, where its payment is completed. */
 	payUrl: string;
 	serverName: string;
 }

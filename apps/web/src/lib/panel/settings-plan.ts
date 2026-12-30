@@ -3,6 +3,7 @@ import { cpuLabel } from "@alchemy/shared/cpu-label";
 import { formatCents, type Plan } from "@alchemy/shared/plans";
 
 import { formatMemory, formatRate } from "@/lib/format";
+import { awaitsPayment } from "@/lib/server-status";
 
 import type { DiffDirection, PlanDiffRow } from "./plan-change";
 
@@ -36,13 +37,20 @@ export function planSpecsLine(
 	return `${cpuLabel(plan)} · ${plan.diskGb} GB system disk`;
 }
 
-/** " · renews 1 Feb": when the paid period is over, and what happens then. */
+/**
+ * " · renews 1 Feb": when the paid period is over, and what happens then.
+ * " · not paid" while the server waits for a payment: its stored date is
+ * the end of the last period, not a renewal.
+ */
 export function billingPeriodText(
-	billing: GameServerDto["billing"],
+	server: Pick<GameServerDto, "billing" | "complimentary" | "status">,
 	formatDate: (value: string) => string,
 	now = Date.now()
 ): string {
-	const { cancelAtPeriodEnd, currentPeriodEnd } = billing;
+	if (awaitsPayment(server)) {
+		return " · not paid";
+	}
+	const { cancelAtPeriodEnd, currentPeriodEnd } = server.billing;
 	if (!currentPeriodEnd) {
 		return "";
 	}

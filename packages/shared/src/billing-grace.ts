@@ -8,6 +8,9 @@
 
 const DAY_MS = 24 * 60 * 60_000;
 
+/** `statusMessage` of a suspended server from its payment until it starts. */
+export const PAID_AGAIN_MESSAGE = "Payment received, waking up";
+
 /** Days between the suspension and the deletion of an unpaid server. */
 export const UNPAID_GRACE_DAYS = 14;
 

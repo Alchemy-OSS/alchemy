@@ -167,6 +167,26 @@ describe("unpaid grace sweep (money review #2)", () => {
 		expect(fake.deleted).toEqual([]);
 	});
 
+	test("the email links to the page with the payment button", async () => {
+		const fake = makeFake();
+		fake.servers.set("a", fakeServer("a"));
+		const sent: string[] = [];
+		await runUnpaidGrace(
+			{
+				...fake.deps,
+				email: {
+					send: (message) => {
+						sent.push(message.html);
+						return Promise.resolve(true);
+					},
+				},
+			},
+			day(0)
+		);
+		expect(sent[0]).toContain(`${fake.deps.webUrl}/servers/a"`);
+		expect(sent[0]).not.toContain("/servers/a/settings");
+	});
+
 	test("day 14 without offsite backups deletes through the delete path", async () => {
 		const fake = makeFake({ retentionDays: 0 });
 		fake.servers.set("s1", fakeServer("s1"));

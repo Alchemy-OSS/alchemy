@@ -82,10 +82,14 @@ export const PROVISION_STEPS: { status: ServerStatus; label: string }[] = [
 	{ label: "Server online", status: "active" },
 ];
 
-/** Index of the current provisioning step (0..PROVISION_STEPS.length), -1 while unpaid. */
+/**
+ * Index of the current provisioning step (0..PROVISION_STEPS.length), -1
+ * while unpaid: before the first payment, or suspended until the next one.
+ */
 export function provisionStepIndex(status: ServerStatus): number {
 	switch (status) {
 		case "pending_payment":
+		case "suspended":
 			return -1;
 		case "queued":
 			return 0;

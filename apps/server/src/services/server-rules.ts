@@ -82,30 +82,13 @@ async function paidHostInStock(
 	return Boolean(await placer?.place({ location, planId: plan.id }));
 }
 
-/**
- * v5 B1/B3/B5: whether a new server (create, checkout, trial upgrade) of
- * `plan` may be sold in `location`, checked before any Polar call:
- * the plan is sellable (400 `plan_not_sellable`), the price watch has
- * not paused it in the location's zone (409 `sale_paused`), the location is open,
- * Hetzner has stock and the account is below its limits (409
- * `capacity_unavailable` with `region_closed` / `sold_out` /
- * `account_limit`). A `sold_out` answer lists what is in stock instead
- * (`soldOutAlternatives`). A v9 plan also needs a paid host in stock.
- */
-export async function assertCanSell(
-	deps: SellDeps,
-	input: {
-		/** An extra server of a plan its owner has: an older plan that takes add-ons passes. */
-		extraServer?: boolean;
-		location: LocationId;
-		plan: Plan;
-		/** Skip the account-limit check (no new resources, e.g. a checkout of an existing record). */
-		skipCapacity?: boolean;
-		staticIp: boolean;
-	}
-): Promise<void> {
-	const { location, plan } = input;
-	if (!(input.extraServer ? planTakesAddons(plan) : plan.sellable)) {
+/** Refuses a plan that is not offered to new servers in `location`. */
+function assertOffered(
+	plan: Plan,
+	location: LocationId,
+	extraServer = false
+): void {
+	if (!(extraServer ? planTakesAddons(plan) : plan.sellable)) {
 		throw planNotSellable(plan);
 	}
 	// The price watch paused new sales of the plan in this zone.
@@ -117,12 +100,46 @@ export async function assertCanSell(
 			reason: "region_closed",
 		});
 	}
+}
+
+/**
+ * v5 B1/B3/B5: whether a new server (create, checkout, trial upgrade) of
+ * `plan` may be sold in `location`, checked before any Polar call:
+ * the plan is sellable (400 `plan_not_sellable`), the price watch has
+ * not paused it in the location's zone (409 `sale_paused`), the location is open,
+ * Hetzner has stock and the account is below its limits (409
+ * `capacity_unavailable` with `region_closed` / `sold_out` /
+ * `account_limit`). A `sold_out` answer lists what is in stock instead
+ * (`soldOutAlternatives`). A v9 plan also needs a paid host in stock.
+ *
+ * A server its owner pays for again (`returning`) is no new sale: a retired
+ * or paused plan, a closed location and the account limits do not stop it,
+ * else it would be deleted as unpaid. It still needs a machine in stock.
+ */
+export async function assertCanSell(
+	deps: SellDeps,
+	input: {
+		/** An extra server of a plan its owner has: an older plan that takes add-ons passes. */
+		extraServer?: boolean;
+		location: LocationId;
+		plan: Plan;
+		/** A suspended server that is paid for again: only the stock counts. */
+		returning?: boolean;
+		/** Skip the account-limit check (no new resources, e.g. a checkout of an existing record). */
+		skipCapacity?: boolean;
+		staticIp: boolean;
+	}
+): Promise<void> {
+	const { location, plan } = input;
+	if (!input.returning) {
+		assertOffered(plan, location, input.extraServer);
+	}
 	// Stock and the account limits are both (cached) Hetzner reads: asked at
 	// once, then refused in the same order as before (sold out first).
 	const [stock, hostInStock, blocking] = await Promise.all([
 		deps.availability.availability(),
 		paidHostInStock(deps, plan, location),
-		input.skipCapacity
+		input.skipCapacity || input.returning
 			? null
 			: deps.capacity.blockingResource({
 					staticIp: input.staticIp,

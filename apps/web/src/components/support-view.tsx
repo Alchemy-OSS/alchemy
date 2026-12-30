@@ -1,5 +1,6 @@
 "use client";
 
+import { UNPAID_GRACE_DAYS } from "@alchemy/shared/billing-grace";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
@@ -39,7 +40,7 @@ const TROUBLESHOOTING = [
 		symptom: "“Agent outdated” message",
 	},
 	{
-		fix: "Open the billing portal from your server list to update your card or download invoices. Unpaid servers are suspended, not deleted, and come back after payment.",
+		fix: `Open the billing portal from your server list to update your card or download invoices. A server whose payment stopped is suspended and comes back once it is paid. If it stays unpaid for ${UNPAID_GRACE_DAYS} days it is deleted; we email you before that.`,
 		symptom: "Payment failed or server suspended",
 	},
 ] as const;

@@ -110,7 +110,7 @@ describe("a server stopped with the promise to keep its files", () => {
 		expect(await told()).toBe(1);
 	});
 
-	itMongo("loses the mark once it is paid, so a later lapse counts", async () => {
+	itMongo("loses the mark once paid, so a later lapse counts", async () => {
 		const t = billedApp();
 		const owner = await createUser("owner");
 		const server = await createGameServer(owner.id);

@@ -94,22 +94,31 @@ describe("billing period", () => {
 		mode: "subscription",
 		subscriptionId: "sub_1",
 	} as const;
+	const running = (
+		fields: Parameters<typeof billingPeriodText>[0]["billing"]
+	) => ({ billing: fields, complimentary: null, status: "active" as const });
 
 	test("a running subscription renews, a canceled one ends", () => {
-		expect(billingPeriodText(billing, day, now)).toBe(" · renews 2027-01-15");
+		expect(billingPeriodText(running(billing), day, now)).toBe(
+			" · renews 2027-01-15"
+		);
 		expect(
-			billingPeriodText({ ...billing, cancelAtPeriodEnd: true }, day, now)
+			billingPeriodText(
+				running({ ...billing, cancelAtPeriodEnd: true }),
+				day,
+				now
+			)
 		).toBe(" · ends 2027-01-15");
 	});
 
 	test("a canceled subscription whose period is over has ended", () => {
 		expect(
 			billingPeriodText(
-				{
+				running({
 					...billing,
 					cancelAtPeriodEnd: true,
 					currentPeriodEnd: "2026-12-01T00:00:00.000Z",
-				},
+				}),
 				day,
 				now
 			)
@@ -118,7 +127,21 @@ describe("billing period", () => {
 
 	test("without a period there is nothing to say", () => {
 		expect(
-			billingPeriodText({ ...billing, currentPeriodEnd: null }, day, now)
+			billingPeriodText(
+				running({ ...billing, currentPeriodEnd: null }),
+				day,
+				now
+			)
 		).toBe("");
+	});
+
+	test("a server suspended for its payment does not renew", () => {
+		expect(
+			billingPeriodText(
+				{ ...running(billing), status: "suspended" },
+				day,
+				now
+			)
+		).toBe(" · not paid");
 	});
 });

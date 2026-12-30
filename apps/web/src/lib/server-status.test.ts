@@ -1,6 +1,22 @@
 import { describe, expect, test } from "bun:test";
 
-import { canRedeploy, unreachableAdvice } from "./server-status";
+import {
+	canRedeploy,
+	PROVISION_STEPS,
+	provisionStepIndex,
+	unreachableAdvice,
+} from "./server-status";
+
+describe("provisionStepIndex", () => {
+	test("no step is done while the payment is missing", () => {
+		expect(provisionStepIndex("pending_payment")).toBe(-1);
+		expect(provisionStepIndex("suspended")).toBe(-1);
+	});
+
+	test("every step is done once the server is online", () => {
+		expect(provisionStepIndex("active")).toBe(PROVISION_STEPS.length);
+	});
+});
 
 describe("canRedeploy", () => {
 	test("a server Alchemy created can be deployed again", () => {

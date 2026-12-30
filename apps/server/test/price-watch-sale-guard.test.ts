@@ -93,6 +93,25 @@ describe("sale pauses at the API", () => {
 		).toBeNull();
 	});
 
+	it("lets the owner of a suspended server pay for it again: paused plan, full account", async () => {
+		installSalePauses(SPARK_PAUSED_IN_EUROPE);
+		const full = {
+			...sellDeps,
+			capacity: { blockingResource: () => Promise.resolve("servers" as const) },
+		};
+		const sale = {
+			location: "hel1",
+			plan: { ...PLANS.spark, sellable: false },
+			staticIp: false,
+		} as const;
+		expect((await refusal(() => assertCanSell(full, sale)))?.code).toBe(
+			"plan_not_sellable"
+		);
+		expect(
+			await refusal(() => assertCanSell(full, { ...sale, returning: true }))
+		).toBeNull();
+	});
+
 	it("refuses a plan change into a paused plan but never touches a server already on it", async () => {
 		installSalePauses(SPARK_PAUSED_IN_EUROPE);
 		const into = await refusal(() =>

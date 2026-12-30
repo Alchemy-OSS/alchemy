@@ -81,7 +81,7 @@ function BillingCard() {
 				<CardTitle>Billing</CardTitle>
 				<CardDescription>
 					{plan.name} plan · {modeLabel}
-					{billingPeriodText(server.billing, formatDateTime)}
+					{billingPeriodText(server, formatDateTime)}
 				</CardDescription>
 			</CardHeader>
 			{server.billing.mode === "free" ? null : (

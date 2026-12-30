@@ -592,10 +592,10 @@ export function createServerRoutes(deps: AppDeps) {
 		await assertConsent(user.id);
 		const plan = getPlan(server.planId);
 		if (plan) {
-			// v5 B1/B3: the plan may have been retired or sold out meanwhile.
 			await assertCanSell(deps, {
 				location: server.location,
 				plan,
+				returning: Boolean(server.suspendedAt),
 				staticIp: false,
 			});
 		}

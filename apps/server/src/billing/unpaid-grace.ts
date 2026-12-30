@@ -246,7 +246,8 @@ async function warn(
 	day: number
 ): Promise<void> {
 	const deletionAt = unpaidDeletionAt(since);
-	const payUrl = `${deps.webUrl}/servers/${server.id}/settings`;
+	// The server's own page: suspended, it shows the payment button.
+	const payUrl = `${deps.webUrl}/servers/${server.id}`;
 	const { subject } = unpaidWarningText({
 		backupRetentionDays: deps.offsiteRetentionDays(server),
 		deletionAt,
