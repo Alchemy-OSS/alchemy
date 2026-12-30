@@ -29,6 +29,7 @@ import { agentOutdated, conflict, notFound } from "../lib/errors";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { assertRestartAllowed, startsSwitchFor } from "../lib/starts-paused";
 import { logActivity } from "../services/activity";
+import { startRestore } from "../services/background-restore";
 import { offsiteDisabled } from "../services/offsite-backups";
 import { requireUser } from "../services/session";
 import { rpcTimeoutFor } from "../tunnel/rpc";
@@ -212,7 +213,7 @@ export function createBackupRoutes(deps: AppDeps) {
 				const c = yield* HonoContext;
 				const user = yield* CurrentUser;
 				const { server, serverId } = yield* CurrentServer;
-				const { config, offsite } = yield* Deps;
+				const { bus, config, offsite } = yield* Deps;
 				const backupId = yield* backupIdParam;
 				yield* attemptSync(() => assertBackupsAllowed(server));
 				// Starts paused: a restore stops a running game and starts it again.
@@ -222,14 +223,13 @@ export function createBackupRoutes(deps: AppDeps) {
 						server.powerState
 					)
 				);
-				extendRequestTimeout(
-					c,
-					rpcTimeoutFor("backup.fetch") + rpcTimeoutFor("backup.restore")
+				// Answers within seconds; a long restore goes on in the background.
+				yield* attempt(() =>
+					startRestore({ bus, offsite }, { backupId, server, userId: user.id })
 				);
-				yield* attempt(() => offsite.restore(server, backupId));
 				yield* attempt(() =>
 					logActivity({
-						message: "Backup restored",
+						message: "Backup restore started",
 						metadata: { backupId },
 						serverId,
 						type: "backup.restore",

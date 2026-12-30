@@ -854,17 +854,31 @@ export class OffsiteBackupService {
 				"Refusing a non-bucket backup URL"
 			);
 		}
-		const filter = { _id: record._id };
-		this.publish(
-			serverId,
-			await BackupRecord.findOneAndUpdate(
-				filter,
-				{ $set: { status: "fetching", updatedAt: new Date() } },
+		const save = async (filter: object, set: object) => {
+			const saved = await BackupRecord.findOneAndUpdate(
+				{ _id: record._id, ...filter },
+				{ $set: { ...set, updatedAt: new Date() } },
 				{ returnDocument: "after" }
 			)
 				.lean<RecordLean>()
-				.exec()
-		);
+				.exec();
+			this.publish(serverId, saved);
+			return saved;
+		};
+		// One download at a time. One that a restart of the API cut off is
+		// taken over once its call would have timed out.
+		const timeoutMs = rpcTimeoutFor("backup.fetch");
+		const cutOffBefore = new Date(Date.now() - timeoutMs);
+		const claim = {
+			$or: [
+				{ status: { $ne: "fetching" } },
+				{ updatedAt: { $lt: cutOffBefore } },
+			],
+		};
+		if (!(await save(claim, { status: "fetching" }))) {
+			throw conflict("This backup is already being restored");
+		}
+		const local = { error: null, location: "both", status: "ready" };
 		try {
 			const backup = await this.deps.hub.call(
 				serverId,
@@ -878,62 +892,29 @@ export class OffsiteBackupService {
 					sizeBytes: record.sizeBytes,
 					url,
 				},
-				{ timeoutMs: rpcTimeoutFor("backup.fetch") }
+				{ timeoutMs }
 			);
-			const updated = await BackupRecord.findOneAndUpdate(
-				filter,
+			await save(
+				{},
 				{
-					$set: {
-						error: null,
-						localVerifiedAt: new Date(),
-						location: "both",
-						sha256: backup.sha256 ?? record.sha256,
-						status: "ready",
-						updatedAt: new Date(),
-					},
-				},
-				{ returnDocument: "after" }
-			)
-				.lean<RecordLean>()
-				.exec();
-			this.publish(serverId, updated);
+					...local,
+					localVerifiedAt: new Date(),
+					sha256: backup.sha256 ?? record.sha256,
+				}
+			);
 		} catch (error) {
 			if (error instanceof RpcError && error.code === "already_exists") {
 				// The server already has the backup: the record is local again.
-				this.publish(
-					serverId,
-					await BackupRecord.findOneAndUpdate(
-						filter,
-						{
-							$set: {
-								error: null,
-								localVerifiedAt: new Date(),
-								location: "both",
-								status: "ready",
-								updatedAt: new Date(),
-							},
-						},
-						{ returnDocument: "after" }
-					)
-						.lean<RecordLean>()
-						.exec()
-				);
+				await save({}, { ...local, localVerifiedAt: new Date() });
 				return;
 			}
-			const updated = await BackupRecord.findOneAndUpdate(
-				filter,
+			await save(
+				{},
 				{
-					$set: {
-						error: `Download to the server failed: ${errorMessage(error).slice(0, ERROR_MAX_CHARS)}`,
-						status: "ready",
-						updatedAt: new Date(),
-					},
-				},
-				{ returnDocument: "after" }
-			)
-				.lean<RecordLean>()
-				.exec();
-			this.publish(serverId, updated);
+					error: `Download to the server failed: ${errorMessage(error).slice(0, ERROR_MAX_CHARS)}`,
+					status: "ready",
+				}
+			);
 			throw error;
 		}
 	}

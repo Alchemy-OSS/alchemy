@@ -96,6 +96,13 @@ downloads it from the bucket (`status: "fetching"`) and verifies its size and
 SHA-256. That needs the server awake: while it's hibernated the route answers
 `409 agent_offline`.
 
+A restore runs in the background. The route answers `{ ok: true }` within about
+15 seconds, also when the restore is not finished yet. Read `GET …/backups` to
+follow it: the backup's `status` is `"fetching"` while it is downloaded and
+`"restoring"` while it is unpacked, then `"ready"` again. When it failed, `error`
+says why. A second restore of a backup that is still being downloaded answers
+`409 conflict`.
+
 ## Deleting
 
 `scope` picks which copy to delete: `local`, `remote` or `all` (default).

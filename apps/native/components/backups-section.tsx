@@ -344,7 +344,7 @@ export function BackupsSection({
 						break;
 					case "restore":
 						await api.restoreBackup(serverId, backup.id);
-						toast.show({ label: "Backup restored", variant: "success" });
+						toast.show({ label: "Restoring the backup", variant: "success" });
 						break;
 					default:
 						await api.deleteBackup(serverId, backup.id);
