@@ -46,6 +46,20 @@ export function getStatusView(
 	return STATUS_VIEWS[status];
 }
 
+/**
+ * Whether "Retry deployment" can work. The API refuses it on an adopted
+ * server (Alchemy never created its machine) and while the server should not
+ * be running. `desiredState` isn't part of GameServerDto yet; when absent,
+ * offer the action and let the API answer (409, shown as a toast).
+ */
+export function canRedeploy(server: Pick<GameServerDto, "adopted">): boolean {
+	const { desiredState } = server as { desiredState?: string };
+	return (
+		server.adopted !== true &&
+		(desiredState === undefined || desiredState === "running")
+	);
+}
+
 /** Statuses where infra work is in flight; UIs should poll faster and disable actions. */
 export const TRANSITIONAL_STATUSES: ReadonlySet<ServerStatus> = new Set([
 	"queued",

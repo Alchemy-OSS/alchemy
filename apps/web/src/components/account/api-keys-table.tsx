@@ -58,11 +58,19 @@ function KeyRow({
 	const revoke = useCallback(() => onRevoke(apiKey), [apiKey, onRevoke]);
 	const summary = scopeSummary(apiKey.scope, serverNames);
 	const status = keyStatus(apiKey);
+	const lastUsed = apiKey.lastUsedAt
+		? formatAgo(apiKey.lastUsedAt)
+		: "Never used";
+	const expiry = apiKey.expiresAt
+		? `Expires ${formatDateTime(apiKey.expiresAt)}`
+		: "No expiry";
 	return (
 		<TableRow>
-			<TableCell className="max-w-0">
+			<TableCell className="w-full max-w-0 md:w-auto">
 				<div className="flex items-center gap-2">
-					<span className="truncate font-medium">{apiKey.name}</span>
+					<span className="wrap-anywhere min-w-0 whitespace-normal font-medium">
+						{apiKey.name}
+					</span>
 					{status === "active" ? null : (
 						<Badge variant={status === "expired" ? "destructive" : "secondary"}>
 							{status === "expired" ? "Expired" : "Disabled"}
@@ -72,6 +80,13 @@ function KeyRow({
 				<code className="font-sans text-muted-foreground text-xs">
 					{maskedKey(apiKey.start)}
 				</code>
+				{/* What the hidden columns say, for narrow screens. */}
+				<div className="wrap-anywhere whitespace-normal text-muted-foreground text-xs md:hidden">
+					{summary.servers}, {summary.permissions}
+				</div>
+				<div className="whitespace-normal text-muted-foreground text-xs sm:hidden">
+					{lastUsed}, {expiry}
+				</div>
 			</TableCell>
 			<TableCell className="hidden text-xs md:table-cell">
 				<div>{summary.servers}</div>
@@ -83,12 +98,8 @@ function KeyRow({
 					apiKey.lastUsedAt ? formatDateTime(apiKey.lastUsedAt) : undefined
 				}
 			>
-				{apiKey.lastUsedAt ? formatAgo(apiKey.lastUsedAt) : "Never used"}
-				<div>
-					{apiKey.expiresAt
-						? `Expires ${formatDateTime(apiKey.expiresAt)}`
-						: "No expiry"}
-				</div>
+				{lastUsed}
+				<div>{expiry}</div>
 			</TableCell>
 			<TableCell className="text-right">
 				<div className="flex items-center justify-end gap-2">

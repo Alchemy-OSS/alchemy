@@ -180,9 +180,9 @@ export function DeployWizard() {
 	const queryClient = useQueryClient();
 	const [initial] = useState(() => initialDeployState(searchParams));
 	const [draft, setDraft] = useState<DeployDraft>(initial.draft);
-	useOpenLocation(setDraft, searchParams.get("location"));
-	useFollowSourceRegion(draft, setDraft);
 	const [step, setStep] = useState<DeployStep>(initial.step);
+	useOpenLocation(searchParams, initial.step, setDraft, setStep);
+	useFollowSourceRegion(draft, setDraft);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	// A user-typed name is kept when switching games; auto-suggestions are replaced.
 	const [nameTouched, setNameTouched] = useState(initial.nameFromUrl);

@@ -9,7 +9,11 @@ const BACKOFF_BASE_MS = 1000;
 const BACKOFF_MAX_MS = 15_000;
 /** Between tries once the panel refreshes over plain requests instead (#65). */
 const BACKOFF_FALLBACK_MS = 60_000;
-/** Failed tries in a row, without one that opened, before that fallback. */
+/**
+ * Failed tries in a row before that fallback, once a connection had opened.
+ * The first connection of a page falls back right away: it has nothing to
+ * show yet, so waiting only leaves the numbers empty (#138).
+ */
 export const FALLBACK_AFTER_FAILURES = 3;
 
 export type SocketStatus = "connecting" | "open" | "closed";
@@ -21,8 +25,9 @@ export interface PanelSocketEvents {
 	onDrop: (code: number) => void;
 	/**
 	 * True after `FALLBACK_AFTER_FAILURES` failed tries in a row (the
-	 * connection is refused or down), false again once one opens. While true
-	 * the socket only tries again every minute.
+	 * connection is refused or down), or after the first one when none ever
+	 * opened; false again once one opens. After that many failed tries the
+	 * socket only tries again every minute.
 	 */
 	onFallback: (fallback: boolean) => void;
 	onFrame: (frame: ServerSocketMessage) => void;
@@ -70,6 +75,7 @@ export function openPanelSocket(
 	/** Failed tries since the last open; unlike `attempt`, a manual retry keeps it. */
 	let failures = 0;
 	let fallback = false;
+	let everOpened = false;
 	let socket: WebSocket | null = null;
 	let retryTimer: ReturnType<typeof setTimeout> | undefined;
 	let pingTimer: ReturnType<typeof setInterval> | undefined;
@@ -83,7 +89,7 @@ export function openPanelSocket(
 
 	const countFailure = () => {
 		failures += 1;
-		if (failures >= FALLBACK_AFTER_FAILURES) {
+		if (!everOpened || failures >= FALLBACK_AFTER_FAILURES) {
 			setFallback(true);
 		}
 	};
@@ -92,7 +98,10 @@ export function openPanelSocket(
 		if (disposed || !events.canRetry()) {
 			return;
 		}
-		const delay = fallback ? BACKOFF_FALLBACK_MS : backoffDelay(attempt);
+		const delay =
+			failures >= FALLBACK_AFTER_FAILURES
+				? BACKOFF_FALLBACK_MS
+				: backoffDelay(attempt);
 		attempt += 1;
 		events.onRetry(attempt);
 		retryTimer = setTimeout(connect, delay);
@@ -118,6 +127,7 @@ export function openPanelSocket(
 				return;
 			}
 			attempt = 0;
+			everOpened = true;
 			failures = 0;
 			setFallback(false);
 			events.onRetry(0);

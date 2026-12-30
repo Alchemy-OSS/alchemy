@@ -35,7 +35,11 @@ import { diskBannerView } from "@/lib/panel/live-state";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { pendingServerPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
-import { PROVISION_STEPS, provisionStepIndex } from "@/lib/server-status";
+import {
+	canRedeploy,
+	PROVISION_STEPS,
+	provisionStepIndex,
+} from "@/lib/server-status";
 import { useBillingEnabled } from "@/lib/use-billing";
 import { useCompleteCheckout } from "@/lib/use-checkout";
 
@@ -224,16 +228,6 @@ export function SuspendedScreen() {
 	);
 }
 
-/**
- * Redeploy is only accepted while the server should be running. `desiredState`
- * isn't part of GameServerDto yet; when absent, show the action and let the
- * server reject it (409 invalid_state, surfaced as a toast).
- */
-function wantsRunning(server: GameServerDto): boolean {
-	const { desiredState } = server as { desiredState?: string };
-	return desiredState === undefined || desiredState === "running";
-}
-
 /** Re-runs provisioning via POST /servers/:id/redeploy (works without an agent). */
 function RetryDeployButton({
 	variant = "default",
@@ -253,12 +247,12 @@ function RetryDeployButton({
 
 export function ErrorScreen() {
 	const { server, basePath } = usePanel();
-	const canRedeploy = wantsRunning(server);
+	const retry = canRedeploy(server);
 	return (
 		<ScreenFrame
 			actions={
 				<>
-					{canRedeploy ? <RetryDeployButton /> : null}
+					{retry ? <RetryDeployButton /> : null}
 					<Button
 						nativeButton={false}
 						render={<Link href={`${basePath}/settings` as Route} />}
@@ -276,8 +270,10 @@ export function ErrorScreen() {
 		>
 			<p>
 				Your server could not finish starting up, so players can't join right
-				now. Retry the deployment first. If it fails again, contact support and
-				send them the technical details below.
+				now.{" "}
+				{retry
+					? "Retry the deployment first. If it fails again, contact support and send them the technical details below."
+					: "Contact support and send them the technical details below."}
 			</p>
 			<TechnicalDetails
 				lines={[
@@ -343,7 +339,7 @@ export function DeletedScreen() {
 export function UnreachableScreen() {
 	const { server } = usePanel();
 	const socket = useServerSocket();
-	const canRedeploy = server.status === "unreachable" && wantsRunning(server);
+	const retry = server.status === "unreachable" && canRedeploy(server);
 	return (
 		<ScreenFrame
 			actions={
@@ -352,7 +348,7 @@ export function UnreachableScreen() {
 						<RefreshCw />
 						Retry
 					</Button>
-					{canRedeploy ? <RetryDeployButton /> : null}
+					{retry ? <RetryDeployButton /> : null}
 					<HelpLink />
 					<PlatformStatusLink />
 				</>
@@ -369,7 +365,10 @@ export function UnreachableScreen() {
 				Your server stopped answering, so the console, files and stats are
 				paused and players may not be able to join. This usually fixes itself
 				within a few minutes, for example after a restart or a short network
-				drop. If it does not, retry the deployment.
+				drop. If it does not,{" "}
+				{server.adopted
+					? "check that the machine is on, or contact support."
+					: "retry the deployment."}
 			</p>
 			<TechnicalDetails
 				lines={[

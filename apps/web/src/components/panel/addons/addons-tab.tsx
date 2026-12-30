@@ -97,7 +97,7 @@ function AddonEntry({
  * where every entry is hidden), it says so instead of staying blank.
  */
 export function AddonsTab() {
-	const { basePath, server } = usePanel();
+	const { basePath, can, server } = usePanel();
 	const catalog = useCatalog();
 	if (!catalog.data) {
 		return (
@@ -113,6 +113,8 @@ export function AddonsTab() {
 	);
 	const states = new Map(views.map((view) => [view.entry.id, view.state]));
 	const groups = groupAddonsByCategory(views.map((view) => view.entry));
+	// The same rule as the Plan section of Settings: no link to a missing part.
+	const hasPlan = can("billing") && !server.adopted && !server.complimentary;
 	return (
 		<div className="grid gap-8">
 			<div className="grid gap-1">
@@ -127,12 +129,18 @@ export function AddonsTab() {
 						<EmptyTitle>No add-ons for this server</EmptyTitle>
 						<EmptyDescription>
 							None of the extras can be added to this server with its current
-							billing. Extra memory and extra servers, when they are sold for
-							its plan, are in{" "}
-							<Link href={`${basePath}/settings#plan` as Route}>
-								Settings, under Plan
-							</Link>
-							.
+							billing.
+							{hasPlan ? (
+								<>
+									{" "}
+									Extra memory and extra servers, when they are sold for its
+									plan, are in{" "}
+									<Link href={`${basePath}/settings#plan` as Route}>
+										Settings, under Plan
+									</Link>
+									.
+								</>
+							) : null}
 						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>

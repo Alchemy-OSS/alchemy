@@ -219,6 +219,22 @@ describe("deploy-state", () => {
 		expect(reconcileLocation(draft, null)).toBe(draft);
 	});
 
+	test("#137: a reload opens the linked step once its region is known", () => {
+		const read = (query: string) =>
+			initialDeployState(new URLSearchParams(query), suggest);
+		const last = "game=cs2&plan=blaze&location=malaysiawest&step=4";
+		// Before the catalog the region is unknown, so the region step opens.
+		expect(read(last).step).toBe(2);
+		installOpenLocations(["southeastasia", "malaysiawest"]);
+		try {
+			expect(read(last).step).toBe(3);
+			// A region that stays closed does not open the last step.
+			expect(read(last.replace("malaysiawest", "hel1")).step).toBe(2);
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
+	});
+
 	test("invalid URL values are dropped and the step is clamped", () => {
 		const state = initialDeployState(
 			new URLSearchParams("game=tf2&plan=spark&location=mars1&step=4"),

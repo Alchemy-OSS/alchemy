@@ -119,7 +119,7 @@ function StatusMessage({ server }: { server: GameServerDto }) {
 	return (
 		<p className="flex items-start gap-1.5 text-[13px] text-destructive">
 			<AlertTriangle className="mt-0.5 size-3 shrink-0" />
-			{server.statusMessage}
+			<span className="wrap-anywhere min-w-0">{server.statusMessage}</span>
 		</p>
 	);
 }
@@ -399,7 +399,7 @@ export function ServerRow({
 						)}
 						gameId={server.gameId}
 					/>
-					<div className="min-w-0">
+					<div className="min-w-0 flex-1">
 						{/* The name comes first: in a tight row the badges go under it. */}
 						<span
 							className={cn(
