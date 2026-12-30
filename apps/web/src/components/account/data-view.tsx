@@ -38,6 +38,7 @@ import {
 	gracePeriodText,
 	scheduledDeletion,
 } from "@/lib/account-data";
+import { accountLoad } from "@/lib/account-load";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
@@ -45,6 +46,7 @@ import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
+import { LoadFailure } from "./load-failure";
 import { SAMPLE_ACCOUNT } from "./skeleton-samples";
 
 function downloadJson(data: unknown, fileName: string): void {
@@ -304,7 +306,19 @@ function DeleteAccountCard({ email }: { email: string }) {
 /** Account → Data: export and deletion (v5 H7). */
 export function AccountDataView() {
 	const account = useAccount();
-	if (!(account.isPending || account.data)) {
+	const onRetry = useCallback(() => account.refetch(), [account]);
+	const load = accountLoad(account);
+	if (load === "error") {
+		return (
+			<LoadFailure
+				busy={account.isFetching}
+				error={account.error}
+				onRetry={onRetry}
+				title="Couldn't load your account data"
+			/>
+		);
+	}
+	if (load === "unsupported") {
 		return (
 			<p className="text-muted-foreground text-sm">
 				Account data is not available on this server version. Contact{" "}
