@@ -2,6 +2,7 @@ import type { Backup } from "@alchemy/shared/protocol";
 import { MAX_BACKUP_KEEP_LAST } from "@alchemy/shared/schedules";
 
 import { listedBackups } from "../services/listed-backups";
+import { RpcError } from "../tunnel/rpc";
 import { StepFailure } from "./step-errors";
 import { sleep } from "./step-sleep";
 import type { StepContext, StepDeps } from "./steps";
@@ -96,8 +97,15 @@ export async function rotateBackups(
 	}
 	let removed = 0;
 	for (const backup of victims) {
-		await deps.hub.call(serverId, "backup.delete", { id: backup.id });
-		removed += 1;
+		try {
+			await deps.hub.call(serverId, "backup.delete", { id: backup.id });
+			removed += 1;
+		} catch (error) {
+			// Somebody else deleted it after the list was read: it is gone.
+			if (!(error instanceof RpcError && error.code === "not_found")) {
+				throw error;
+			}
+		}
 	}
 	return removed;
 }

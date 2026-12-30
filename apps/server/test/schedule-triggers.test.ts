@@ -7,8 +7,8 @@ import {
 	eventsMayFire,
 	type TriggerServerState,
 } from "../src/services/schedule-awake";
+import { assertTriggerOnSave } from "../src/services/schedule-save-checks";
 import {
-	assertTriggerOnSave,
 	noteServerPlayers,
 	noteServerPower,
 	type ScheduleTriggerDeps,

@@ -267,6 +267,27 @@ describe("schedules: search, duplicate, order", () => {
 		expect(found("nightly mira")).toEqual([]);
 	});
 
+	test("a schedule without a clock is found by what starts it, not by its cron", () => {
+		const mixed = [
+			...list,
+			schedule("c", {
+				cron: "0 4 * * *",
+				name: "Tell players",
+				trigger: { kind: "after", on: "succeeded", scheduleId: "b" },
+			}),
+			schedule("d", {
+				cron: "0 4 * * *",
+				name: "Hello",
+				trigger: { event: "server_started", kind: "event" },
+			}),
+		];
+		const matches = (query: string) =>
+			filterSchedules(mixed, query).map((item) => item.id);
+		expect(matches("every day at 04:00")).toEqual(["a"]);
+		expect(matches("after 'world backup'")).toEqual(["c"]);
+		expect(matches("server starts")).toEqual(["d"]);
+	});
+
 	test("a copy gets a name that is not in use", () => {
 		expect(duplicateName("Nightly", ["Nightly"])).toBe("Nightly copy");
 		expect(duplicateName("Nightly", ["Nightly", "nightly COPY"])).toBe(

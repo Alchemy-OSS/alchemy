@@ -104,26 +104,60 @@ function describeDays(field: string): string | null {
 	return unique.map((day) => DAY_NAMES[day]).join(", ");
 }
 
+/** The values of "*\/n" in a field of `size` values, from 0. */
+function stepValues(step: number, size: number): number[] {
+	return Array.from(
+		{ length: Math.ceil(size / step) },
+		(_, index) => index * step
+	);
+}
+
+/** Whether "*\/n" keeps its distance over the end of the hour or the day. */
+function isEvenStep(step: number, size: number): boolean {
+	return step < size && size % step === 0;
+}
+
+function stepOf(field: string): number | null {
+	const step = Number(STEP.exec(field)?.[1] ?? 0);
+	return step > 0 ? step : null;
+}
+
 function describeTime(minute: number, hourField: string): string | null {
 	const hour = intIn(hourField, 0, 23);
 	if (hour !== null) {
 		return `at ${pad(hour)}:${pad(minute)}`;
 	}
-	const hours = hourField.split(",").map((h) => intIn(h, 0, 23));
-	if (hours.length > 1 && hours.every((h) => h !== null)) {
+	const step = stepOf(hourField);
+	const hours: (number | null)[] = step
+		? stepValues(step, 24)
+		: hourField.split(",").map((h) => intIn(h, 0, 23));
+	if ((step || hours.length > 1) && hours.every((h) => h !== null)) {
 		return `at ${(hours as number[]).map((h) => `${pad(h)}:${pad(minute)}`).join(", ")}`;
 	}
 	return null;
+}
+
+/** "*\/45" runs at :00 and :45, so it is not "every 45 minutes". */
+function describeMinuteStep(step: number): string {
+	if (step === 1) {
+		return "Every minute";
+	}
+	if (isEvenStep(step, 60)) {
+		return `Every ${step} minutes`;
+	}
+	const minutes = stepValues(step, 60);
+	return minutes.length === 1
+		? "Every hour"
+		: `Every hour at ${minutes.map((minute) => `:${pad(minute)}`).join(", ")}`;
 }
 
 function describeIntraDay(
 	minuteField: string,
 	hourField: string
 ): string | null {
-	const minuteStep = STEP.exec(minuteField);
+	const minuteStep = stepOf(minuteField);
 	if (minuteStep && hourField === "*") {
-		const n = Number(minuteStep[1]);
-		return n === 1 ? "Every minute" : `Every ${n} minutes`;
+		return describeMinuteStep(minuteStep);
 	}
 	const minute = intIn(minuteField, 0, 59);
 	if (minute === null) {
@@ -132,10 +166,10 @@ function describeIntraDay(
 	if (hourField === "*") {
 		return minute === 0 ? "Every hour" : `Every hour at :${pad(minute)}`;
 	}
-	const hourStep = STEP.exec(hourField);
-	if (hourStep) {
-		const n = Number(hourStep[1]);
-		const every = n === 1 ? "Every hour" : `Every ${n} hours`;
+	const hourStep = stepOf(hourField);
+	// "*\/5" is no even distance: describeTime lists its hours.
+	if (hourStep && isEvenStep(hourStep, 24)) {
+		const every = hourStep === 1 ? "Every hour" : `Every ${hourStep} hours`;
 		return minute === 0 ? every : `${every} at :${pad(minute)}`;
 	}
 	return null;

@@ -43,14 +43,19 @@ async function copyOffsite(
 		);
 	}
 	if (schedule.id && keepLast !== undefined) {
-		const removed = await deps.offsite.rotateSchedule(
-			schedule.serverId,
-			schedule.id,
-			keepLast
-		);
-		return removed > 0
-			? `; copied offsite (removed ${removed} older offsite cop${removed === 1 ? "y" : "ies"})`
-			: "; copied offsite";
+		try {
+			const removed = await deps.offsite.rotateSchedule(
+				schedule.serverId,
+				schedule.id,
+				keepLast
+			);
+			return removed > 0
+				? `; copied offsite (removed ${removed} older offsite cop${removed === 1 ? "y" : "ies"})`
+				: "; copied offsite";
+		} catch (error) {
+			// The new copy is there: old ones that stay do not fail the run.
+			return `; copied offsite (older offsite copies could not be removed: ${toApiHttpError(error).message})`;
+		}
 	}
 	return "; copied offsite";
 }

@@ -3,10 +3,10 @@ import type { ScheduleStep } from "@alchemy/shared/schedules";
 
 import { JobQueue } from "../src/provisioner/queue";
 import { ServerBus } from "../src/realtime/bus";
+import { SERVER_ASLEEP_MESSAGE } from "../src/scheduler/backup-step";
 import {
 	type RunOutcome,
 	runSteps,
-	SERVER_ASLEEP_MESSAGE,
 	type StepDeps,
 } from "../src/scheduler/steps";
 import { RpcError } from "../src/tunnel/rpc";

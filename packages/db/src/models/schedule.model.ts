@@ -43,7 +43,7 @@ export interface ScheduleParkedRun {
 	waiting: boolean;
 }
 
-/** An "after" run that a control plane restart kept from starting. */
+/** An "after" run that waits for its delay, also over a restart. */
 export interface ScheduleDeferredRun {
 	/** What started it, for the run log. */
 	cause: string;

@@ -22,13 +22,17 @@ interface ChainSchedule {
 	trigger?: unknown;
 }
 
-/** What decides when a schedule runs and what it does. */
-interface ScheduleStart {
+/** What decides when a schedule runs. */
+interface ScheduleTiming {
 	cron: string;
 	enabled: boolean;
-	steps: readonly ScheduleStep[];
 	timezone: string;
 	trigger?: unknown;
+}
+
+/** What decides when a schedule runs and what it does. */
+interface ScheduleStart extends ScheduleTiming {
+	steps: readonly ScheduleStep[];
 }
 
 function sameTrigger(a: unknown, b: unknown): boolean {
@@ -51,17 +55,39 @@ export function stepsChanged(
 	return !isDeepStrictEqual([...stored], [...next]);
 }
 
-/** Whether an edit changes when the schedule runs, or what it does. */
-export function startChanged(
-	stored: ScheduleStart,
-	next: ScheduleStart
+/**
+ * Whether an edit changes when the schedule runs. Only then is its next run
+ * planned again: a run that is due and not started yet must stay.
+ */
+export function timingChanged(
+	stored: ScheduleTiming,
+	next: ScheduleTiming
 ): boolean {
 	return (
 		stored.enabled !== next.enabled ||
 		stored.cron !== next.cron ||
 		stored.timezone !== next.timezone ||
-		!sameTrigger(stored.trigger, next.trigger) ||
-		stepsChanged(stored.steps, next.steps)
+		!sameTrigger(stored.trigger, next.trigger)
+	);
+}
+
+/** Whether an edit changes when the schedule runs, or what it does. */
+export function startChanged(
+	stored: ScheduleStart,
+	next: ScheduleStart
+): boolean {
+	return timingChanged(stored, next) || stepsChanged(stored.steps, next.steps);
+}
+
+/** Whether a save has to check that the date of a "once" schedule is ahead. */
+export function onceCheckNeeded(
+	stored: { enabled?: boolean; timezone?: string; trigger?: unknown } | null,
+	next: { timezone: string; trigger: unknown }
+): boolean {
+	return (
+		stored?.enabled !== true ||
+		stored.timezone !== next.timezone ||
+		!sameTrigger(stored.trigger, next.trigger)
 	);
 }
 

@@ -1,4 +1,6 @@
+import { toObjectId } from "@alchemy/db/ids";
 import { GameServer } from "@alchemy/db/models/game-server.model";
+import { Schedule } from "@alchemy/db/models/schedule.model";
 
 export interface TriggerServerState {
 	desiredState: string;
@@ -33,4 +35,19 @@ export function eventsMayFire(server: TriggerServerState | null): boolean {
 		server.status === "active" &&
 		server.desiredState === "running"
 	);
+}
+
+/**
+ * Whether a schedule of the server is running now, or waits to go on after a
+ * restart of the control plane. An idle server stays awake until it ended.
+ */
+export async function scheduleIsRunning(
+	serverId: string,
+	now = new Date()
+): Promise<boolean> {
+	const running = await Schedule.exists({
+		$or: [{ lockedUntil: { $gt: now } }, { parked: { $ne: null } }],
+		serverId: toObjectId(serverId),
+	}).exec();
+	return running !== null;
 }

@@ -96,12 +96,23 @@ export function addWorldRoutes(
 	const levelVariable = (server: GameServerDoc) =>
 		WORLD_LEVEL_VARIABLE[server.gameId as keyof typeof WORLD_LEVEL_VARIABLE];
 
-	/** Point the startup level variable at the active world and push the config. */
-	const syncLevel = async (server: GameServerDoc, worlds: WorldsResponse) => {
+	/**
+	 * Point the startup level variable at the active world and push the config.
+	 * Without an active world (its folder is gone until the next start) that is
+	 * `expected`, the world that was reset; the variable stays when it is unknown.
+	 */
+	const syncLevel = async (
+		server: GameServerDoc,
+		worlds: WorldsResponse,
+		expected: string | undefined
+	) => {
+		const active = worlds.active ?? expected;
+		if (active === undefined) {
+			return server;
+		}
 		const key = levelVariable(server);
 		const fallback =
 			DEFAULT_WORLD_NAME[server.gameId as keyof typeof DEFAULT_WORLD_NAME];
-		const active = worlds.active ?? fallback;
 		const current = effectiveVariables(server)[key] || fallback;
 		if (current === active) {
 			return server;
@@ -120,7 +131,7 @@ export function addWorldRoutes(
 	 */
 	const changeWorld = (
 		action: "activate" | "import" | "reset",
-		options: { backup: boolean; stop: boolean },
+		options: { backup: boolean; expected?: string; stop: boolean },
 		run: (serverId: string) => Promise<WorldsResponse>
 	) =>
 		Effect.gen(function* () {
@@ -155,7 +166,7 @@ export function addWorldRoutes(
 			const outcome = yield* Effect.exit(
 				Effect.gen(function* () {
 					const worlds = yield* attempt(() => run(serverId));
-					yield* attempt(() => syncLevel(server, worlds));
+					yield* attempt(() => syncLevel(server, worlds, options.expected));
 					return worlds;
 				})
 			);
@@ -247,7 +258,7 @@ export function addWorldRoutes(
 					const input = yield* jsonBody(ResetWorldInputSchema);
 					const worlds = yield* changeWorld(
 						"reset",
-						{ backup: input.backup, stop: true },
+						{ backup: input.backup, expected: input.name, stop: true },
 						(serverId) =>
 							hub.call(
 								serverId,

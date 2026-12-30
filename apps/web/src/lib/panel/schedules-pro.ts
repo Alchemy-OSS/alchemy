@@ -1,3 +1,4 @@
+import { describeTrigger } from "@alchemy/shared/schedule-triggers";
 import type {
 	CreateScheduleInput,
 	ScheduleDto,
@@ -341,6 +342,23 @@ export function nextRunText(
 }
 
 /**
+ * What starts a schedule, for the search: the line on its card, or the cron
+ * expression in words and as written. The stored cron of an event, "after"
+ * or one-time schedule is unused, so it does not match.
+ */
+function timingText(
+	schedule: ScheduleDto,
+	schedules: readonly ScheduleDto[]
+): string {
+	const line = describeTrigger(
+		schedule.trigger,
+		(id) => schedules.find((other) => other.id === id)?.name ?? null,
+		new Date().getFullYear()
+	);
+	return line ?? `${schedule.cron}\n${describeCron(schedule.cron) ?? ""}`;
+}
+
+/**
  * Schedules matching every word of the search: name, what it does, when it
  * runs (in words and as cron), who made it, and "paused" or "enabled".
  */
@@ -355,8 +373,7 @@ export function filterSchedules(
 	return schedules.filter((schedule) => {
 		const haystack = [
 			schedule.name,
-			schedule.cron,
-			describeCron(schedule.cron) ?? "",
+			timingText(schedule, schedules),
 			schedule.timezone.replaceAll("_", " "),
 			schedule.createdBy?.name ?? "",
 			schedule.enabled ? "enabled on" : "paused off disabled",

@@ -11,16 +11,17 @@ import { addSchedule, scheduleWorld } from "./helpers/schedule-world";
 import { waitFor } from "./helpers/wait";
 
 /**
- * Issue #248: the control plane restarts while an "after" schedule waits for
- * its delay. The next instance starts it, once and at its time.
+ * Issues #248 and #285: the control plane restarts or crashes while an
+ * "after" schedule waits for its delay. The next instance starts it, once
+ * and at its time.
  */
 
 const itMongo = registerMongoSuite({
 	models: [ActivityLog, GameServer, Schedule],
 });
 
-/** A finished run whose "after" schedule still waited at the restart. */
-async function stoppedWorld() {
+/** A finished run whose "after" schedule waits; `end` is how it stops. */
+async function stoppedWorld(end: "crash" | "stop" = "stop") {
 	const server = await createGameServer("owner");
 	const serverId = server._id.toString();
 	await GameServer.updateOne(
@@ -51,6 +52,13 @@ async function stoppedWorld() {
 				"succeeded",
 			{ message: "the first schedule to end" }
 		);
+		if (end === "crash") {
+			await waitFor(
+				async () =>
+					(await Schedule.findById(childId).lean())?.deferredRuns?.length === 1,
+				{ message: "the delayed run in the database, without a stop" }
+			);
+		}
 	} finally {
 		await first.stop();
 	}
@@ -88,6 +96,16 @@ describe("a delayed after run over a restart", () => {
 		expect(doc?.deferredRuns).toEqual([]);
 		expect(doc?.lastRun?.status).toBe("succeeded");
 		expect(doc?.lastRun?.log).toContain("Backup");
+	});
+
+	itMongo("is kept without a stop, so a crash does not lose it", async () => {
+		const { calls, deps, startAt, stored } = await stoppedWorld("crash");
+		// The stop at the end of the test does not store it a second time.
+		expect(stored?.deferredRuns).toHaveLength(1);
+		const next = new Scheduler(deps, { instanceId: "next" });
+		expect(await next.tick(new Date(startAt))).toBe(1);
+		await next.drain();
+		expect(calls).toEqual(["say hi", "say done"]);
 	});
 
 	itMongo("is dropped when it is too late", async () => {

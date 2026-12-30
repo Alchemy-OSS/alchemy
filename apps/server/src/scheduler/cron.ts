@@ -6,6 +6,9 @@ const CHECKED_RUNS = 5;
 const WHITESPACE = /\s+/;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+/** Any midnight in UTC: the day a pattern is read on. */
+const PATTERN_DAY_MS = Date.UTC(2026, 0, 1);
 /** Looked ahead for a repeated hour: longer than any clock change. */
 const CLOCK_CHANGE_MINUTES = 180;
 
@@ -91,10 +94,44 @@ export function triggerNextRun(
 	return null;
 }
 
+/** "Every 5 minutes at most", with the two times of day that are too close. */
+function tooOften(times?: [Date, Date]): string {
+	const limit = `Schedules may run at most every ${Math.round(MIN_SCHEDULE_INTERVAL_MS / MINUTE_MS)} minutes`;
+	if (!times) {
+		return limit;
+	}
+	const [first, second] = times.map((at) => at.toISOString().slice(11, 16));
+	return `${limit}; this one runs at ${first} and ${second}`;
+}
+
+/**
+ * Two times of day of the pattern that are too close, whatever the time is
+ * now ("*\/7" runs at :56 and :00). Read from the minute and hour fields
+ * over one day in UTC; over midnight only when the pattern runs every day.
+ */
+function closeTimes(cron: string): [Date, Date] | null {
+	const [minute, hour, ...days] = cron.trim().split(WHITESPACE);
+	const job = cronFor(`${minute} ${hour} * * *`, "UTC");
+	const everyDay = days.every((field) => field === "*");
+	const end = PATTERN_DAY_MS + DAY_MS + (everyDay ? HOUR_MS : 0);
+	let previous = job.nextRun(new Date(PATTERN_DAY_MS - 1000));
+	while (previous) {
+		const current = job.nextRun(previous);
+		if (!current || current.getTime() >= end) {
+			return null;
+		}
+		if (current.getTime() - previous.getTime() < MIN_SCHEDULE_INTERVAL_MS) {
+			return [previous, current];
+		}
+		previous = current;
+	}
+	return null;
+}
+
 /**
  * Semantic validation (the shared schema only checks the syntax): an error
- * message when croner rejects the pattern, it never fires, or two of the
- * next runs are closer than MIN_SCHEDULE_INTERVAL_MS.
+ * message when croner rejects the pattern, it never fires, or two runs are
+ * closer than MIN_SCHEDULE_INTERVAL_MS.
  */
 export function validateCron(
 	cron: string,
@@ -110,11 +147,15 @@ export function validateCron(
 	if (runs.length === 0) {
 		return "This cron expression never fires";
 	}
+	const close = closeTimes(cron);
+	if (close) {
+		return tooOften(close);
+	}
 	for (let i = 1; i < runs.length; i += 1) {
 		const previous = runs[i - 1] as Date;
 		const current = runs[i] as Date;
 		if (current.getTime() - previous.getTime() < MIN_SCHEDULE_INTERVAL_MS) {
-			return `Schedules may run at most every ${Math.round(MIN_SCHEDULE_INTERVAL_MS / 60_000)} minutes`;
+			return tooOften();
 		}
 	}
 	return null;

@@ -7,8 +7,10 @@ import {
 import {
 	chainCheckNeeded,
 	followersOf,
+	onceCheckNeeded,
 	startChanged,
 	stepsChanged,
+	timingChanged,
 } from "../src/services/schedule-chain";
 
 /** Which schedules a run also starts, and what counts as a real edit. */
@@ -84,6 +86,30 @@ describe("what an edit changes", () => {
 		expect(startChanged(stored, { ...stored, trigger: { kind: "cron" } })).toBe(
 			false
 		);
+	});
+
+	test("other steps do not move the next run", () => {
+		const steps: ScheduleStep[] = [{ command: "say new", type: "command" }];
+		expect(startChanged(stored, { ...stored, steps })).toBe(true);
+		expect(timingChanged(stored, { ...stored })).toBe(false);
+		expect(timingChanged(stored, { ...stored, timezone: "Asia/Tokyo" })).toBe(
+			true
+		);
+	});
+
+	test("a date is checked again only when it changed or is switched on", () => {
+		const once = (at: string) => ({ at, kind: "once" });
+		const on = {
+			enabled: true,
+			timezone: "UTC",
+			trigger: once("2026-12-03T18:00"),
+		};
+		expect(onceCheckNeeded(on, on)).toBe(false);
+		expect(onceCheckNeeded(null, on)).toBe(true);
+		expect(onceCheckNeeded({ ...on, enabled: false }, on)).toBe(true);
+		expect(onceCheckNeeded(on, { ...on, timezone: "Asia/Tokyo" })).toBe(true);
+		const later = { ...on, trigger: once("2026-12-04T18:00") };
+		expect(onceCheckNeeded(on, later)).toBe(true);
 	});
 
 	test("a changed link or switching on needs the chain check", () => {

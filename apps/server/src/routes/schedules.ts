@@ -40,8 +40,9 @@ import { editorTakesOver, publishSchedules } from "../services/schedule-access";
 import {
 	assertMayStartFollowers,
 	startChanged,
+	timingChanged,
 } from "../services/schedule-chain";
-import { assertTriggerOnSave } from "../services/schedule-triggers";
+import { assertTriggerOnSave } from "../services/schedule-save-checks";
 import { requireUser } from "../services/session";
 import { findUser, findUsers } from "../services/users";
 import type { AppDeps, AppEnv } from "../types";
@@ -238,7 +239,11 @@ export function createScheduleRoutes(deps: AppDeps) {
 					timezone: input.timezone ?? schedule.timezone,
 					trigger: input.trigger ?? schedule.trigger,
 				};
-				if (input.cron !== undefined || input.timezone !== undefined) {
+				// The panel sends both on every save: only a real change is checked.
+				if (
+					next.cron !== schedule.cron ||
+					next.timezone !== schedule.timezone
+				) {
 					yield* attemptSync(() => assertValidCron(next.cron, next.timezone));
 				}
 				yield* attempt(() =>
@@ -262,8 +267,14 @@ export function createScheduleRoutes(deps: AppDeps) {
 					...Object.fromEntries(
 						Object.entries(input).filter(([, value]) => value !== undefined)
 					),
-					nextRunAt: computeNextRunAt(next),
 				};
+				if (timingChanged(schedule, next)) {
+					set.nextRunAt = computeNextRunAt(next);
+				}
+				// Switched on again: why the control plane paused it is over.
+				if (next.enabled && !schedule.enabled && schedule.lastRun?.reason) {
+					set["lastRun.reason"] = null;
+				}
 				// The editor holds the permissions of the steps (checked above).
 				const takesOver = yield* attempt(() =>
 					editorTakesOver(server, schedule, { ...next, userId: user.id })

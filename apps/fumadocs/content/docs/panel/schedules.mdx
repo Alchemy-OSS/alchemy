@@ -68,7 +68,8 @@ Five fields separated by spaces: `minute hour day-of-month month day-of-week`.
 
 Fields accept numbers, `*`, ranges (`1-5`), steps (`*/15`), lists (`1,15`) and
 three-letter month and day names. Two runs of one schedule must be at least **5
-minutes** apart. Daylight-saving changes follow the time zone, so `0 2 * * *` in
+minutes** apart. A step counts from the full hour, so `*/7` runs at :56 and again at
+:00 and is refused. Daylight-saving changes follow the time zone, so `0 2 * * *` in
 `Europe/Berlin` still runs once a day across the March and October switches.
 
 ## Steps
@@ -77,7 +78,7 @@ minutes** apart. Daylight-saving changes follow the time zone, so `0 2 * * *` in
 | --- | --- |
 | Power | `start`, `stop` or `restart` the game. Starting a sleeping server wakes it and waits up to 10 minutes for it to come online |
 | Command | Sends a console command, e.g. `say Restarting in 5 minutes`. Fails if the game isn't running |
-| Backup | Creates a backup and waits for it to finish (up to 30 minutes). Name tokens: `{date}` (YYYY-MM-DD), `{time}` (HH-mm), both in the schedule's time zone, plus `{schedule}` and `{server}`. Default: `Scheduled {date} {time}`. **Keep last** (1–20) deletes this schedule's oldest backups beyond that number after each successful backup. **Only if something changed** skips it when nothing changed, see below |
+| Backup | Creates a backup and waits for it to finish (up to 30 minutes). Name tokens: `{date}` (YYYY-MM-DD), `{time}` (HH-mm), both in the schedule's time zone, plus `{schedule}` and `{server}`. Default: `Scheduled {date} {time}`. **Keep last** (1–20) deletes this schedule's oldest backups beyond that number after each successful backup. If they can't be deleted, the step still succeeds and the log says so. **Only if something changed** skips it when nothing changed, see below |
 | Sleep | Puts the server to sleep and waits for it to finish |
 | Wake | Wakes the server and waits for it to finish |
 | Update game | Steam games only. Restarts a running game so it downloads the newest version, or marks the update for the next start when the game is stopped or asleep. See [Game updates](/docs/panel/game-updates) |
@@ -182,6 +183,13 @@ too.
 - When clocks go back, a schedule for every hour (`*` in the hour field) also runs
   in the repeated hour, and one with a set time runs once. When clocks go forward, a
   time in the lost hour runs one hour later.
+- An edit that leaves the time alone, such as a new name, keeps a run that is about to
+  start. A new time, or switching the schedule off and on, plans
+  the next run again.
+- An idle server does not go to sleep in the middle of a run, only after it. Free
+  trial servers still go to sleep on time.
+- A step that puts the server to sleep fails when somebody wakes the server before it
+  slept.
 - "Only when no players are online" checks the live player list (or the player
   count from the stats). A sleeping server counts as empty. When players are
   online the run is marked **skipped** with the number of players.
@@ -203,7 +211,8 @@ too.
 - When Alchemy restarts for an update during a wait or between two steps, the run
   continues where it stopped, and its log says so. If that takes more than 15
   minutes, the run is marked **failed**. A schedule that waits for its delay after
-  another schedule still starts at its time.
+  another schedule still starts at its time, up to 15 seconds late, also when
+  Alchemy stopped without warning.
 - When the platform has a problem and a run cannot go on, the run is marked
   **failed** within a few minutes, and its log says so.
 

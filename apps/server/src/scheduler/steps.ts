@@ -1,17 +1,12 @@
-import { toObjectId } from "@alchemy/db/ids";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
-import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
-import type { ProvisionAction } from "@alchemy/shared/api";
 import type { PowerState } from "@alchemy/shared/protocol";
 import {
-	renderBackupName,
 	SCHEDULE_LOG_MAX_CHARS,
 	type ScheduleRunStatus,
 	type ScheduleStep,
 } from "@alchemy/shared/schedules";
 
 import type { BillingService } from "../billing/service";
-import { toApiHttpError } from "../lib/errors";
 import {
 	NO_CONSOLE_INPUT_MESSAGE,
 	takesConsoleCommands,
@@ -20,29 +15,23 @@ import { isStartsPausedError } from "../lib/starts-paused";
 import type { JobQueue } from "../provisioner/queue";
 import type { ServerBus } from "../realtime/bus";
 import type { OffsiteBackupService } from "../services/offsite-backups";
-import {
-	performPower,
-	queueHibernate,
-	queueWake,
-	type WakeDeps,
-} from "../services/power";
+import type { WakeDeps } from "../services/power";
 import type { ServerStore } from "../services/server-store";
 import {
 	type SteamUpdateDeps,
 	steamUpdateStep,
 } from "../services/steam-updates";
 import type { TunnelHub } from "../tunnel/hub";
-import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
+import { finishedRunStatus, skippedBackupCount } from "./backup-changes";
+import { runBackupStep } from "./backup-step";
 import {
-	checkBackupChanges,
-	finishedRunStatus,
-	skippedBackupCount,
-} from "./backup-changes";
-import { rotateBackups, waitForBackup } from "./backup-wait";
-import { copyBackupOffsite } from "./offsite-copy";
-import { StepFailure, StepSkipped } from "./step-errors";
+	loadServer,
+	runHibernateStep,
+	runPowerStep,
+	runWakeStep,
+} from "./server-steps";
+import { describeError, StepFailure, StepSkipped } from "./step-errors";
 import { type ResumePoint, runWait, stopBeforeStep } from "./step-pause";
-import { sleep } from "./step-sleep";
 
 export interface StepDeps {
 	/** Wake gate (`canRun`) shared with every other way of waking. */
@@ -117,17 +106,6 @@ export interface RunOutcome {
 	status: Exclude<ScheduleRunStatus, "running">;
 }
 
-/** v8: server statuses in which the game data can not change (asleep or suspended). */
-const ASLEEP_STATUSES: ReadonlySet<string> = new Set([
-	"hibernated",
-	"hibernating",
-	"suspended",
-]);
-
-/** v8: log line of a backup step skipped on a sleeping server. */
-export const SERVER_ASLEEP_MESSAGE =
-	"The server is asleep: nothing changed since it went to sleep";
-
 /** Game process states in which nobody can be connected. */
 const GAME_DOWN_STATES: ReadonlySet<PowerState> = new Set([
 	"crashed",
@@ -144,31 +122,6 @@ export function appendLog(log: string, line: string): string {
 	const tail = next.slice(next.length - SCHEDULE_LOG_MAX_CHARS + 40);
 	const newline = tail.indexOf("\n");
 	return `[… earlier lines truncated …]\n${newline >= 0 ? tail.slice(newline + 1) : tail}`;
-}
-
-function describeError(error: unknown): string {
-	if (error instanceof RpcError && error.code === "agent_offline") {
-		return "Server is not running";
-	}
-	if (error instanceof Error && error.message) {
-		return error.message;
-	}
-	return toApiHttpError(error).message;
-}
-
-async function loadServer(
-	deps: StepDeps,
-	serverId: string
-): Promise<GameServerDoc> {
-	const server = await deps.store.findById(serverId);
-	if (
-		!server ||
-		server.status === "deleted" ||
-		server.desiredState === "deleted"
-	) {
-		throw new StepFailure("Server no longer exists");
-	}
-	return server;
 }
 
 /**
@@ -206,124 +159,6 @@ export async function onlinePlayers(
 	return online;
 }
 
-/** Poll until no job of `actions` is pending; fail when the newest one failed. */
-async function waitForJobs(
-	ctx: StepContext,
-	serverId: string,
-	actions: ProvisionAction[]
-): Promise<void> {
-	const deadline = Date.now() + ctx.timings.jobWaitMs;
-	while (await ctx.deps.queue.hasPendingJob(serverId, actions)) {
-		if (Date.now() > deadline) {
-			throw new StepFailure(
-				`Timed out after ${Math.round(ctx.timings.jobWaitMs / 60_000)} min waiting for ${actions.join("/")}`
-			);
-		}
-		await sleep(ctx.timings.jobPollMs, ctx.signal);
-	}
-	const last = await ProvisionJob.findOne({
-		action: { $in: actions },
-		serverId: toObjectId(serverId),
-	})
-		.sort({ createdAt: -1 })
-		.select({ action: 1, error: 1, status: 1 })
-		.lean()
-		.exec();
-	if (last?.status === "failed") {
-		throw new StepFailure(
-			`${last.action} failed: ${(last.error ?? "unknown error").slice(0, 300)}`
-		);
-	}
-}
-
-async function waitForAgent(ctx: StepContext, serverId: string): Promise<void> {
-	const connected = await ctx.deps.hub.waitForConnection(
-		serverId,
-		ctx.timings.agentWaitMs,
-		ctx.signal
-	);
-	if (!connected) {
-		throw new StepFailure(
-			ctx.signal.aborted
-				? "Interrupted"
-				: "The server did not come online in time"
-		);
-	}
-}
-
-/** A `backup` step: create, wait, then rotate with `keepLast` (v3 H9). */
-async function runBackupStep(
-	ctx: StepContext,
-	schedule: RunnableSchedule,
-	step: Extract<ScheduleStep, { type: "backup" }>
-): Promise<string> {
-	const { deps } = ctx;
-	const { serverId } = schedule;
-	if (!deps.hub.isConnected(serverId)) {
-		// v8: a sleeping server has nothing new to back up (its data did not
-		// change since the sleep). Awake but unreachable still fails.
-		const asleep = await loadServer(deps, serverId);
-		if (ASLEEP_STATUSES.has(asleep.status)) {
-			throw new StepSkipped(SERVER_ASLEEP_MESSAGE);
-		}
-		throw new StepFailure("Server is not running");
-	}
-	// Parity gap 5: "only if something changed" (no backup, no rotation).
-	const changes = await checkBackupChanges(deps.hub, schedule, step);
-	if (changes.skip) {
-		return changes.line;
-	}
-	const server = await loadServer(deps, serverId);
-	const name = renderBackupName(step.nameTemplate, {
-		date: new Date(),
-		scheduleName: schedule.name,
-		serverName: server.name,
-		timezone: schedule.timezone,
-	});
-	// v3 H9: agents with "disk-events" tag backups with the schedule.
-	const tagged =
-		schedule.id !== undefined && deps.hub.hasFeature(serverId, "disk-events");
-	const rotateId =
-		step.keepLast !== undefined && tagged ? schedule.id : undefined;
-	let removed = 0;
-	if (rotateId !== undefined && step.keepLast !== undefined) {
-		// Make room first: the agent refuses a create once it holds
-		// AGENT_MAX_BACKUPS, which would otherwise wedge the schedule for good.
-		removed += await rotateBackups(
-			deps,
-			serverId,
-			rotateId,
-			step.keepLast - 1,
-			{ onlyWhenFull: true }
-		);
-	}
-	const backup = await waitForBackup(ctx, serverId, () =>
-		deps.hub.call(
-			serverId,
-			"backup.create",
-			tagged ? { name, scheduleId: schedule.id } : { name },
-			{ timeoutMs: rpcTimeoutFor("backup.create") }
-		)
-	);
-	if (backup.status !== "ready") {
-		throw new StepFailure(
-			`Backup "${name}" failed${backup.error ? `: ${backup.error}` : ""}`
-		);
-	}
-	let summary = `${name} (${Math.round(backup.sizeBytes / 1024 / 1024)} MiB)`;
-	if (changes.note) {
-		summary += `; ${changes.note}`;
-	}
-	summary += await copyBackupOffsite(deps, schedule, backup.id, step);
-	if (rotateId === undefined || step.keepLast === undefined) {
-		return summary;
-	}
-	removed += await rotateBackups(deps, serverId, rotateId, step.keepLast);
-	return removed > 0
-		? `${summary}; removed ${removed} older backup${removed === 1 ? "" : "s"} of this schedule`
-		: summary;
-}
-
 async function runStep(
 	ctx: StepContext,
 	schedule: RunnableSchedule,
@@ -332,16 +167,8 @@ async function runStep(
 	const { deps } = ctx;
 	const { serverId } = schedule;
 	switch (step.type) {
-		case "power": {
-			const server = await loadServer(deps, serverId);
-			const result = await performPower(deps, server, step.action, null);
-			if (result.queued === "wake") {
-				await waitForJobs(ctx, serverId, ["wake"]);
-				await waitForAgent(ctx, serverId);
-				return "woke the server from hibernation";
-			}
-			return `${step.action} sent`;
-		}
+		case "power":
+			return await runPowerStep(ctx, serverId, step.action);
 		case "command": {
 			// More games: a game that reads no stdin has no console commands.
 			const server = await loadServer(deps, serverId);
@@ -358,29 +185,10 @@ async function runStep(
 		}
 		case "backup":
 			return await runBackupStep(ctx, schedule, step);
-		case "hibernate": {
-			const server = await loadServer(deps, serverId);
-			const { queued } = await queueHibernate(deps, server, null, {
-				message: `Hibernation requested by schedule "${schedule.name}"`,
-			});
-			await waitForJobs(ctx, serverId, ["hibernate"]);
-			return queued ? "hibernated" : "already hibernated";
-		}
-		case "wake": {
-			const server = await loadServer(deps, serverId);
-			if (["active", "installing"].includes(server.status)) {
-				return "already running";
-			}
-			if (server.status !== "waking") {
-				await queueWake(deps, server, null, {
-					message: `Wake requested by schedule "${schedule.name}"`,
-					source: "schedule",
-				});
-			}
-			await waitForJobs(ctx, serverId, ["wake"]);
-			await waitForAgent(ctx, serverId);
-			return "server is online";
-		}
+		case "hibernate":
+			return await runHibernateStep(ctx, schedule);
+		case "wake":
+			return await runWakeStep(ctx, schedule);
 		case "steam_update":
 			return await steamUpdateStep(
 				deps.steamUpdates,

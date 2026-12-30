@@ -6,7 +6,7 @@ import {
 	type TriggerSchedule,
 } from "../src/services/schedule-triggers";
 
-/** Issue #248: what the trigger engine does when the scheduler stops. */
+/** Issues #248 and #285: "after" runs outlive a stop and a crash. */
 
 const SERVER = "s1";
 const A = "a".repeat(24);
@@ -14,6 +14,7 @@ const B = "b".repeat(24);
 const C = "c".repeat(24);
 
 function engineWith(schedules: TriggerSchedule[]) {
+	const store = { down: false };
 	const deferred: DeferredRun[] = [];
 	const started: string[] = [];
 	const timers = new Set<number>();
@@ -22,6 +23,9 @@ function engineWith(schedules: TriggerSchedule[]) {
 			timers.delete(timer as unknown as number);
 		},
 		defer: (run) => {
+			if (store.down) {
+				return Promise.reject(new Error("database is down"));
+			}
 			deferred.push(run);
 			return Promise.resolve();
 		},
@@ -45,7 +49,7 @@ function engineWith(schedules: TriggerSchedule[]) {
 			serverId: SERVER,
 			status: "succeeded",
 		});
-	return { deferred, engine, runFinished, started, timers };
+	return { deferred, engine, runFinished, started, store, timers };
 }
 
 const after = (
@@ -60,14 +64,29 @@ const after = (
 });
 
 describe("stopping the trigger engine", () => {
-	test("hands over delayed runs and those of runs still ending", async () => {
+	test("a run that could not be stored waits here and is handed over", async () => {
+		const { deferred, engine, runFinished, store, timers } = engineWith([
+			after(B, A, 120),
+		]);
+		store.down = true;
+		await runFinished(A);
+		expect(deferred).toEqual([]);
+		expect(timers.size).toBe(1);
+		store.down = false;
+		await engine.stop();
+		expect(timers.size).toBe(0);
+		expect(deferred.map((run) => run.scheduleId)).toEqual([B]);
+	});
+
+	test("delayed runs are stored at once, others when it stops", async () => {
 		const { deferred, engine, runFinished, started, timers } = engineWith([
 			after(B, A, 120),
 			after(C, B),
 		]);
 		const before = Date.now();
 		await runFinished(A);
-		expect(timers.size).toBe(1);
+		// A crash from here on does not lose it.
+		expect(deferred.map((run) => run.scheduleId)).toEqual([B]);
 		await engine.stop();
 		await runFinished(B);
 		expect(started).toEqual([]);

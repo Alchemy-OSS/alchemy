@@ -32,6 +32,7 @@ import {
 } from "../services/crash-incidents";
 import { idleSleepDue } from "../services/idle-sleep";
 import { queueNetworkRedeploy } from "../services/network";
+import { scheduleIsRunning } from "../services/schedule-awake";
 import {
 	noteServerPlayers,
 	noteServerPower,
@@ -163,6 +164,10 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 			return;
 		}
 		if (await queue.hasPendingJob(serverId)) {
+			return;
+		}
+		// Its next steps need the server. A trial sleeps on time all the same.
+		if (!trial && (await scheduleIsRunning(serverId))) {
 			return;
 		}
 		const updated = await store.update(

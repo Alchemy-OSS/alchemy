@@ -6,9 +6,10 @@ import type { DeferredRun } from "../services/schedule-triggers";
 import { missedBefore } from "./missed-runs";
 
 /**
- * "After" runs that had not started when the control plane stopped: their
- * delay was still running, or the run they follow ended during the stop.
- * They wait on their schedule (`deferredRuns`) for the next instance.
+ * "After" runs that start later: they have a delay, or the run they follow
+ * ended while the control plane stopped. They wait on their schedule
+ * (`deferredRuns`), so a restart or a crash does not lose them, and the
+ * first tick after their time starts them.
  */
 
 const log = createLogger("scheduler");
@@ -17,7 +18,7 @@ const log = createLogger("scheduler");
 const MAX_DEFERRED = 20;
 const MAX_RESUMED_PER_TICK = 50;
 
-/** Store one run for the next instance. */
+/** Store one run until its time has come. */
 export async function deferRun(run: DeferredRun): Promise<void> {
 	const { cause, depth, scheduleId, startAt } = run;
 	await Schedule.updateOne(

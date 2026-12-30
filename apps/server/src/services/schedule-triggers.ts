@@ -3,17 +3,12 @@ import { Schedule } from "@alchemy/db/models/schedule.model";
 import type { PlayersSnapshot } from "@alchemy/shared/players";
 import { PLAYERS_POLL_INTERVAL_MS } from "@alchemy/shared/protocol";
 import {
-	type ChainNode,
-	checkAfterChain,
 	describeTrigger,
-	isTriggerBlindUpdate,
-	NEW_SCHEDULE_ID,
 	parseStoredTrigger,
 	playerTriggerEvents,
 	powerTriggerEvent,
 	schedulesForOccurrence,
 	settlePlayerEvents,
-	TRIGGER_BLIND_UPDATE_MESSAGE,
 	TRIGGER_EVENT_LABELS,
 	type TriggerCandidate,
 	type TriggerOccurrence,
@@ -24,15 +19,12 @@ import {
 	type ScheduleTriggerEvent,
 } from "@alchemy/shared/schedules";
 
-import { badRequest, conflict } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
-import { onceRunAt } from "../scheduler/cron";
 import {
 	eventsMayFire,
 	loadServerState,
 	type TriggerServerState,
 } from "./schedule-awake";
-import { chainCheckNeeded } from "./schedule-chain";
 
 const log = createLogger("schedule.triggers");
 
@@ -51,7 +43,7 @@ export interface TriggerSchedule extends TriggerCandidate {
 	name: string;
 }
 
-/** An "after" run that has not started when the scheduler stops. */
+/** An "after" run that has not started yet. */
 export interface DeferredRun {
 	cause: string;
 	depth: number;
@@ -64,7 +56,10 @@ type Timer = ReturnType<typeof setTimeout>;
 export interface ScheduleTriggerDeps {
 	clearTimer?: (timer: Timer) => void;
 	debounceMs?: number;
-	/** Keep an "after" run for the next instance (default: it is dropped). */
+	/**
+	 * Store an "after" run; the scheduler starts it at its time, also after a
+	 * restart (default: a timer here, and a stop drops the run).
+	 */
 	defer?: (run: DeferredRun) => Promise<void>;
 	/**
 	 * Every schedule of a server (default: MongoDB). The cron and once ones
@@ -109,10 +104,11 @@ async function findTriggerSchedules(
 /**
  * Turns what the control plane learns about a server (game power state,
  * player lists, the end of a schedule run) into triggered runs.
- * Everything here is in memory: an event lost while the control plane
- * restarts is acceptable, a double run is not, and the claim in the
- * scheduler makes sure of that. "After" runs still to start when the
- * scheduler stops are kept for the next instance (`defer`).
+ * Events are in memory: one lost while the control plane restarts is
+ * acceptable, a double run is not, and the claim in the scheduler makes
+ * sure of that. "After" runs with a delay are stored at once (`defer`), so
+ * they survive a crash too; without a delay they are stored only when the
+ * scheduler is stopping.
  */
 export class ScheduleTriggerEngine {
 	private readonly deps: ScheduleTriggerDeps;
@@ -132,7 +128,7 @@ export class ScheduleTriggerEngine {
 		string,
 		{ events: ScheduleTriggerEvent[]; timer: Timer }
 	>();
-	/** "after" runs waiting for their delay. */
+	/** "after" runs waiting for their delay here, as they could not be stored. */
 	private readonly delayed = new Map<Timer, DeferredRun>();
 	private stopped = false;
 
@@ -308,10 +304,10 @@ export class ScheduleTriggerEngine {
 			};
 			if (this.stopped) {
 				await this.defer(run);
-			} else if (delaySeconds > 0) {
-				this.later(serverId, run, delaySeconds * 1000);
-			} else {
+			} else if (delaySeconds === 0) {
 				await this.startAfter(serverId, run);
+			} else if (!(await this.defer(run))) {
+				this.later(serverId, run, delaySeconds * 1000);
 			}
 		}
 	}
@@ -344,14 +340,20 @@ export class ScheduleTriggerEngine {
 		return this.start(serverId, { cause, depth, kind: "after", scheduleId });
 	}
 
-	private async defer(run: DeferredRun): Promise<void> {
+	/** False when the run could not be stored. */
+	private async defer(run: DeferredRun): Promise<boolean> {
+		if (!this.deps.defer) {
+			return false;
+		}
 		try {
-			await this.deps.defer?.(run);
+			await this.deps.defer(run);
+			return true;
 		} catch (error) {
-			log.warn("after run could not be kept over the restart", {
+			log.warn("after run could not be stored", {
 				error: errorMessage(error),
 				scheduleId: run.scheduleId,
 			});
+			return false;
 		}
 	}
 
@@ -368,77 +370,6 @@ export class ScheduleTriggerEngine {
 				serverId,
 			});
 		}
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Checks when a schedule is saved (called by the schedule routes)
-// ---------------------------------------------------------------------------
-
-async function chainNodes(serverId: string): Promise<ChainNode[]> {
-	const docs = await Schedule.find({ serverId: toObjectId(serverId) })
-		.select({ name: 1, trigger: 1 })
-		.lean()
-		.exec();
-	return docs.map((doc) => ({
-		id: doc._id.toString(),
-		name: doc.name,
-		trigger: doc.trigger,
-	}));
-}
-
-/**
- * Refuse a create or update whose trigger cannot work, with a plain
- * message: an update from a client that does not know triggers on a
- * non-cron schedule (old client view), an "after" chain that loops, is
- * longer than MAX_AFTER_CHAIN_DEPTH or points at the schedule itself or at
- * a schedule of another server, and a "once" date that has passed.
- */
-export async function assertTriggerOnSave(input: {
-	enabled: boolean;
-	/** Fields sent by the client. */
-	input: { trigger?: unknown };
-	name: string;
-	serverId: string;
-	/** The stored schedule; null when creating. */
-	stored: {
-		_id: { toString: () => string };
-		enabled?: boolean;
-		trigger?: unknown;
-	} | null;
-	timezone: string;
-	now?: Date;
-	nodes?: ChainNode[];
-}): Promise<void> {
-	if (input.stored && isTriggerBlindUpdate(input.stored.trigger, input.input)) {
-		throw conflict(TRIGGER_BLIND_UPDATE_MESSAGE, "trigger_unsupported");
-	}
-	const trigger = parseStoredTrigger(
-		input.input.trigger === undefined
-			? input.stored?.trigger
-			: input.input.trigger
-	);
-	const next = { enabled: input.enabled, trigger };
-	if (trigger?.kind === "after" && chainCheckNeeded(input.stored, next)) {
-		const problem = checkAfterChain(
-			input.nodes ?? (await chainNodes(input.serverId)),
-			{
-				id: input.stored ? input.stored._id.toString() : NEW_SCHEDULE_ID,
-				name: input.name,
-				trigger,
-			}
-		);
-		if (problem) {
-			throw badRequest(problem, [{ message: problem, path: "trigger" }]);
-		}
-	}
-	if (
-		trigger?.kind === "once" &&
-		input.enabled &&
-		!onceRunAt(trigger.at, input.timezone, input.now ?? new Date())
-	) {
-		const message = "Pick a date and time in the future";
-		throw badRequest(message, [{ message, path: "trigger" }]);
 	}
 }
 
