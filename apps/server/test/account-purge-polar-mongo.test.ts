@@ -97,19 +97,22 @@ describe("the Polar customer of a deleted account", () => {
 		}
 	);
 
-	itMongo("goes when it was made with the account, without a mark", async () => {
-		const user = await createUser("kit");
-		const { deleted, polar } = fakePurgePolar([
-			{
-				createdAt: new Date(),
-				email: user.email,
-				externalId: null,
-				id: "p1",
-			},
-		]);
-		await purgeAccount(polar, user.id, user.email, PRODUCTS);
-		expect(deleted).toEqual(["p1"]);
-	});
+	itMongo(
+		"goes when it was made with the account, without a mark",
+		async () => {
+			const user = await createUser("kit");
+			const { deleted, polar } = fakePurgePolar([
+				{
+					createdAt: new Date(),
+					email: user.email,
+					externalId: null,
+					id: "p1",
+				},
+			]);
+			await purgeAccount(polar, user.id, user.email, PRODUCTS);
+			expect(deleted).toEqual(["p1"]);
+		}
+	);
 
 	itMongo("stays when it has no mark and came later", async () => {
 		const user = await createUser("ned");
