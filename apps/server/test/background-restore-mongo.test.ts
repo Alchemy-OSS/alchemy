@@ -61,6 +61,7 @@ describe("a restore of an offsite backup", () => {
 						status: "ready",
 					};
 				},
+				"backup.list": () => ({ backups: [] }),
 				"backup.restore": () => ({ ok: true }),
 			},
 		});
@@ -157,7 +158,9 @@ describe("a restore of an offsite backup", () => {
 
 	itMongo("a failure before the answer reaches the caller", async () => {
 		const w = await world();
-		w.download.reject(new AgentRpcFailure("internal", "disk full"));
+		w.agent.handlers["backup.fetch"] = () => {
+			throw new AgentRpcFailure("internal", "disk full");
+		};
 		await expect(w.start(5000)).rejects.toThrow("disk full");
 		expect(await ActivityLog.countDocuments({})).toBe(0);
 	});
