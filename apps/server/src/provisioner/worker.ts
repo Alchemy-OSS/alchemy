@@ -66,6 +66,7 @@ import {
 	statusAfterFailure,
 	statusAfterSuccess,
 } from "./lifecycle";
+import { sweepJobs } from "./missing-deploys";
 import type { JobQueue } from "./queue";
 import { announceHeldStarts, recoverDriverServers } from "./recover";
 import { vmLifetimeFields } from "./vm-lifetime";
@@ -419,14 +420,12 @@ export class ProvisionerWorker {
 		if (!this.draining && now - this.lastSweep >= SWEEP_INTERVAL_MS) {
 			this.lastSweep = now;
 			// #64: this host's other processes too, once their heartbeat stopped.
-			const recovered = await this.deps.queue.recoverStale(
-				this.hostPrefix,
-				this.workerId,
-				HEARTBEAT_STALE_MS
-			);
-			if (recovered > 0) {
-				log.warn("requeued abandoned provision jobs", { count: recovered });
-			}
+			const { hostPrefix, workerId } = this;
+			await sweepJobs(this.deps.queue, {
+				hostPrefix,
+				staleMs: HEARTBEAT_STALE_MS,
+				workerId,
+			});
 		}
 	}
 
