@@ -1,6 +1,6 @@
 import type { ActorType } from "@alchemy/shared/api-keys";
 
-import { apiErrorFromBody, SERVER_URL } from "@/lib/api-request";
+import { request } from "@/lib/api-request";
 import { queryKeys } from "@/lib/query-keys";
 
 /** Query keys for panel data, nested under the shared server key so invalidating a server clears them all. */
@@ -90,13 +90,9 @@ export async function fetchActivity(
 	id: string,
 	limit = 200
 ): Promise<ActivityEntry[]> {
-	const res = await fetch(
-		`${SERVER_URL}/api/servers/${encodeURIComponent(id)}/activity?limit=${limit}`,
-		{ credentials: "include" }
+	const body = await request<{ activity?: ActivityEntry[] }>(
+		"GET",
+		`/servers/${encodeURIComponent(id)}/activity?limit=${limit}`
 	);
-	if (!res.ok) {
-		throw apiErrorFromBody(res.status, await res.text().catch(() => ""));
-	}
-	const body = (await res.json()) as { activity?: ActivityEntry[] };
 	return Array.isArray(body.activity) ? body.activity : [];
 }

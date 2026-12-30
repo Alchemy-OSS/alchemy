@@ -257,7 +257,10 @@ export function ServerPanelShell({
 	return (
 		<ServerSocketContext.Provider value={socket}>
 			<PanelNavigationProvider>
-				<div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-6 sm:px-6">
+				{/* On phones the page ends above the fade behind the bottom bar, so
+				    its last lines are never faded (#152). The console fills the
+				    window itself and needs no room. */}
+				<div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-6 sm:px-6 max-md:[&:not(:has([data-console-output]))]:pb-24">
 					{content}
 				</div>
 			</PanelNavigationProvider>

@@ -102,6 +102,16 @@ export function apiRequestTarget(
 	};
 }
 
+/**
+ * The address of a request the page does not send itself: a download, an
+ * upload with progress, the assistant's stream. It names the capabilities in
+ * the URL too. Without them the API takes the page for an older client and
+ * answers 404 for servers of the games such a client does not know (#151).
+ */
+export function apiAddress(path: string): string {
+	return apiRequestTarget("GET", path).url;
+}
+
 /** Answers that no later reading can change: signed out, no access, gone. */
 const FINAL_STATUSES = new Set([401, 403, 404]);
 

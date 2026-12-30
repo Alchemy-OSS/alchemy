@@ -11,7 +11,12 @@ import {
 } from "@alchemy/shared/starts-paused";
 
 import { api, IDEMPOTENCY_KEY_HEADER, newIdempotencyKey } from "./api";
-import { ApiRequestError, SERVER_URL } from "./api-request";
+import {
+	ApiRequestError,
+	CLIENT_CAPABILITIES,
+	SERVER_URL,
+} from "./api-request";
+import { fetchActivity } from "./panel/queries";
 
 /*
  * What every panel call does with the API's answer: a JSON error becomes an
@@ -122,6 +127,26 @@ describe("API errors reach the UI", () => {
 		const error = await failure(api.power("s1", "start"));
 		expect([error.status, error.code]).toEqual([503, STARTS_PAUSED_CODE]);
 		expect(error.message).toBe(STARTS_PAUSED_TEXT);
+	});
+
+	test("downloads, the assistant and the activity list name the capabilities", async () => {
+		const caps = `caps=${encodeURIComponent(CLIENT_CAPABILITIES)}`;
+		for (const url of [
+			api.aiUrl("s1"),
+			api.backups.downloadUrl("s1", "b1"),
+			api.files.downloadUrl("s1", "a b.txt"),
+		]) {
+			expect(url).toStartWith(`${SERVER_URL}/api/servers/s1/`);
+			expect(url).toEndWith(caps);
+		}
+		expect(api.files.downloadUrl("s1", "a b.txt")).toContain(
+			"/files/download?path=a%20b.txt&caps="
+		);
+		const sent = answer(() => Response.json({ activity: [] }));
+		expect(await fetchActivity("s1")).toEqual([]);
+		expect(sent[0]?.url).toBe(
+			`${SERVER_URL}/api/servers/s1/activity?limit=200&${caps}`
+		);
 	});
 
 	test("a request that gets no answer shows the network sentence", async () => {

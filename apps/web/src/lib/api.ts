@@ -166,6 +166,7 @@ import { auditQueryString } from "@/lib/account-security";
 import { adminApi } from "@/lib/api-admin";
 import { membersApi } from "@/lib/api-members";
 import {
+	apiAddress,
 	ApiRequestError,
 	CLIENT_CAPABILITIES,
 	type Json,
@@ -302,7 +303,7 @@ export const api = {
 	/** Operator fleet view (F4); 404 for non-operators. */
 	admin: adminApi,
 
-	aiUrl: (id: string) => `${SERVER_URL}/api/servers/${id}/ai`,
+	aiUrl: (id: string) => apiAddress(`/servers/${id}/ai`),
 
 	/** Personal API keys (F3, session only). */
 	apiKeys: {
@@ -338,7 +339,7 @@ export const api = {
 			),
 		/** 302 to a presigned GET of the offsite copy (v4). */
 		downloadUrl: (id: string, backupId: string) =>
-			`${SERVER_URL}/api/servers/${id}/backups/${enc(backupId)}/download`,
+			apiAddress(`/servers/${id}/backups/${enc(backupId)}/download`),
 		/** What backups leave out (agent feature "backup-exclude"; 409 on older agents). */
 		exclude: (id: string) =>
 			request<BackupExcludeResponse>("GET", `/servers/${id}/backups/exclude`),
@@ -431,7 +432,7 @@ export const api = {
 		delete: (id: string, paths: string[]) =>
 			request<{ ok: true }>("POST", `/servers/${id}/files/delete`, { paths }),
 		downloadUrl: (id: string, path: string) =>
-			`${SERVER_URL}/api/servers/${id}/files/download?path=${enc(path)}`,
+			apiAddress(`/servers/${id}/files/download?path=${enc(path)}`),
 		extract: (id: string, path: string, destination: string) =>
 			request<{ ok: true }>("POST", `/servers/${id}/files/extract`, {
 				destination,
@@ -502,7 +503,7 @@ export const api = {
 				const xhr = new XMLHttpRequest();
 				xhr.open(
 					"POST",
-					`${SERVER_URL}/api/servers/${id}/files/upload?path=${enc(dir)}`
+					apiAddress(`/servers/${id}/files/upload?path=${enc(dir)}`)
 				);
 				xhr.withCredentials = true;
 				xhr.upload.onprogress = (e) => {
