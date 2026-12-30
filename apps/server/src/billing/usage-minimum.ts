@@ -1,4 +1,5 @@
 import type { PolarClient } from "@alchemy/auth/lib/payments";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import {
 	UsageMinimum,
 	type UsageMinimumFields,
@@ -27,6 +28,12 @@ const log = createLogger("billing.usage-minimum");
 
 /** A month is settled this long after it ended (late meter ticks). */
 export const SETTLE_AFTER_MONTH_END_MS = 60 * 60_000;
+/**
+ * #241: the minimum of an account that leaves is sent this long before its
+ * subscription ends: time for a few retries, late enough that an owner who
+ * comes back first is settled with the month as usual.
+ */
+export const SETTLE_BEFORE_END_MS = 3 * 60 * 60_000;
 /** Shortfall rows ingested per call. */
 const MINIMUM_BATCH = 100;
 /** Retry backoff after a failed ingest: 30 min · 2^attempts, capped at 12 h. */
@@ -118,13 +125,20 @@ export async function settleUsageMinimums(
 	now = new Date(),
 	month = previousMonth(now)
 ): Promise<number> {
-	const { end, start } = monthRange(month);
+	const { end } = monthRange(month);
 	// The last hour's minutes are metered on the next ticks: wait for them.
 	if (end.getTime() + SETTLE_AFTER_MONTH_END_MS > now.getTime()) {
 		return 0;
 	}
+	return await settleMonth(month);
+}
+
+/** Adds the missing shortfall rows of `month`, of all users or `userIds`. */
+async function settleMonth(month: string, userIds?: string[]): Promise<number> {
+	const { end, start } = monthRange(month);
 	const records = await UsageRecord.find({
 		periodStart: { $gte: start, $lt: end },
+		...(userIds ? { userId: { $in: userIds } } : {}),
 	})
 		.select({
 			minutesHibernated: 1,
@@ -177,6 +191,46 @@ export async function settleUsageMinimums(
 		created += result.upsertedCount;
 	}
 	return created;
+}
+
+/**
+ * #241: settles the accounts whose usage subscription ends soon, without
+ * waiting for the end of the month. Polar bills usage on the subscription's
+ * last invoice up to the moment it ends; a shortfall sent later is on no
+ * invoice. Only accounts whose servers are all deleted: their usage is
+ * final. The month's own settlement then finds their row. Returns rows
+ * created.
+ */
+export async function settleEndingAccounts(now = new Date()): Promise<number> {
+	const ending = await GameServer.distinct("userId", {
+		$expr: {
+			$eq: ["$billing.endingSubscriptionId", "$billing.subscriptionId"],
+		},
+		"billing.currentPeriodEnd": {
+			$gt: now,
+			$lte: new Date(now.getTime() + SETTLE_BEFORE_END_MS),
+		},
+		"billing.endingSubscriptionId": { $type: "string" },
+		"billing.mode": "usage",
+		status: "deleted",
+	}).exec();
+	if (ending.length === 0) {
+		return 0;
+	}
+	const staying = new Set(
+		await GameServer.distinct("userId", {
+			"billing.mode": "usage",
+			status: { $ne: "deleted" },
+			userId: { $in: ending },
+		}).exec()
+	);
+	const leaving = ending.filter((userId) => !staying.has(userId));
+	if (leaving.length === 0) {
+		return 0;
+	}
+	// The month before too: it is not settled yet in the hour after its end.
+	const before = await settleMonth(previousMonth(now), leaving);
+	return before + (await settleMonth(monthKey(now), leaving));
 }
 
 /** Ingest pending shortfalls into Polar (deduplicated by event id). */
@@ -252,7 +306,10 @@ export async function reportUsageMinimums(
 /** Months this process already settled (settling is idempotent anyway). */
 const settledMonths = new Set<string>();
 
-/** Settle the previous month (once per process) and report what is pending. */
+/**
+ * Settle the previous month (once per process) and the accounts that are
+ * about to leave, then report what is pending.
+ */
 export async function settleAndReportMinimums(
 	polar: PolarClient,
 	now = new Date()
@@ -265,5 +322,6 @@ export async function settleAndReportMinimums(
 			settledMonths.add(month);
 		}
 	}
+	await settleEndingAccounts(now);
 	return await reportUsageMinimums(polar, now);
 }

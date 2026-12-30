@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
 import { AccountAddon } from "@alchemy/db/models/account-addon.model";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import { UsageMinimum } from "@alchemy/db/models/usage-minimum.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { ADDON_PRICES, addonHourlyCents } from "@alchemy/shared/addon-prices";
@@ -19,9 +20,11 @@ import {
 	recordCents,
 	reportUsageMinimums,
 	SETTLE_AFTER_MONTH_END_MS,
+	SETTLE_BEFORE_END_MS,
 	settleAndReportMinimums,
 	settleUsageMinimums,
 } from "../src/billing/usage-minimum";
+import { createGameServer } from "./helpers/app";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
 
 /**
@@ -50,6 +53,7 @@ beforeEach(async () => {
 	if (mongo) {
 		await Promise.all([
 			AccountAddon.deleteMany({}),
+			GameServer.deleteMany({}),
 			UsageMinimum.deleteMany({}),
 			UsageRecord.deleteMany({}),
 		]);
@@ -282,4 +286,62 @@ describe("v7 M12: settleAndReportMinimums", () => {
 			);
 		}
 	);
+});
+
+describe("#241: the minimum of an account that leaves", () => {
+	const PERIOD_END = new Date("2026-08-20T12:00:00Z");
+	const beforeEnd = (ms: number) => new Date(PERIOD_END.getTime() - ms);
+
+	/** An hour of August usage on a server of a subscription set to end. */
+	async function endingAccount(userId: string, status = "deleted") {
+		await createGameServer(userId, {
+			billing: {
+				currentPeriodEnd: PERIOD_END,
+				endingSubscriptionId: `sub_${userId}`,
+				mode: "usage",
+				subscriptionId: `sub_${userId}`,
+			},
+			status,
+		});
+		await UsageRecord.create({
+			minutesHibernated: 0,
+			minutesRunning: 60,
+			periodStart: new Date("2026-08-10T10:00:00Z"),
+			planId: "spark",
+			serverId: new mongoose.Types.ObjectId(),
+			status: "sent",
+			userId,
+		});
+	}
+
+	itMongo("is sent once, before the subscription ends", async () => {
+		await endingAccount("leaves");
+		const { calls, polar } = fakePolar();
+		// Too early: the owner may still come back.
+		const early = beforeEnd(SETTLE_BEFORE_END_MS + 1);
+		expect(await settleAndReportMinimums(polar, early)).toBe(0);
+		const now = beforeEnd(SETTLE_BEFORE_END_MS);
+		expect(await settleAndReportMinimums(polar, now)).toBe(1);
+		const event = calls[0]?.events[0];
+		expect(event?.externalId).toBe("minimum:leaves:2026-08");
+		// Polar puts it on the last invoice by its time.
+		expect(event?.timestamp.getTime()).toBeLessThan(PERIOD_END.getTime());
+		// Neither the next tick nor the end of the month sends it again.
+		expect(await settleAndReportMinimums(polar, beforeEnd(1))).toBe(0);
+		expect(await settleUsageMinimums(AUGUST_SETTLED, "2026-08")).toBe(0);
+		expect(calls).toHaveLength(1);
+	});
+
+	itMongo("waits for the month while the account has a server", async () => {
+		await endingAccount("stays");
+		await createGameServer("stays", {
+			billing: { mode: "usage", subscriptionId: "sub_new" },
+			status: "active",
+		});
+		await endingAccount("running", "active");
+		const { calls, polar } = fakePolar();
+		expect(await settleAndReportMinimums(polar, beforeEnd(60_000))).toBe(0);
+		expect(calls).toHaveLength(0);
+		expect(await settleUsageMinimums(AUGUST_SETTLED, "2026-08")).toBe(2);
+	});
 });

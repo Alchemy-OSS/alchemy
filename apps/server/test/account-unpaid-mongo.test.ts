@@ -241,6 +241,61 @@ describe("account unpaid flag (Mongo, security review)", () => {
 		}
 	);
 
+	itMongo(
+		"#241: an active event does not start servers while a voided invoice is open",
+		async () => {
+			const { handlers } = makeBilling();
+			const owner = await createUser("void-active");
+			const server = await usageServer(owner.id);
+			const suspendedAt = async () =>
+				(await GameServer.findById(server._id).lean())?.suspendedAt;
+			await handlers.onOrderUpdated?.({
+				data: {
+					customer: { externalId: owner.id },
+					id: "ord_1",
+					paid: false,
+					status: "void",
+					subscription: { metadata: {} },
+					subscriptionId: "sub_u",
+				},
+			} as never);
+			expect(await suspendedAt()).toBeInstanceOf(Date);
+			// Polar keeps the subscription active after it voided the invoice.
+			await handlers.onSubscriptionUpdated?.(activeAgain(owner));
+			await handlers.onSubscriptionActive?.(activeAgain(owner));
+			expect(await suspendedAt()).toBeInstanceOf(Date);
+			expect(await ProvisionJob.countDocuments({ action: "wake" })).toBe(0);
+			// Paying that invoice starts the server again.
+			await handlers.onOrderPaid?.({
+				data: {
+					checkoutId: null,
+					customer: { externalId: owner.id },
+					customerId: "cus_1",
+					id: "ord_1",
+					metadata: {},
+					productId: "prod_usage",
+					subscription: { currentPeriodEnd: PERIOD_END, metadata: {} },
+					subscriptionId: "sub_u",
+				},
+			} as never);
+			expect(await suspendedAt()).toBeNull();
+			expect(await ProvisionJob.countDocuments({ action: "wake" })).toBe(1);
+		}
+	);
+
+	itMongo("#241: a recovered past-due payment starts servers", async () => {
+		const { handlers } = makeBilling();
+		const owner = await createUser("recovers");
+		const server = await usageServer(owner.id);
+		live = { ...live, status: "past_due" };
+		await handlers.onSubscriptionUpdated?.(pastDue());
+		live = { ...live, status: "active" };
+		await handlers.onSubscriptionUpdated?.(activeAgain(owner));
+		expect(
+			(await GameServer.findById(server._id).lean())?.suspendedAt
+		).toBeNull();
+	});
+
 	itMongo("other accounts join and check out as before", async () => {
 		const { billing, handlers } = makeBilling();
 		const unpaid = await createUser("debtor");

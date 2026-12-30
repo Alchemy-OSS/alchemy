@@ -19,6 +19,26 @@ export interface RecheckBilling {
 }
 
 /**
+ * #241: whether the account of an hourly billed server still owes an
+ * invoice, after settling what Polar has as paid. Polar keeps the
+ * subscription active after it gave up on an invoice (a voided order), so
+ * an active subscription alone does not mean that the account paid.
+ */
+export async function owesUsageInvoice(
+	unpaid: AccountUnpaidDeps,
+	server: Pick<GameServerDoc, "billing" | "userId">,
+	subscriptionId: string | null | undefined
+): Promise<boolean> {
+	if (server.billing?.mode !== "usage") {
+		return false;
+	}
+	if (subscriptionId) {
+		await settleRecoveredSubscription(unpaid, subscriptionId);
+	}
+	return await unpaid.invoices.hasOpen(server.userId.toString());
+}
+
+/**
  * #208: asks Polar whether the subscription of a suspended server is paid
  * after all (its event was lost, or a late failure suspended it) and lifts
  * the suspension through the path of a payment event. Returns whether the
@@ -39,19 +59,14 @@ export async function recoverPaidServer(
 		return false;
 	}
 	await settleRecoveredSubscription(unpaid, subscriptionId);
-	const userId = server.userId.toString();
-	// By the hour, an invoice Polar gave up on leaves the subscription active.
-	if (
-		server.billing.mode === "usage" &&
-		(await unpaid.invoices.hasOpen(userId))
-	) {
+	if (await owesUsageInvoice(unpaid, server, subscriptionId)) {
 		return false;
 	}
 	await billing.markPaid({
 		currentPeriodEnd: live.currentPeriodEnd,
 		customerId: live.customerId,
 		// The server's own subscription, whichever Polar customer it is on.
-		externalCustomerId: userId,
+		externalCustomerId: server.userId.toString(),
 		productId: live.productId,
 		serverId: server._id.toString(),
 		subscriptionId,

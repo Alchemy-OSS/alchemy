@@ -70,18 +70,32 @@ const HOUR_MS = 60 * 60_000;
  * v5 H3: when the ended VM's lifetime stops for its whole-hour round-up.
  * An idle auto-hibernate is billed up to the end of the started hour in
  * which it was decided (enqueued just before the hour ends), so the time
- * the hibernate job takes cannot push the bill into another hour. Other
+ * the hibernate job takes cannot push the bill into another hour. #241: a
+ * delete is billed up to the delete (`meterBeforeDelete`), so the time the
+ * destroy job waits and takes does not start another hour either. Other
  * jobs end at `now`.
  */
 function roundUpEnd(
-	job: Partial<Pick<ProvisionJobDoc, "context" | "createdAt">>,
+	job: Pick<ProvisionJobDoc, "action"> &
+		Partial<Pick<ProvisionJobDoc, "context" | "createdAt">>,
 	createdAt: Date,
 	now: Date
 ): Date {
-	if (job.context?.reason !== IDLE_HIBERNATE_REASON || !job.createdAt) {
+	if (!job.createdAt) {
 		return now;
 	}
-	const decidedAfter = new Date(job.createdAt).getTime() - createdAt.getTime();
+	const decidedAfter = Math.max(
+		0,
+		new Date(job.createdAt).getTime() - createdAt.getTime()
+	);
+	if (job.action === "destroy") {
+		return new Date(
+			Math.min(now.getTime(), createdAt.getTime() + decidedAfter)
+		);
+	}
+	if (job.context?.reason !== IDLE_HIBERNATE_REASON) {
+		return now;
+	}
 	const hours = Math.max(1, Math.ceil(decidedAfter / HOUR_MS));
 	const hourEnd = createdAt.getTime() + hours * HOUR_MS;
 	return new Date(Math.min(now.getTime(), hourEnd));

@@ -60,7 +60,7 @@ import {
 	billingAllowsRun,
 	releaseEndedPlan,
 } from "./unpaid-plan";
-import { recoverPaidServer } from "./unpaid-recheck";
+import { owesUsageInvoice, recoverPaidServer } from "./unpaid-recheck";
 import {
 	boundServer,
 	endUsageSubscription,
@@ -628,6 +628,10 @@ export class BillingService {
 		if (!(await this.subscriptionIsLive(server, input.subscriptionId))) {
 			return;
 		}
+		// #241: active, but an invoice Polar voided is still open.
+		if (await owesUsageInvoice(this.unpaid, server, input.subscriptionId)) {
+			return;
+		}
 		for (const each of toLift) {
 			await liftSuspension(this.options, each);
 		}
@@ -836,6 +840,8 @@ export class BillingService {
 		return withAccountBillingEvents({
 			onOrderPaid: async (payload) => {
 				const order = payload.data;
+				// Clears the account's unpaid flag, which `markPaid` reads (#241).
+				await settlePaidOrder(this.unpaid, order);
 				await this.markPaid({
 					addon: metadataIsAddon(order.metadata, order.subscription?.metadata),
 					checkoutId: order.checkoutId,
@@ -848,8 +854,6 @@ export class BillingService {
 						metadataServerId(order.subscription?.metadata),
 					subscriptionId: order.subscriptionId,
 				});
-				// Paying the invoice clears the account's unpaid flag.
-				await settlePaidOrder(this.unpaid, order);
 			},
 			onOrderRefunded: (payload) =>
 				endRefundedPlan(
