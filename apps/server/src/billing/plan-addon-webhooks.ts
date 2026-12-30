@@ -38,7 +38,7 @@ type Metadata = Record<string, unknown> | null | undefined;
 
 const PAYMENT_FAILED = new Set(["past_due", "unpaid"]);
 const ENDED = new Set(["canceled", "incomplete_expired"]);
-const GONE = ["deleted", "deleting"];
+const GONE: GameServerDoc["status"][] = ["deleted", "deleting"];
 /** An event waits this long for a change that runs; Polar sends it again. */
 const LEASE_MS = 60_000;
 const MAX_WAIT_MS = 8000;

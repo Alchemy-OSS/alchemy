@@ -59,10 +59,7 @@ function subscription(id: string): LiveSubscription {
 }
 
 /** Change what Polar says about a subscription (the webhooks read it). */
-function setSubscription(
-	id: string,
-	change: Partial<LiveSubscription>
-): void {
+function setSubscription(id: string, change: Partial<LiveSubscription>): void {
 	subscriptions.set(id, { ...subscription(id), ...change });
 }
 

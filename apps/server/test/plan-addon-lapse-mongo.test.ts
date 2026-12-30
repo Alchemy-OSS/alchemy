@@ -99,9 +99,7 @@ describe("plan add-ons with Polar: failures (MongoDB)", () => {
 				}),
 				200
 			);
-			await webhooks.onOrderPaid?.(
-				paidOrder("sub_srv_2", id, "extra-servers")
-			);
+			await webhooks.onOrderPaid?.(paidOrder("sub_srv_2", id, "extra-servers"));
 			expect(await addonsOf(id)).toMatchObject({
 				extraServers: 1,
 				serversSubscriptionId: "sub_srv_2",
