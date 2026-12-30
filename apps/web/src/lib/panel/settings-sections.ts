@@ -51,7 +51,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	},
 	{
 		id: "sleep",
-		keywords: "sleep idle auto wake empty nobody online minutes hibernate",
+		keywords:
+			"sleep idle auto wake empty nobody online minutes hibernate link friends share",
 		label: "Auto-sleep",
 	},
 	{

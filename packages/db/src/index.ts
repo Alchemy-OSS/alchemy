@@ -58,6 +58,8 @@ import "./models/waitlist-entry.model";
 import "./models/pending-revoke.model";
 // #64: webhook deliveries de-duplicated by event id.
 import "./models/webhook-event.model";
+// #49: private wake links.
+import "./models/wake-link.model";
 import "./models/ws-ticket.model";
 // #150: long jobs a request started.
 import "./models/server-task.model";

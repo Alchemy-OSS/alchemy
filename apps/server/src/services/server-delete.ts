@@ -13,6 +13,7 @@ import { ServerDatabase } from "@alchemy/db/models/server-database.model";
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
+import { WakeLink } from "@alchemy/db/models/wake-link.model";
 import type { Types } from "mongoose";
 
 import { revokeAddonSubscription } from "../billing/plan-addon-polar";
@@ -129,6 +130,7 @@ export async function removeCollaboration(
 		CrashIncident.deleteMany({ serverId: id }).exec(),
 		// Databases add-on: the engines and their data go with the VM and volume.
 		ServerDatabase.deleteMany({ serverId: id }).exec(),
+		WakeLink.deleteMany({ serverId: id }).exec(),
 		// #81: the address answers 404 from here on; a run removes the files.
 		endFastDl(serverId),
 		NotificationOutbox.updateMany(

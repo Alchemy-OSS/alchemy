@@ -969,6 +969,31 @@ export class Routes {
 	}
 
 	/**
+	 * Wake link of a server.
+	 * `GET /api/servers/{id}/wake-link`
+	 */
+	getWakeLink(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/wake-link", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/servers/{id}/wake-link", ...args);
+	}
+
+	/**
+	 * Create a new wake link (the old one stops working).
+	 * `POST /api/servers/{id}/wake-link`
+	 */
+	createWakeLink(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/wake-link", "post">, Omitted>>) {
+		return this.#http.request("post", "/api/servers/{id}/wake-link", ...args);
+	}
+
+	/**
+	 * Turn the wake link off.
+	 * Cannot be undone.
+	 * `DELETE /api/servers/{id}/wake-link`
+	 */
+	turnWakeLinkOff(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/wake-link", "delete">, Omitted>>) {
+		return this.#http.request("delete", "/api/servers/{id}/wake-link", ...args);
+	}
+
+	/**
 	 * Value offers and whether each is in stock in each open region right now.
 	 * `GET /api/catalog/value`
 	 */
@@ -1126,6 +1151,9 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"GET /api/servers/{id}/steam-updates": "steamGameUpdateSettings",
 	"PATCH /api/servers/{id}/steam-updates": "changeAutoUpdateOnStart",
 	"POST /api/servers/{id}/steam-updates/update": "updateGameNow",
+	"GET /api/servers/{id}/wake-link": "getWakeLink",
+	"POST /api/servers/{id}/wake-link": "createWakeLink",
+	"DELETE /api/servers/{id}/wake-link": "turnWakeLinkOff",
 	"GET /api/catalog/value": "getValueStock",
 	"GET /api/servers/{id}/crashes": "listCrashes",
 	"GET /api/servers/{id}/files/search": "searchFiles",

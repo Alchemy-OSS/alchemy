@@ -10,6 +10,7 @@ import type { SftpServerInfoDto } from "@alchemy/shared/sftp";
 import type { SteamUpdatesDto } from "@alchemy/shared/steam-updates";
 import type { UnresponsiveSettingsDto } from "@alchemy/shared/unresponsive";
 import type { ServerVersionDto } from "@alchemy/shared/versions";
+import type { WakeLinkDto } from "@alchemy/shared/wake-link";
 
 // Sample data for the loading skeletons of the Settings cards. Each one is
 // only ever passed as the `sample` of a SkeletonOf: Skullet measures the
@@ -139,3 +140,5 @@ export const SAMPLE_SERVER_VERSION: ServerVersionDto = {
 	lastRunVersion: "1.21.4",
 	type: "PAPER",
 };
+
+export const SAMPLE_WAKE_LINK: WakeLinkDto = { createdAt: null, url: null };

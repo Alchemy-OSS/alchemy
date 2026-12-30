@@ -48,6 +48,7 @@ import { SftpCard } from "./sftp-card";
 import { SteamUpdatesCard } from "./steam-updates-card";
 import { VariablesCard } from "./variables-card";
 import { VersionCard } from "./version-card";
+import { WakeLinkCard } from "./wake-link-card";
 
 function BillingCard() {
 	const formatDateTime = useFormatDateTime();
@@ -234,6 +235,7 @@ function SettingsSections() {
 							<AutoHibernateCard
 								key={`hibernate-${server.autoHibernate.enabled}-${server.autoHibernate.idleMinutes}-${server.autoWake?.enabled ?? false}`}
 							/>
+							<WakeLinkCard />
 						</SettingsSection>
 					) : null}
 					{canSettings ? (

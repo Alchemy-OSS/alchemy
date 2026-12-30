@@ -209,6 +209,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/steam-updates/update": NO_BODY,
 	"POST /api/servers/{id}/version": { type: "PAPER", version: "1.21.1" },
 	"POST /api/servers/{id}/wake": NO_BODY,
+	"POST /api/servers/{id}/wake-link": NO_BODY,
 	"POST /api/servers/{id}/worlds/activate": { name: FIXTURE_IDS.world },
 	"POST /api/servers/{id}/worlds/download": { name: FIXTURE_IDS.world },
 	"POST /api/servers/{id}/worlds/import": {

@@ -4,6 +4,7 @@ import type {
 	PublicServerStatusDto,
 } from "@alchemy/shared/public-status";
 import { PUBLIC_STATUS_CACHE_SECONDS } from "@alchemy/shared/public-status";
+import type { WakeLinkStatusDto } from "@alchemy/shared/wake-link";
 import { headers } from "next/headers";
 
 import type { CatalogResponse } from "@/lib/api";
@@ -87,6 +88,32 @@ export async function fetchPublicStatus(
 			return { kind: "unavailable" };
 		}
 		return { kind: "ok", status: (await res.json()) as PublicServerStatusDto };
+	} catch {
+		return { kind: "unavailable" };
+	}
+}
+
+export type WakeLinkResult =
+	| { kind: "ok"; status: WakeLinkStatusDto }
+	| { kind: "not_found" }
+	| { kind: "unavailable" };
+
+/** The server behind a private wake link (#49), never cached. */
+export async function fetchWakeLinkStatus(
+	token: string
+): Promise<WakeLinkResult> {
+	try {
+		const res = await fetch(
+			`${SERVER_URL}/api/public/wake/${encodeURIComponent(token)}`,
+			{ cache: "no-store", headers: await visitorHeaders() }
+		);
+		if (res.status === 404) {
+			return { kind: "not_found" };
+		}
+		if (!res.ok) {
+			return { kind: "unavailable" };
+		}
+		return { kind: "ok", status: (await res.json()) as WakeLinkStatusDto };
 	} catch {
 		return { kind: "unavailable" };
 	}

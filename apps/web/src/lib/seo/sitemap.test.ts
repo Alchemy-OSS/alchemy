@@ -22,6 +22,7 @@ const PRIVATE_PREFIXES = [
 	"/settings",
 	"/sign-in",
 	"/success",
+	"/w/",
 ];
 
 function paths(): string[] {

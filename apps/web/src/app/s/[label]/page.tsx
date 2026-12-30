@@ -121,9 +121,9 @@ export default async function PublicStatusPage({
 				) : null}
 				{status.state === "sleeping" && status.wake.available ? (
 					<WakeNow
-						label={status.label}
 						requiresTurnstile={status.wake.requiresTurnstile}
 						siteKey={siteKey}
+						target={{ label: status.label }}
 					/>
 				) : null}
 			</section>

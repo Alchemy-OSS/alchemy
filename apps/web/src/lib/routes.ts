@@ -71,6 +71,8 @@ export const routes = {
 	/** Create an account; `next` is where to go once signed in. */
 	signup: (next?: string) =>
 		(next ? `/signup?next=${encodeURIComponent(next)}` : "/signup") as Route,
+	/** Private wake page (#49); the token is the last path segment. */
+	wakeLink: (token: string) => `/w/${encodeURIComponent(token)}` as Route,
 	success: (serverId: string) =>
 		`/success?serverId=${encodeURIComponent(serverId)}` as Route,
 	/** Support channels and troubleshooting (v5 H8). */

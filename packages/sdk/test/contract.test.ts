@@ -43,6 +43,13 @@ const REQUEST_ONLY = new Set([
 	"GET /api/servers/{id}/steam-updates",
 	"PATCH /api/servers/{id}/steam-updates",
 	"POST /api/servers/{id}/steam-updates/update",
+	// Wake links: covered by the generated `client.routes` methods; the
+	// public pair is for players who hold the link.
+	"GET /api/servers/{id}/wake-link",
+	"POST /api/servers/{id}/wake-link",
+	"DELETE /api/servers/{id}/wake-link",
+	"GET /api/public/wake/{token}",
+	"POST /api/public/wake/{token}",
 	// Long jobs of a server: covered by the generated `client.routes` methods.
 	"GET /api/servers/{id}/tasks",
 	// Plan add-ons: covered by the generated `client.routes` methods.

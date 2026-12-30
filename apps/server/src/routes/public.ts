@@ -13,7 +13,6 @@ import {
 	PUBLIC_STATUS_CACHE_SECONDS,
 	PUBLIC_STATUS_REQUESTS_PER_MINUTE,
 	PUBLIC_WAKE_REQUESTS_PER_HOUR,
-	type PublicServerState,
 	type PublicServerStatusDto,
 	PublicWakeInputSchema,
 	type PublicWakeResponse,
@@ -36,7 +35,9 @@ import { TokenBucketLimiter } from "../lib/rate-limit";
 import { assertStartsAllowed } from "../lib/starts-paused";
 import { effectiveVariables } from "../services/mods";
 import { queueWake } from "../services/power";
+import { publicState } from "../services/public-state";
 import type { AppDeps, AppEnv } from "../types";
+import { createPublicWakeLinkRoutes } from "./wake-link";
 import { wakeDisabledReason } from "./waker";
 
 const CACHE_CONTROL = "public, max-age=15, stale-while-revalidate=15";
@@ -49,32 +50,6 @@ const BADGE_PADDING = 10;
 const BADGE_HEIGHT = 20;
 
 const notPublic = () => notFound("No public server with this name");
-
-/** Public state of a server (online, starting, sleeping, waking, offline). */
-export function publicState(server: GameServerDoc): PublicServerState {
-	switch (server.status) {
-		case "active":
-			if (server.powerState === "running") {
-				return "online";
-			}
-			return server.powerState === "starting" ||
-				server.powerState === "installing"
-				? "starting"
-				: "offline";
-		case "installing":
-		case "provisioning":
-		case "queued":
-			return "starting";
-		case "waking":
-			return "waking";
-		case "hibernated":
-		case "hibernating":
-		case "suspended":
-			return "sleeping";
-		default:
-			return "offline";
-	}
-}
 
 /** Width-estimated, monochrome two-part badge (no external fonts or links). */
 export function renderBadge(
@@ -339,6 +314,9 @@ export function createPublicRoutes(deps: AppDeps) {
 			})
 		)
 	);
+
+	// #49: the same, for whoever holds the private link of a server.
+	app.route("/", createPublicWakeLinkRoutes(deps));
 
 	return app;
 }

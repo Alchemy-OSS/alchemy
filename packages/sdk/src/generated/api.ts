@@ -1071,6 +1071,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/wake/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Server state behind a wake link
+         * @description Added in API v7.
+         */
+        get: operations["getApiPublicWakeToken"];
+        put?: never;
+        /**
+         * Wake a server with its wake link
+         * @description Added in API v7.
+         */
+        post: operations["postApiPublicWakeToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/servers": {
         parameters: {
             query?: never;
@@ -2970,6 +2994,34 @@ export interface paths {
          */
         post: operations["postApiServersIdWake"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/wake-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wake link of a server
+         * @description Requires permission: settings. Added in API v7.
+         */
+        get: operations["getApiServersIdWakeLink"];
+        put?: never;
+        /**
+         * Create a new wake link (the old one stops working)
+         * @description Requires permission: settings. Added in API v7.
+         */
+        post: operations["postApiServersIdWakeLink"];
+        /**
+         * Turn the wake link off
+         * @description Requires permission: settings. Added in API v7.
+         */
+        delete: operations["deleteApiServersIdWakeLink"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5649,6 +5701,20 @@ export interface components {
             }[];
             entries: components["schemas"]["WaitlistEntryDto"][];
         };
+        WakeLinkDto: {
+            createdAt: string | null;
+            url: string | null;
+        };
+        WakeLinkStatusDto: {
+            connectAddress: string | null;
+            gameId: components["schemas"]["GameId"];
+            name: string;
+            state: components["schemas"]["PublicServerState"];
+            wake: {
+                available: boolean;
+                requiresTurnstile: boolean;
+            };
+        };
         WakerLoad: {
             assigned: number;
             location: components["schemas"]["LocationId"];
@@ -8169,6 +8235,84 @@ export interface operations {
             header?: never;
             path: {
                 label: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicWakeInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicWakeResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiPublicWakeToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WakeLinkStatusDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiPublicWakeToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
             };
             cookie?: never;
         };
@@ -12707,6 +12851,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameServerDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdWakeLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WakeLinkDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdWakeLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WakeLinkDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteApiServersIdWakeLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WakeLinkDto"];
                 };
             };
             /** @description Error (`ApiError`) */

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { wakeLinkApi } from "@/lib/wake-link";
 
 /** Refresh the server-rendered page while the server is starting or waking. */
 export function AutoRefresh({
@@ -29,15 +30,23 @@ export function AutoRefresh({
 	return null;
 }
 
-/** "Wake now" on the public page (v4 F12), behind Turnstile when configured. */
+/** A public status page (v4 F12), or the private wake link of a server (#49). */
+type WakeTarget = { label: string } | { token: string };
+
+const wakeTarget = (target: WakeTarget, turnstileToken?: string) =>
+	"token" in target
+		? wakeLinkApi.wake(target.token, turnstileToken)
+		: api.public.wake(target.label, turnstileToken);
+
+/** "Wake now" on a public page, behind Turnstile when configured. */
 export function WakeNow({
-	label,
 	requiresTurnstile,
 	siteKey,
+	target,
 }: {
-	label: string;
 	requiresTurnstile: boolean;
 	siteKey: string | null;
+	target: WakeTarget;
 }) {
 	const router = useRouter();
 	const [token, setToken] = useState<string | null>(null);
@@ -48,7 +57,7 @@ export function WakeNow({
 	const wake = useCallback(async () => {
 		setPending(true);
 		try {
-			const result = await api.public.wake(label, token ?? undefined);
+			const result = await wakeTarget(target, token ?? undefined);
 			setMessage(result.message);
 			if (result.status === "queued" || result.status === "already_waking") {
 				router.refresh();
@@ -63,7 +72,7 @@ export function WakeNow({
 				setResetKey((key) => key + 1);
 			}
 		}
-	}, [label, router, token]);
+	}, [router, target, token]);
 	return (
 		<div className="grid gap-3">
 			{needsToken && siteKey ? (

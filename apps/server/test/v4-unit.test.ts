@@ -25,7 +25,7 @@ import type {
 	DriverContext,
 	DriverServer,
 } from "../src/provisioner/drivers/types";
-import { publicState, renderBadge } from "../src/routes/public";
+import { renderBadge } from "../src/routes/public";
 import {
 	checkDomain,
 	type DomainResolver,

@@ -1,6 +1,6 @@
 ---
 title: Servers
-description: 'All 20 Servers routes of the Alchemy API: auth, permissions,
+description: 'All 23 Servers routes of the Alchemy API: auth, permissions,
   parameters, schemas and a request playground.'
 full: true
 _openapi:
@@ -57,6 +57,15 @@ _openapi:
         and location
       url: '#create-one-of-the-extra-servers-the-server-has-paid-for-on-the-same-plan-and-location'
     - depth: 2
+      title: Wake link of a server
+      url: '#wake-link-of-a-server'
+    - depth: 2
+      title: Create a new wake link (the old one stops working)
+      url: '#create-a-new-wake-link-the-old-one-stops-working'
+    - depth: 2
+      title: Turn the wake link off
+      url: '#turn-the-wake-link-off'
+    - depth: 2
       title: Create a paid server for an outside customer and get its checkout
         (partner key; honours Idempotency-Key)
       url: '#create-a-paid-server-for-an-outside-customer-and-get-its-checkout-partner-key-honours-idempotency-key'
@@ -110,6 +119,12 @@ _openapi:
       - content: Create one of the extra servers the server has paid for, on the same
           plan and location
         id: create-one-of-the-extra-servers-the-server-has-paid-for-on-the-same-plan-and-location
+      - content: Wake link of a server
+        id: wake-link-of-a-server
+      - content: Create a new wake link (the old one stops working)
+        id: create-a-new-wake-link-the-old-one-stops-working
+      - content: Turn the wake link off
+        id: turn-the-wake-link-off
       - content: Create a paid server for an outside customer and get its checkout
           (partner key; honours Idempotency-Key)
         id: create-a-paid-server-for-an-outside-customer-and-get-its-checkout-partner-key-honours-idempotency-key
@@ -156,6 +171,12 @@ _openapi:
       - content: 'Requires the server owner. Session only: API keys get `403
           session_required`. Added in API v7.'
         heading: create-one-of-the-extra-servers-the-server-has-paid-for-on-the-same-plan-and-location
+      - content: 'Requires permission: settings. Added in API v7.'
+        heading: wake-link-of-a-server
+      - content: 'Requires permission: settings. Added in API v7.'
+        heading: create-a-new-wake-link-the-old-one-stops-working
+      - content: 'Requires permission: settings. Added in API v7.'
+        heading: turn-the-wake-link-off
       - content: Added in API v7.
         heading: create-a-paid-server-for-an-outside-customer-and-get-its-checkout-partner-key-honours-idempotency-key
       - content: Added in API v7.
@@ -175,7 +196,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers","method":"get"},{"path":"/api/servers","method":"post"},{"path":"/api/servers/{id}","method":"get"},{"path":"/api/servers/{id}","method":"patch"},{"path":"/api/servers/{id}","method":"delete"},{"path":"/api/servers/{id}/addons/{addonId}","method":"post"},{"path":"/api/servers/{id}/addons/{addonId}","method":"delete"},{"path":"/api/servers/{id}/jobs","method":"get"},{"path":"/api/servers/{id}/jobs/{jobId}","method":"get"},{"path":"/api/servers/{id}/activity","method":"get"},{"path":"/api/servers/{id}/eula","method":"post"},{"path":"/api/servers/{id}/plan-addons","method":"get"},{"path":"/api/servers/{id}/plan-addons","method":"put"},{"path":"/api/servers/{id}/plan-addons/quote","method":"post"},{"path":"/api/servers/{id}/plan-addons/servers","method":"post"},{"path":"/api/partner/servers","method":"post"},{"path":"/api/partner/servers/{id}/cancel","method":"post"},{"path":"/api/partner/servers/{id}/resume","method":"post"},{"path":"/api/servers/{id}/unresponsive","method":"get"},{"path":"/api/servers/{id}/unresponsive","method":"put"}]} showTitle showDescription />
+      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers","method":"get"},{"path":"/api/servers","method":"post"},{"path":"/api/servers/{id}","method":"get"},{"path":"/api/servers/{id}","method":"patch"},{"path":"/api/servers/{id}","method":"delete"},{"path":"/api/servers/{id}/addons/{addonId}","method":"post"},{"path":"/api/servers/{id}/addons/{addonId}","method":"delete"},{"path":"/api/servers/{id}/jobs","method":"get"},{"path":"/api/servers/{id}/jobs/{jobId}","method":"get"},{"path":"/api/servers/{id}/activity","method":"get"},{"path":"/api/servers/{id}/eula","method":"post"},{"path":"/api/servers/{id}/plan-addons","method":"get"},{"path":"/api/servers/{id}/plan-addons","method":"put"},{"path":"/api/servers/{id}/plan-addons/quote","method":"post"},{"path":"/api/servers/{id}/plan-addons/servers","method":"post"},{"path":"/api/servers/{id}/wake-link","method":"get"},{"path":"/api/servers/{id}/wake-link","method":"post"},{"path":"/api/servers/{id}/wake-link","method":"delete"},{"path":"/api/partner/servers","method":"post"},{"path":"/api/partner/servers/{id}/cancel","method":"post"},{"path":"/api/partner/servers/{id}/resume","method":"post"},{"path":"/api/servers/{id}/unresponsive","method":"get"},{"path":"/api/servers/{id}/unresponsive","method":"put"}]} showTitle showDescription />
     </>
   );
 }

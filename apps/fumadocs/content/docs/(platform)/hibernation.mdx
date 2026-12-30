@@ -78,7 +78,28 @@ If the data center has no room for your server's size at that moment, see
 Scheduled tasks can also wake a server and put it to sleep at fixed times; see
 [Schedules](/docs/panel/schedules). With a
 [public status page](/docs/panel/public-status) and **Wake now** enabled, visitors
-can wake it from the page too.
+can wake it from the page too. A [wake link](#wake-link) does the same for your
+friends only.
+
+### Wake link
+
+Joining a sleeping server does not wake it in every game. With a wake link your
+friends can do it themselves, without an account:
+
+1. Open **Settings → Auto-sleep → Wake link** and click **Create link** (needs the
+   **Settings** permission).
+2. Send the link to your friends, for example in your Discord channel.
+3. They open it, see whether the server sleeps, and click **Wake now**. The page
+   shows the address to join.
+
+The link is private: only people who have it can find the page, and search engines
+do not list it. It shows the server's name, game, state and address, nothing else.
+Whoever has it can wake the server, and a running server costs what it always
+costs, so [auto-sleep](#auto-sleep) is a good match. Wakes are limited per visitor
+and per server.
+
+**New link** replaces the old one, which stops working at once. **Turn off link**
+removes it. A link also stops working when the server gets a new owner.
 
 ## Your connect address
 
@@ -209,7 +230,7 @@ the same Hetzner network zone (one EU waker serves fsn1, nbg1 and hel1). The wak
 | TF2 | Server browser: **[Sleeping] &lt;name&gt;** on map `sleeping` | `connect <address>`. The client is rejected with "Server is waking up, retry in ~60s" |
 | CS2 | Server browser: **[Sleeping] &lt;name&gt;** | `connect <address>`. The connection times out; retry after a minute |
 | Garry's Mod, Left 4 Dead 2 | Server browser: **[Sleeping] &lt;name&gt;** on map `sleeping` | `connect <address>`. The client is rejected with "Server is waking up, retry in ~60s" |
-| Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid | Nothing answers while the server sleeps | Joining does not wake them. Wake it from the panel, the mobile app, the API or a schedule |
+| Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid | Nothing answers while the server sleeps | Joining does not wake them. Wake it from the panel, the mobile app, a [wake link](#wake-link), the API or a schedule |
 
 Server-list pings, A2S queries and master-server crawlers **never** wake a server.
 Only a real join attempt does.

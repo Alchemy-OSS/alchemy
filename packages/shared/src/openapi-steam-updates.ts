@@ -1,6 +1,7 @@
 import type { ApiRoute } from "./openapi";
 import { CUSTOM_IMAGE_ROUTES } from "./openapi-custom-image";
 import { FASTDL_ROUTES } from "./openapi-fastdl";
+import { WAKE_LINK_ROUTES } from "./openapi-wake-link";
 import {
 	SteamUpdateNowResponseSchema,
 	SteamUpdatesDtoSchema,
@@ -49,4 +50,5 @@ export const STEAM_UPDATE_ROUTES: readonly ApiRoute[] = [
 	},
 	...CUSTOM_IMAGE_ROUTES,
 	...FASTDL_ROUTES,
+	...WAKE_LINK_ROUTES,
 ];
