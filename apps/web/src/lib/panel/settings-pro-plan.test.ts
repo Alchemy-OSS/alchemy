@@ -137,11 +137,7 @@ describe("billing period", () => {
 
 	test("a server suspended for its payment does not renew", () => {
 		expect(
-			billingPeriodText(
-				{ ...running(billing), status: "suspended" },
-				day,
-				now
-			)
+			billingPeriodText({ ...running(billing), status: "suspended" }, day, now)
 		).toBe(" · not paid");
 	});
 });

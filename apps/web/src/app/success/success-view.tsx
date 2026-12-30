@@ -203,9 +203,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 		queryFn: () => api.getServer(serverId),
 		queryKey: queryKeys.server(serverId),
 		refetchInterval: (query) =>
-			query.state.data && isSettled(query.state.data)
-				? false
-				: POLL_MS,
+			query.state.data && isSettled(query.state.data) ? false : POLL_MS,
 	});
 
 	if (server.isError) {
