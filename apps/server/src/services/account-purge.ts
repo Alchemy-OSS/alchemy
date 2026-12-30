@@ -19,7 +19,6 @@ import { TrialClaim } from "@alchemy/db/models/trial-claim.model";
 import { UsageMinimum } from "@alchemy/db/models/usage-minimum.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { WaitlistEntry } from "@alchemy/db/models/waitlist-entry.model";
-import { DELETED_USER_NAME } from "@alchemy/shared/account-deletion";
 import mongoose from "mongoose";
 
 import {
@@ -35,6 +34,10 @@ import {
 } from "../billing/polar-own-customer";
 import { alchemyProductIds } from "../billing/polar-shared-customer";
 import { createLogger } from "../lib/logger";
+import {
+	anonymizeActivity,
+	deleteVerifications,
+} from "./account-purge-activity";
 import { findSessionUser } from "./users";
 
 /**
@@ -44,13 +47,6 @@ import { findSessionUser } from "./users";
  */
 
 const log = createLogger("account-deletion");
-
-const SFTP_LOGIN_MESSAGE = "SFTP login";
-const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
-
-function escapeRegExp(text: string): string {
-	return text.replace(REGEX_SPECIAL, "\\$&");
-}
 
 /**
  * The Alchemy subscriptions among `running` that are this account's to end.
@@ -156,57 +152,9 @@ async function deletePolarCustomer(
 }
 
 /**
- * Remove the user's email and SFTP addresses from activity entries:
- * their own SFTP logins lose the address, and entries on other owners'
- * servers that name the email ("Invited bob@x.com") get the placeholder.
- */
-async function redactActivity(
-	userId: string,
-	email: string | null
-): Promise<void> {
-	await ActivityLog.updateMany(
-		{ type: "sftp.login", userId },
-		{
-			$set: { message: SFTP_LOGIN_MESSAGE },
-			// #71: newer entries keep the address in `ip`.
-			$unset: { ip: "", "metadata.remoteIp": "", userAgent: "" },
-		}
-	).exec();
-	await ActivityLog.updateMany(
-		{ "metadata.memberUserId": userId },
-		{ $unset: { "metadata.memberUserId": "" } }
-	).exec();
-	if (!email) {
-		return;
-	}
-	const pattern = new RegExp(escapeRegExp(email), "gi");
-	const named = await ActivityLog.find({
-		message: { $options: "i", $regex: escapeRegExp(email) },
-	})
-		.select({ message: 1 })
-		.lean()
-		.exec();
-	if (named.length === 0) {
-		return;
-	}
-	await ActivityLog.bulkWrite(
-		named.map((entry) => ({
-			updateOne: {
-				filter: { _id: entry._id },
-				update: {
-					$set: {
-						message: entry.message.replace(pattern, DELETED_USER_NAME),
-					},
-				},
-			},
-		}))
-	);
-}
-
-/**
  * Delete the user and its personal data; activity entries are kept for
  * the other members of shared servers but anonymized (`userId: null`,
- * actor {@link DELETED_USER_NAME}, no email or SFTP address). `products`
+ * actor "Deleted user", no email, IP address or browser). `products`
  * (`POLAR_PRODUCTS`) tells Alchemy's subscriptions from other products'.
  */
 export async function purgeAccount(
@@ -222,18 +170,7 @@ export async function purgeAccount(
 		.lean()
 		.exec();
 	const serverIds = servers.map((server) => server._id);
-	await redactActivity(userId, email);
-	await ActivityLog.updateMany(
-		{ userId },
-		{
-			$set: {
-				actorType: "system",
-				keyId: null,
-				"metadata.actorName": DELETED_USER_NAME,
-				userId: null,
-			},
-		}
-	).exec();
+	await anonymizeActivity(userId, email);
 	await Promise.all([
 		ActivityLog.deleteMany({ serverId: { $in: serverIds } }).exec(),
 		// v7 P1: crash incidents go with the server (not exported: server data).
@@ -260,14 +197,7 @@ export async function purgeAccount(
 		...(email
 			? [
 					WaitlistEntry.deleteMany({ email }).exec(),
-					// Better Auth verification tokens (identifier = email or contains it).
-					db.collection("verification").deleteMany({
-						$or: [
-							{ identifier: email },
-							{ identifier: { $options: "i", $regex: escapeRegExp(email) } },
-							{ value: userId },
-						],
-					}),
+					deleteVerifications(userId, email),
 				]
 			: []),
 	]);
