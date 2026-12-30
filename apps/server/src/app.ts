@@ -28,7 +28,7 @@ import {
 } from "./lib/client-capabilities";
 import { clientIp } from "./lib/client-ip";
 import { CORS_ALLOW_HEADERS } from "./lib/cors-headers";
-import { errorBody, toApiHttpError } from "./lib/errors";
+import { errorBody, retryAfterOf, toApiHttpError } from "./lib/errors";
 import { compressJson, serverTiming, timed } from "./lib/http-speed";
 import { activeLogDrain, composeDrains } from "./lib/log-drains";
 import { createLogger } from "./lib/logger";
@@ -197,12 +197,9 @@ export function createApp(deps: AppDeps) {
 				userAgent: c.req.header("user-agent")?.slice(0, 300),
 			});
 		}
-		if (http.status === 429 || http.status === 503) {
-			const retry = (http.details as { retryAfterSeconds?: number } | undefined)
-				?.retryAfterSeconds;
-			if (retry) {
-				c.header("Retry-After", String(retry));
-			}
+		const retry = retryAfterOf(http);
+		if (retry) {
+			c.header("Retry-After", String(retry));
 		}
 		return c.json(
 			errorBody(http.code, http.message, http.details),

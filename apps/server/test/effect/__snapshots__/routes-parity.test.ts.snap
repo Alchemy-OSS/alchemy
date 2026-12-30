@@ -44,7 +44,7 @@ exports[`catalog GET /api/catalog with and without client capabilities 1`] = `
   "location": null,
   "retryAfter": null,
   "status": 200,
-  "vary": "X-Alchemy-Client-Capabilities, Origin, Accept-Encoding",
+  "vary": "X-Alchemy-Client-Capabilities, Authorization, x-api-key, Origin, Accept-Encoding",
 }
 `;
 
@@ -56,7 +56,7 @@ exports[`catalog GET /api/catalog with and without client capabilities 2`] = `
   "location": null,
   "retryAfter": null,
   "status": 200,
-  "vary": "X-Alchemy-Client-Capabilities, Origin, Accept-Encoding",
+  "vary": "X-Alchemy-Client-Capabilities, Authorization, x-api-key, Origin, Accept-Encoding",
 }
 `;
 

@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { describe, expect, spyOn } from "bun:test";
 import { toObjectId } from "@alchemy/db/ids";
 import { AccountDeletion } from "@alchemy/db/models/account-deletion.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";

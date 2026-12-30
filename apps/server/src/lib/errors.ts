@@ -61,6 +61,15 @@ export const serviceUnavailable = (
 	details?: { retryAfterSeconds: number }
 ) => new ApiHttpError(503, code, message, details);
 
+/** What `Retry-After` says for this error, if a second try can help. */
+export function retryAfterOf(error: ApiHttpError): number | undefined {
+	if (error.status !== 429 && error.status !== 503) {
+		return;
+	}
+	return (error.details as { retryAfterSeconds?: number } | undefined)
+		?.retryAfterSeconds;
+}
+
 const RPC_STATUS: Record<RpcErrorCode, ContentfulStatusCode> = {
 	agent_offline: 503,
 	already_exists: 409,
