@@ -189,6 +189,13 @@ too.
   were removed from the server or lost a permission a step needs, the run is
   skipped and the schedule is disabled with **Disabled: creator lost permission**
   (a `schedule.failed` [notification](/docs/panel/notifications) is sent).
-  Re-enabling it makes you its creator.
+  Re-enabling it makes you its creator. The access is checked again before every
+  later step and during waits, so a run stops when its creator loses access.
+- **Changing the steps makes you the creator.** A new name or time does not.
+- **Run now** uses your permissions, not the creator's. If other schedules run
+  after this one, you need the permissions for their steps too.
+- When Alchemy restarts for an update during a wait or between two steps, the run
+  continues where it stopped, and its log says so. If that takes more than 15
+  minutes, the run is marked **failed**.
 
 See the [Schedules API](/docs/api/schedules) to manage them from scripts.

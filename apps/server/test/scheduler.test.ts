@@ -328,11 +328,11 @@ describe("scheduler (mongo)", () => {
 			{ enabled: false, nextRunAt: null }
 		);
 		const scheduler = new Scheduler(deps, { instanceId: "x" });
-		const running = await scheduler.runNow(schedule._id.toString(), "member");
+		const running = await scheduler.runNow(schedule._id.toString(), "owner");
 		expect(running.lastRun?.status).toBe("running");
 		expect(running.lastRun?.trigger).toBe("manual");
 		await expect(
-			scheduler.runNow(schedule._id.toString(), "member")
+			scheduler.runNow(schedule._id.toString(), "owner")
 		).rejects.toMatchObject({ code: "busy", status: 409 });
 		await scheduler.drain();
 		const doc = await Schedule.findOne({}).exec();

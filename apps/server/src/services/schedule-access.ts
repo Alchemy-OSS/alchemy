@@ -10,8 +10,10 @@ import {
 } from "@alchemy/shared/schedules";
 
 import type { ServerBus } from "../realtime/bus";
+import { unlocked } from "../scheduler/claims";
 import { accessForUser, findMembership } from "./access";
 import { logActivity } from "./activity";
+import { stepsChanged } from "./schedule-chain";
 import { findUsers } from "./users";
 
 /**
@@ -47,6 +49,28 @@ export async function creatorAccess(
 	return accessForUser(server, membership, creatorId);
 }
 
+/**
+ * Whether an edit makes the editor the schedule's creator, so its runs use
+ * their permissions: they changed the steps, or (v3 H6) they re-arm a
+ * schedule whose creator lost the permissions.
+ */
+export async function editorTakesOver(
+	server: Parameters<typeof creatorAccess>[0],
+	schedule: { steps: readonly ScheduleStep[]; userId: string },
+	edit: { enabled: boolean; steps: readonly ScheduleStep[]; userId: string }
+): Promise<boolean> {
+	if (schedule.userId === edit.userId) {
+		return false;
+	}
+	if (stepsChanged(schedule.steps, edit.steps)) {
+		return true;
+	}
+	return (
+		edit.enabled &&
+		!creatorMayRun(await creatorAccess(server, schedule.userId), edit.steps)
+	);
+}
+
 /** Publish schedule frames with the creator resolved. */
 export async function publishSchedules(
 	bus: Pick<ServerBus, "publish">,
@@ -68,7 +92,8 @@ export async function publishSchedules(
  * A member was removed or their permissions shrank (v3 H6): disable every
  * enabled schedule they created whose steps they may no longer run, then
  * log `schedules.disabled_on_revoke`. `access` is the member's new access
- * (null when removed). Returns the disabled schedules.
+ * (null when removed). A run in progress ends itself at its next check and
+ * then records the reason. Returns the disabled schedules.
  */
 export async function disableSchedulesOnRevoke(
 	deps: { bus: Pick<ServerBus, "publish"> },
@@ -100,11 +125,19 @@ export async function disableSchedulesOnRevoke(
 		if (creatorMayRun(input.access, schedule.steps)) {
 			continue;
 		}
-		const updated = await Schedule.findOneAndUpdate(
-			{ _id: schedule._id, enabled: true },
-			{ $set: { enabled: false, lastRun, nextRunAt: null } },
+		const off = { enabled: false, nextRunAt: null };
+		const idle = await Schedule.findOneAndUpdate(
+			{ _id: schedule._id, enabled: true, ...unlocked(now) },
+			{ $set: { ...off, lastRun } },
 			{ returnDocument: "after" }
 		).exec();
+		const updated =
+			idle ??
+			(await Schedule.findOneAndUpdate(
+				{ _id: schedule._id, enabled: true },
+				{ $set: off },
+				{ returnDocument: "after" }
+			).exec());
 		if (updated) {
 			disabled.push(updated);
 		}

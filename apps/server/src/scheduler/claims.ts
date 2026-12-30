@@ -7,10 +7,14 @@ const log = createLogger("scheduler");
 /** Trigger kinds the trigger engine starts; the tick never claims them. */
 export const ENGINE_KINDS: readonly EngineTriggerKind[] = ["event", "after"];
 
-/** Filter matching schedules whose lock is free (or expired). */
+/**
+ * Filter matching schedules without a run: the lock is free (or expired)
+ * and no run is parked for the next instance (see parked-runs.ts).
+ */
 export function unlocked(now: Date) {
 	return {
 		$or: [{ lockedUntil: null }, { lockedUntil: { $lt: now } }],
+		parked: null,
 	};
 }
 

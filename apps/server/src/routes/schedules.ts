@@ -36,11 +36,11 @@ import {
 import { triggerNextRun, validateCron } from "../scheduler/cron";
 import { assertPermission } from "../services/access";
 import { logActivity } from "../services/activity";
+import { editorTakesOver, publishSchedules } from "../services/schedule-access";
 import {
-	creatorAccess,
-	creatorMayRun,
-	publishSchedules,
-} from "../services/schedule-access";
+	assertMayStartFollowers,
+	startChanged,
+} from "../services/schedule-chain";
 import { assertTriggerOnSave } from "../services/schedule-triggers";
 import { requireUser } from "../services/session";
 import { findUser, findUsers } from "../services/users";
@@ -226,16 +226,15 @@ export function createScheduleRoutes(deps: AppDeps) {
 				const input = yield* jsonBody(UpdateScheduleInputSchema);
 				// Stored steps count too: re-enabling or re-timing a schedule re-arms
 				// steps someone else may have written.
-				yield* attemptSync(() =>
-					assertStepPermissions(access, input.steps ?? schedule.steps)
-				);
+				const steps = input.steps ?? schedule.steps;
+				yield* attemptSync(() => assertStepPermissions(access, steps));
 				if (input.steps) {
-					const { steps } = input;
 					yield* attemptSync(() => assertStepsFitGame(server.gameId, steps));
 				}
 				const next = {
 					cron: input.cron ?? schedule.cron,
 					enabled: input.enabled ?? schedule.enabled,
+					steps,
 					timezone: input.timezone ?? schedule.timezone,
 					trigger: input.trigger ?? schedule.trigger,
 				};
@@ -251,23 +250,25 @@ export function createScheduleRoutes(deps: AppDeps) {
 						stored: schedule,
 					})
 				);
+				if (next.enabled && startChanged(schedule, next)) {
+					yield* attempt(() =>
+						assertMayStartFollowers(access, {
+							scheduleId: schedule._id.toString(),
+							serverId,
+						})
+					);
+				}
 				const set: Record<string, unknown> = {
 					...Object.fromEntries(
 						Object.entries(input).filter(([, value]) => value !== undefined)
 					),
 					nextRunAt: computeNextRunAt(next),
 				};
-				// v3 H6: a schedule disabled because its creator lost permissions is
-				// re-armed by the editor (who holds them, checked above): they become
-				// its creator, so its runs are checked against their access.
-				if (
-					schedule.userId !== user.id &&
-					next.enabled &&
-					!creatorMayRun(
-						yield* attempt(() => creatorAccess(server, schedule.userId)),
-						input.steps ?? schedule.steps
-					)
-				) {
+				// The editor holds the permissions of the steps (checked above).
+				const takesOver = yield* attempt(() =>
+					editorTakesOver(server, schedule, { ...next, userId: user.id })
+				);
+				if (takesOver) {
 					set.userId = user.id;
 				}
 				const updated = yield* attempt(() =>
@@ -342,10 +343,16 @@ export function createScheduleRoutes(deps: AppDeps) {
 			Effect.gen(function* () {
 				const c = yield* HonoContext;
 				const user = yield* CurrentUser;
-				const { access } = yield* CurrentServer;
+				const { access, serverId } = yield* CurrentServer;
 				const { scheduler } = yield* Deps;
 				const schedule = yield* currentSchedule;
 				yield* attemptSync(() => assertStepPermissions(access, schedule.steps));
+				yield* attempt(() =>
+					assertMayStartFollowers(access, {
+						scheduleId: schedule._id.toString(),
+						serverId,
+					})
+				);
 				const running = yield* attempt(() =>
 					scheduler.runNow(schedule._id.toString(), user.id)
 				);

@@ -169,10 +169,12 @@ describe("v7 M12: scheduler steps", () => {
 		);
 	});
 
-	itMongo("an abort interrupts a wait and skips the rest", async () => {
+	itMongo("a shutdown in a wait or between steps parks the run", async () => {
 		const server = await createGameServer("owner");
 		const controller = new AbortController();
-		const running = run(
+		const startedAt = Date.now();
+		setTimeout(() => controller.abort(), 20);
+		const { lines, outcome } = await run(
 			fake(),
 			server._id.toString(),
 			[
@@ -181,20 +183,45 @@ describe("v7 M12: scheduler steps", () => {
 			],
 			{ signal: controller.signal }
 		);
-		controller.abort();
-		const { lines, outcome } = await running;
-		expect(outcome.status).toBe("failed");
-		expect(lines).toEqual([
-			"[1/2] wait: failed: Interrupted",
-			"1 remaining step skipped",
-		]);
+		expect(outcome.parked).toMatchObject({ stepIndex: 0, waiting: true });
+		// The wait keeps its end time.
+		expect(outcome.parked?.resumeAt.getTime()).toBeGreaterThanOrEqual(
+			startedAt + 60_000
+		);
+		expect(lines).toEqual([]);
 		const before = await run(
 			fake(),
 			server._id.toString(),
 			[{ command: "say hi", type: "command" }],
 			{ signal: controller.signal }
 		);
-		expect(before.lines).toEqual(["[1/1] command: not run (interrupted)"]);
+		expect(before.outcome.parked).toMatchObject({
+			stepIndex: 0,
+			waiting: false,
+		});
+		expect(before.lines).toEqual([]);
+
+		// A finished step is not repeated: the run goes on with the next one.
+		const during = new AbortController();
+		const f = fake();
+		f.handlers["console.command"] = () => {
+			during.abort();
+			return { ok: true };
+		};
+		const between = await run(
+			f,
+			server._id.toString(),
+			[
+				{ command: "say one", type: "command" },
+				{ command: "say two", type: "command" },
+			],
+			{ signal: during.signal }
+		);
+		expect(between.outcome.parked).toMatchObject({
+			stepIndex: 1,
+			waiting: false,
+		});
+		expect(between.lines).toEqual(["[1/2] command: say one"]);
 	});
 
 	itMongo("onlyWhenEmpty, power, command and a deleted server", async () => {

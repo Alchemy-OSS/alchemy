@@ -28,6 +28,7 @@ import {
 import { badRequest, conflict } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { onceRunAt } from "../scheduler/cron";
+import { chainCheckNeeded } from "./schedule-chain";
 
 const log = createLogger("schedule.triggers");
 
@@ -402,7 +403,11 @@ export async function assertTriggerOnSave(input: {
 	name: string;
 	serverId: string;
 	/** The stored schedule; null when creating. */
-	stored: { _id: { toString: () => string }; trigger?: unknown } | null;
+	stored: {
+		_id: { toString: () => string };
+		enabled?: boolean;
+		trigger?: unknown;
+	} | null;
 	timezone: string;
 	now?: Date;
 	nodes?: ChainNode[];
@@ -415,7 +420,8 @@ export async function assertTriggerOnSave(input: {
 			? input.stored?.trigger
 			: input.input.trigger
 	);
-	if (trigger?.kind === "after") {
+	const next = { enabled: input.enabled, trigger };
+	if (trigger?.kind === "after" && chainCheckNeeded(input.stored, next)) {
 		const problem = checkAfterChain(
 			input.nodes ?? (await chainNodes(input.serverId)),
 			{

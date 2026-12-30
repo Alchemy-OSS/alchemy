@@ -22,6 +22,27 @@ export interface ScheduleLastRun {
 	trigger: "schedule" | "manual";
 }
 
+/** A run stopped by a control plane restart; the next tick goes on with it. */
+export interface ScheduleParkedRun {
+	/** `enabled` when the run was parked (off already for "once" runs). */
+	armed: boolean;
+	/** What started a triggered run; null for clock and manual runs. */
+	cause: string | null;
+	/** "after" links that led to this run. */
+	depth: number;
+	/** End of the interrupted wait, or the moment of the stop. */
+	resumeAt: Date;
+	/** User whose permissions the run uses. */
+	runAs: string;
+	skippedBackups: number;
+	/** Step to go on with. */
+	stepIndex: number;
+	/** Steps of this run; a later edit does not change them. */
+	steps: ScheduleStep[];
+	/** Stopped inside the wait step at `stepIndex`. */
+	waiting: boolean;
+}
+
 /** A scheduled task of a game server (F2). */
 export interface ScheduleFields {
 	createdAt: Date;
@@ -37,6 +58,8 @@ export interface ScheduleFields {
 	/** Next fire time; null while disabled. Advanced when a run is claimed. */
 	nextRunAt: Date | null;
 	onlyWhenEmpty: boolean;
+	/** Internal: set while a run waits for the next instance; never in a DTO. */
+	parked?: ScheduleParkedRun | null;
 	serverId: Types.ObjectId;
 	/** Validated with `ScheduleStepSchema` before every write. */
 	steps: ScheduleStep[];
@@ -83,6 +106,7 @@ const scheduleSchema = new Schema<ScheduleFields>(
 		name: { maxlength: 64, required: true, trim: true, type: String },
 		nextRunAt: { default: null, type: Date },
 		onlyWhenEmpty: { default: false, type: Boolean },
+		parked: { default: null, type: Schema.Types.Mixed },
 		serverId: {
 			ref: "GameServer",
 			required: true,

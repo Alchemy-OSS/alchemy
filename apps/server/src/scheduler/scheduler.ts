@@ -1,10 +1,7 @@
 import { hostname } from "node:os";
 
-import { toScheduleDto, type UserSummary } from "@alchemy/db/dto";
 import { isObjectIdString } from "@alchemy/db/ids";
-import { GameServer } from "@alchemy/db/models/game-server.model";
 import { Schedule, type ScheduleDoc } from "@alchemy/db/models/schedule.model";
-import { triggerKindOf } from "@alchemy/shared/schedule-triggers";
 import {
 	MIN_SCHEDULE_INTERVAL_MS,
 	type ScheduleRunStatus,
@@ -13,18 +10,20 @@ import {
 import { conflict, notFound, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "../services/activity";
-import { creatorAccess, creatorMayRun } from "../services/schedule-access";
+import { publishSchedules } from "../services/schedule-access";
 import {
 	type EngineTriggerKind,
 	ScheduleTriggerEngine,
 	scheduleTriggerEngine,
 	setScheduleTriggerEngine,
 } from "../services/schedule-triggers";
-import { findUser } from "../services/users";
-import { ENGINE_KINDS, nextSlot, unlocked } from "./claims";
-import { missedBefore, skipMissedRuns } from "./missed-runs";
+import { unlocked } from "./claims";
+import { claimDue, type RunStart } from "./due-runs";
+import { skipMissedRuns } from "./missed-runs";
+import { claimParked, parkedRunEnd, parkRun } from "./parked-runs";
+import { RunLog } from "./run-log";
+import { endWithoutRights, mayRun } from "./run-rights";
 import {
-	appendLog,
 	DEFAULT_STEP_TIMINGS,
 	runSteps,
 	type StepDeps,
@@ -37,8 +36,6 @@ const DEFAULT_TICK_MS = 15_000;
 /** Run lock lease; refreshed by the heartbeat while the run is active. */
 export const SCHEDULE_LEASE_MS = 2 * 60_000;
 const HEARTBEAT_MS = 30_000;
-/** Publish + persist the log every N lines (and on every status change). */
-const LOG_FLUSH_LINES = 10;
 const MAX_CLAIMS_PER_TICK = 50;
 
 export interface SchedulerOptions {
@@ -53,15 +50,17 @@ interface ActiveRun {
 	done: Promise<void>;
 }
 
-/** A run started by a batch 2 trigger (event, "after" or once). */
-interface TriggeredRun {
-	/** Plain words for what started it ("When the server starts"). */
-	cause: string;
-	/** "after" links that led to this run (0 when none). */
-	depth: number;
+/** The log a run begins with: what started it, or its log before a restart. */
+function openingLog(
+	schedule: ScheduleDoc,
+	{ parked, triggered }: RunStart
+): string {
+	if (parked) {
+		return schedule.lastRun?.log ?? "";
+	}
+	// Batch 2: say what started a triggered run.
+	return triggered ? `Started: ${triggered.cause}` : "";
 }
-
-const ONCE_CAUSE = "Once at the set time; this schedule is now switched off";
 
 /**
  * Runs scheduled tasks (F2). Each tick atomically claims due schedules
@@ -79,7 +78,7 @@ export class Scheduler {
 	private readonly active = new Map<string, ActiveRun>();
 	private timer: ReturnType<typeof setInterval> | null = null;
 	private heartbeat: ReturnType<typeof setInterval> | null = null;
-	private ticking = false;
+	private ticking: Promise<number> | null = null;
 	private closing = false;
 	/** Batch 2: turns server events and run ends into triggered runs. */
 	private triggers: ScheduleTriggerEngine | null = null;
@@ -121,7 +120,7 @@ export class Scheduler {
 		this.tick().catch(() => undefined);
 	}
 
-	/** Stop claiming; running runs are interrupted after their current step. */
+	/** Stop claiming; running runs are parked (or interrupted in a step). */
 	async stop(): Promise<void> {
 		this.closing = true;
 		if (this.timer) {
@@ -138,6 +137,8 @@ export class Scheduler {
 		for (const run of this.active.values()) {
 			run.abort.abort();
 		}
+		// A run claimed by this last tick is parked at once (see launch).
+		await this.ticking?.catch(() => undefined);
 		await this.drain();
 		if (this.heartbeat) {
 			clearInterval(this.heartbeat);
@@ -159,28 +160,30 @@ export class Scheduler {
 		if (this.ticking || this.closing) {
 			return 0;
 		}
-		this.ticking = true;
-		let started = 0;
+		this.ticking = this.runTick(now);
 		try {
-			for (let i = 0; i < MAX_CLAIMS_PER_TICK; i += 1) {
-				const claimed = await this.claimDue(now);
-				if (!claimed) {
-					break;
-				}
-				this.launch(
-					claimed,
-					undefined,
-					triggerKindOf(claimed.trigger) === "once"
-						? { cause: ONCE_CAUSE, depth: 0 }
-						: undefined
-				);
-				started += 1;
-			}
-			await skipMissedRuns(this.deps.bus, now);
-			this.lastTickAt = new Date();
+			return await this.ticking;
 		} finally {
-			this.ticking = false;
+			this.ticking = null;
 		}
+	}
+
+	private async runTick(now: Date): Promise<number> {
+		let started = 0;
+		while (started < MAX_CLAIMS_PER_TICK && !this.closing) {
+			const lock = {
+				lockedBy: this.instanceId,
+				lockedUntil: new Date(now.getTime() + this.leaseMs),
+			};
+			const claimed = (await claimParked(lock)) ?? (await claimDue(lock, now));
+			if (!claimed) {
+				break;
+			}
+			this.launch(claimed.schedule, claimed.start);
+			started += 1;
+		}
+		await skipMissedRuns(this.deps.bus, now);
+		this.lastTickAt = new Date();
 		return started;
 	}
 
@@ -219,7 +222,7 @@ export class Scheduler {
 			}
 			throw notFound("Schedule not found");
 		}
-		this.launch(claimed, userId);
+		this.launch(claimed, { manualUserId: userId });
 		return claimed;
 	}
 
@@ -291,66 +294,19 @@ export class Scheduler {
 			}
 			return false;
 		}
-		this.launch(claimed, undefined, {
-			cause: input.cause,
-			depth: input.depth,
+		this.launch(claimed, {
+			triggered: { cause: input.cause, depth: input.depth },
 		});
 		return true;
 	}
 
-	/** Atomically claim the oldest due schedule still in its grace (or null). */
-	private async claimDue(now: Date): Promise<ScheduleDoc | null> {
-		const candidate = await Schedule.findOne({
-			enabled: true,
-			nextRunAt: { $gte: missedBefore(now), $lte: now },
-			...unlocked(now),
-			// Event and "after" schedules never run from the clock (batch 2).
-			"trigger.kind": { $nin: [...ENGINE_KINDS] },
-		})
-			.sort({ nextRunAt: 1 })
-			.select({ cron: 1, nextRunAt: 1, timezone: 1, trigger: 1 })
-			.lean()
-			.exec();
-		if (!candidate) {
-			return null;
-		}
-		// Null for a "once" schedule: the claim below switches it off.
-		const next = nextSlot(candidate, now);
-		return Schedule.findOneAndUpdate(
-			{
-				_id: candidate._id,
-				enabled: true,
-				nextRunAt: candidate.nextRunAt,
-				...unlocked(now),
-				"trigger.kind": { $nin: [...ENGINE_KINDS] },
-			},
-			{
-				$set: {
-					lastRun: {
-						finishedAt: null,
-						log: "",
-						startedAt: now,
-						status: "running",
-						trigger: "schedule",
-					},
-					lockedBy: this.instanceId,
-					lockedUntil: new Date(now.getTime() + this.leaseMs),
-					nextRunAt: next,
-					...(next ? {} : { enabled: false }),
-				},
-			},
-			{ returnDocument: "after" }
-		).exec();
-	}
-
-	private launch(
-		schedule: ScheduleDoc,
-		manualUserId?: string,
-		triggered?: TriggeredRun
-	): void {
+	private launch(schedule: ScheduleDoc, start: RunStart): void {
 		const id = schedule._id.toString();
 		const abort = new AbortController();
-		const done = this.execute(schedule, abort.signal, manualUserId, triggered)
+		if (this.closing) {
+			abort.abort();
+		}
+		const done = this.execute(schedule, abort.signal, start)
 			.catch((error) =>
 				log.error("schedule run crashed", {
 					error: errorMessage(error),
@@ -369,136 +325,101 @@ export class Scheduler {
 		return this.tickMs;
 	}
 
-	private publish(
-		doc: ScheduleDoc | null,
-		creator: UserSummary | null = null
-	): void {
-		if (doc) {
-			this.deps.bus.publish(doc.serverId.toString(), {
-				schedule: toScheduleDto(doc, creator),
-				type: "schedule",
-			});
-		}
-	}
-
-	/**
-	 * v3 H6: before every run, the creator must still hold every permission
-	 * the steps need. Otherwise the run is skipped with reason
-	 * `creator_lost_permission`, the schedule disabled and the lock released.
-	 * Returns true when the run may go ahead.
-	 */
-	private async checkCreator(
-		schedule: ScheduleDoc,
-		creator: UserSummary | null
-	): Promise<boolean> {
-		const server = await GameServer.findById(schedule.serverId)
-			.select({ status: 1, userId: 1 })
-			.lean()
-			.exec();
-		// A missing server is reported by the steps ("Server no longer exists").
-		if (!server) {
-			return true;
-		}
-		const access = await creatorAccess(server, schedule.userId);
-		if (creatorMayRun(access, schedule.steps)) {
-			return true;
-		}
-		const message = `Skipped and disabled: ${creator?.name ?? "the creator"} no longer has the permissions this schedule needs`;
-		const skipped = await Schedule.findOneAndUpdate(
-			{ _id: schedule._id, lockedBy: this.instanceId },
-			{
-				$set: {
-					enabled: false,
-					"lastRun.finishedAt": new Date(),
-					"lastRun.log": message,
-					"lastRun.reason": "creator_lost_permission",
-					"lastRun.status": "skipped",
-					lockedBy: null,
-					lockedUntil: null,
-					nextRunAt: null,
-				},
-			},
-			{ returnDocument: "after" }
-		).exec();
-		this.publish(skipped, creator);
-		await logActivity({
-			message: `Schedule "${schedule.name}" disabled: its creator lost the permissions to run it`,
-			metadata: {
-				createdBy: schedule.userId,
-				reason: "creator_lost_permission",
-				scheduleId: schedule._id.toString(),
-				status: "skipped",
-			},
-			serverId: schedule.serverId.toString(),
-			type: "schedule.disabled",
-			userId: null,
-		});
-		return false;
-	}
-
 	private async execute(
 		schedule: ScheduleDoc,
 		signal: AbortSignal,
-		manualUserId?: string,
-		triggered?: TriggeredRun
+		start: RunStart
 	): Promise<void> {
+		const { manualUserId, parked } = start;
+		const { instanceId } = this;
+		const { bus } = this.deps;
 		const id = schedule._id;
 		const serverId = schedule.serverId.toString();
-		const trigger = schedule.lastRun?.trigger ?? "schedule";
-		// Batch 2: say what started a triggered run on the first log line.
-		let text = triggered ? `Started: ${triggered.cause}` : "";
-		let pendingLines = 0;
-		let flushing: Promise<void> = Promise.resolve();
-		const creator = await findUser(schedule.userId);
-		if (!(await this.checkCreator(schedule, creator))) {
+		// v3 H6: the run needs this user's permissions, now and before each step.
+		const runAs = parked?.runAs ?? manualUserId ?? schedule.userId;
+		const steps = parked?.steps ?? schedule.steps;
+		const runLog = new RunLog(
+			{ bus, id, instanceId },
+			openingLog(schedule, start)
+		);
+		const mayGoOn = () => mayRun(serverId, runAs, steps);
+		const endLost = (begun: boolean) =>
+			endWithoutRights(bus, {
+				begun,
+				instanceId,
+				log: runLog.text,
+				manual: manualUserId !== undefined,
+				runAs,
+				schedule,
+			});
+		if (!(await mayGoOn())) {
+			await endLost(parked !== undefined);
 			return;
 		}
-		this.publish(schedule, creator);
-
-		const flush = () => {
-			const snapshot = text;
-			flushing = flushing.then(async () => {
-				const doc = await Schedule.findOneAndUpdate(
-					{ _id: id, lockedBy: this.instanceId },
-					{ $set: { "lastRun.log": snapshot } },
-					{ returnDocument: "after" }
-				).exec();
-				this.publish(doc, creator);
-			});
-			return flushing;
-		};
-
+		await publishSchedules(bus, [schedule]);
+		const ended = parked && parkedRunEnd(schedule.enabled, parked);
+		if (ended) {
+			runLog.add(ended.line);
+			await this.finish(schedule, start, ended.status, runLog);
+			return;
+		}
+		if (parked) {
+			runLog.add("Continued after a platform restart");
+		}
 		const outcome = await runSteps(
 			{
 				deps: this.deps,
-				log: (line) => {
-					text = appendLog(text, line);
-					pendingLines += 1;
-					if (pendingLines >= LOG_FLUSH_LINES) {
-						pendingLines = 0;
-						flush().catch(() => undefined);
-					}
-				},
+				log: (line) => runLog.add(line),
+				mayGoOn,
 				signal,
 				timings: this.timings,
 			},
 			{
+				from: parked,
 				id: id.toString(),
 				name: schedule.name,
 				onlyWhenEmpty: schedule.onlyWhenEmpty,
 				serverId,
-				steps: schedule.steps,
+				steps,
 				timezone: schedule.timezone,
 			}
 		);
-		await flushing.catch(() => undefined);
-		const status: ScheduleRunStatus = outcome.status;
+		await runLog.settled();
+		if (outcome.lostRights) {
+			await endLost(true);
+			return;
+		}
+		if (outcome.parked) {
+			const waits = await parkRun(
+				{ id, instanceId, log: runLog.text },
+				{ point: outcome.parked, runAs, steps, triggered: start.triggered }
+			);
+			if (waits) {
+				await publishSchedules(bus, [waits]);
+				return;
+			}
+			runLog.add("Interrupted");
+		}
+		await this.finish(schedule, start, outcome.status, runLog);
+	}
+
+	/** Record the end of a run, then start the schedules set to run after it. */
+	private async finish(
+		schedule: ScheduleDoc,
+		{ manualUserId, triggered }: RunStart,
+		status: ScheduleRunStatus,
+		runLog: RunLog
+	): Promise<void> {
+		await runLog.settled();
+		const id = schedule._id;
+		const serverId = schedule.serverId.toString();
+		const trigger = schedule.lastRun?.trigger ?? "schedule";
 		const finished = await Schedule.findOneAndUpdate(
 			{ _id: id, lockedBy: this.instanceId },
 			{
 				$set: {
 					"lastRun.finishedAt": new Date(),
-					"lastRun.log": text,
+					"lastRun.log": runLog.text,
 					"lastRun.status": status,
 					lockedBy: null,
 					lockedUntil: null,
@@ -506,12 +427,13 @@ export class Scheduler {
 			},
 			{ returnDocument: "after" }
 		).exec();
-		if (!finished) {
+		if (finished) {
+			await publishSchedules(this.deps.bus, [finished]);
+		} else {
 			log.warn("schedule lock lost before the run finished", {
 				scheduleId: id.toString(),
 			});
 		}
-		this.publish(finished, creator);
 		await logActivity({
 			message: `Schedule "${schedule.name}" ${status}${trigger === "manual" ? " (run now)" : ""}${triggered ? ` (${triggered.cause})` : ""}`,
 			metadata: {

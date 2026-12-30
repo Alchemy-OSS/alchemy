@@ -41,6 +41,7 @@ import {
 import { rotateBackups, waitForBackup } from "./backup-wait";
 import { copyBackupOffsite } from "./offsite-copy";
 import { StepFailure, StepSkipped } from "./step-errors";
+import { type ResumePoint, runWait, stopBeforeStep } from "./step-pause";
 import { sleep } from "./step-sleep";
 
 export interface StepDeps {
@@ -75,6 +76,8 @@ export interface StepTimings {
 	jobPollMs: number;
 	/** Wait for a provision job (default 20 min). */
 	jobWaitMs: number;
+	/** Permission check interval during a wait step (default 30 s). */
+	rightsCheckMs?: number;
 }
 
 export const DEFAULT_STEP_TIMINGS: StepTimings = {
@@ -85,6 +88,8 @@ export const DEFAULT_STEP_TIMINGS: StepTimings = {
 };
 
 export interface RunnableSchedule {
+	/** Go on with an earlier run instead of starting at the first step. */
+	from?: ResumePoint;
 	/** Schedule id: tags backups for `keepLast` rotation (v3 H9). */
 	id?: string;
 	name: string;
@@ -98,11 +103,17 @@ export interface StepContext {
 	deps: StepDeps;
 	/** Append a log line (the scheduler persists + publishes it). */
 	log: (line: string) => void;
+	/** Asked before every later step: may the run's user still run the steps? */
+	mayGoOn?: () => Promise<boolean>;
 	signal: AbortSignal;
 	timings: StepTimings;
 }
 
 export interface RunOutcome {
+	/** The run's user lost the permissions; the rest did not run. */
+	lostRights?: boolean;
+	/** Stopped by a shutdown at a point where the run can go on later. */
+	parked?: ResumePoint;
 	status: Exclude<ScheduleRunStatus, "running">;
 }
 
@@ -316,7 +327,7 @@ async function runBackupStep(
 async function runStep(
 	ctx: StepContext,
 	schedule: RunnableSchedule,
-	step: ScheduleStep
+	step: Exclude<ScheduleStep, { type: "wait" }>
 ): Promise<string> {
 	const { deps } = ctx;
 	const { serverId } = schedule;
@@ -375,9 +386,6 @@ async function runStep(
 				deps.steamUpdates,
 				await loadServer(deps, serverId)
 			);
-		case "wait":
-			await sleep(step.seconds * 1000, ctx.signal);
-			return `${step.seconds}s`;
 		default:
 			throw new StepFailure(`Unknown step ${(step as { type: string }).type}`);
 	}
@@ -404,38 +412,67 @@ function stepStopped(
 	return { status: asleep ? "skipped" : "failed" };
 }
 
+/** `onlyWhenEmpty`: the outcome that ends the run, or null to go ahead. */
+async function endedByPlayers(
+	ctx: StepContext,
+	schedule: RunnableSchedule
+): Promise<RunOutcome | null> {
+	const { from } = schedule;
+	const begun = from !== undefined && (from.stepIndex > 0 || from.waiting);
+	if (!schedule.onlyWhenEmpty || begun || ctx.signal.aborted) {
+		return null;
+	}
+	try {
+		const server = await loadServer(ctx.deps, schedule.serverId);
+		const online = await onlinePlayers(ctx.deps, server);
+		if (online === 0) {
+			return null;
+		}
+		ctx.log(`Skipped: ${online} player${online === 1 ? "" : "s"} online`);
+		return { status: "skipped" };
+	} catch (error) {
+		ctx.log(`Could not check online players: ${describeError(error)}`);
+		return { status: "failed" };
+	}
+}
+
 /**
  * Execute a schedule's steps in order. The first failing step fails the run;
  * `onlyWhenEmpty` skips the run when players are online, and (v8) a backup
- * step on a sleeping server skips the rest of the run. Never throws.
+ * step on a sleeping server skips the rest of the run. A shutdown between
+ * two steps or during a wait parks the run. Never throws.
  */
 export async function runSteps(
 	ctx: StepContext,
 	schedule: RunnableSchedule
 ): Promise<RunOutcome> {
-	const total = schedule.steps.length;
-	try {
-		if (schedule.onlyWhenEmpty) {
-			const server = await loadServer(ctx.deps, schedule.serverId);
-			const online = await onlinePlayers(ctx.deps, server);
-			if (online > 0) {
-				ctx.log(`Skipped: ${online} player${online === 1 ? "" : "s"} online`);
-				return { status: "skipped" };
-			}
-		}
-	} catch (error) {
-		ctx.log(`Could not check online players: ${describeError(error)}`);
-		return { status: "failed" };
+	const { from, steps } = schedule;
+	const total = steps.length;
+	const refused = await endedByPlayers(ctx, schedule);
+	if (refused) {
+		return refused;
 	}
 	// Parity gap 5: a run whose every step was a skipped backup is "skipped".
-	let skippedBackups = 0;
-	for (const [index, step] of schedule.steps.entries()) {
+	let skippedBackups = from?.skippedBackups ?? 0;
+	const first = from?.stepIndex ?? 0;
+	for (const [offset, step] of steps.slice(first).entries()) {
+		const index = first + offset;
 		const prefix = `[${index + 1}/${total}] ${step.type}`;
-		if (ctx.signal.aborted) {
-			ctx.log(`${prefix}: not run (interrupted)`);
-			return { status: "failed" };
-		}
+		const at = { skippedBackups, stepIndex: index };
+		const resumed = offset === 0 ? from : undefined;
 		try {
+			const stopped = await stopBeforeStep(ctx, at, resumed);
+			if (stopped) {
+				return stopped;
+			}
+			if (step.type === "wait") {
+				const ended = await runWait(ctx, step.seconds, at, resumed);
+				if (ended) {
+					return ended;
+				}
+				ctx.log(`${prefix}: ${step.seconds}s`);
+				continue;
+			}
 			const message = await runStep(ctx, schedule, step);
 			ctx.log(`${prefix}: ${message}`);
 			skippedBackups += skippedBackupCount(step, message);
