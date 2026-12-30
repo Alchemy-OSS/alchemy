@@ -71,6 +71,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		creditsAutoTopUp: false,
 		curseforgeApiKey: null,
 		databaseUrl: "mongodb://unused",
+		discordPublicKey: null,
 		dnsZone: null,
 		e2e: {
 			allowPrivateHosts: false,

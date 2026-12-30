@@ -1,6 +1,7 @@
 import { isAdopted } from "@alchemy/db/adopted";
 import { toObjectId } from "@alchemy/db/ids";
 import { CrashIncident } from "@alchemy/db/models/crash-incident.model";
+import { DiscordWake } from "@alchemy/db/models/discord-wake.model";
 import {
 	GameServer,
 	type GameServerDoc,
@@ -131,6 +132,7 @@ export async function removeCollaboration(
 		// Databases add-on: the engines and their data go with the VM and volume.
 		ServerDatabase.deleteMany({ serverId: id }).exec(),
 		WakeLink.deleteMany({ serverId: id }).exec(),
+		DiscordWake.deleteMany({ serverId: id }).exec(),
 		// #81: the address answers 404 from here on; a run removes the files.
 		endFastDl(serverId),
 		NotificationOutbox.updateMany(

@@ -60,6 +60,7 @@ import "./models/pending-revoke.model";
 import "./models/webhook-event.model";
 // #49: private wake links.
 import "./models/wake-link.model";
+import "./models/discord-wake.model";
 import "./models/ws-ticket.model";
 // #150: long jobs a request started.
 import "./models/server-task.model";

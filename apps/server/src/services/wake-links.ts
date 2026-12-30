@@ -6,6 +6,7 @@ import {
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
 import { WakeLink } from "@alchemy/db/models/wake-link.model";
+import type { PublicWakeResponse } from "@alchemy/shared/public-status";
 import {
 	WAKE_LINK_WEB_PATH,
 	type WakeLinkDto,
@@ -14,10 +15,11 @@ import {
 } from "@alchemy/shared/wake-link";
 
 import { assertNotAdopted } from "../lib/adopted";
-import { notFound } from "../lib/errors";
-import { startsSwitchFor } from "../lib/starts-paused";
+import { ApiHttpError, notFound } from "../lib/errors";
+import { assertStartsAllowed, startsSwitchFor } from "../lib/starts-paused";
 import { wakeDisabledReason } from "../routes/waker";
 import type { AppDeps } from "../types";
+import { queueWake } from "./power";
 import { publicState } from "./public-state";
 
 const TOKEN_BYTES = 16;
@@ -133,4 +135,51 @@ export function wakeLinkStatus(
 			requiresTurnstile: deps.turnstile.enabled,
 		},
 	};
+}
+
+/**
+ * Wake a server for somebody who holds its link (the wake page, a Discord
+ * command). The caller has its own limit per visitor; the one per server is
+ * here. Throws 503 while starts are paused.
+ */
+export async function wakeWithLink(
+	deps: AppDeps,
+	server: GameServerDoc,
+	activity: { message: string; metadata: Record<string, unknown> }
+): Promise<PublicWakeResponse> {
+	const answer = (
+		status: PublicWakeResponse["status"],
+		message: string
+	): PublicWakeResponse => ({ message, status });
+	assertStartsAllowed(startsSwitchFor(deps.config, server));
+	if (
+		server.status === "waking" ||
+		(await deps.queue.hasPendingJob(server._id.toString(), ["wake"]))
+	) {
+		return answer("already_waking", "The server is already waking up");
+	}
+	if (server.status !== "hibernated") {
+		return answer("running", "The server is not asleep");
+	}
+	if (!canWake(deps, server)) {
+		return answer("rejected", "The server cannot be woken now");
+	}
+	const wait = deps.limits.wake.take(server._id.toString());
+	if (wait > 0) {
+		return answer("rate_limited", `Try again in ${wait}s`);
+	}
+	try {
+		await queueWake(deps, server, null, {
+			...activity,
+			source: "public",
+			type: "server.public_wake",
+		});
+	} catch (error) {
+		// Billing details are for the owner, not for whoever has the link.
+		if (error instanceof ApiHttpError) {
+			return answer("rejected", "The server cannot be woken now");
+		}
+		throw error;
+	}
+	return answer("queued", "Waking up: this takes about a minute");
 }

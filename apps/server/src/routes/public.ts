@@ -37,6 +37,7 @@ import { effectiveVariables } from "../services/mods";
 import { queueWake } from "../services/power";
 import { publicState } from "../services/public-state";
 import type { AppDeps, AppEnv } from "../types";
+import { createDiscordRoutes } from "./discord";
 import { createPublicWakeLinkRoutes } from "./wake-link";
 import { wakeDisabledReason } from "./waker";
 
@@ -317,6 +318,7 @@ export function createPublicRoutes(deps: AppDeps) {
 
 	// #49: the same, for whoever holds the private link of a server.
 	app.route("/", createPublicWakeLinkRoutes(deps));
+	app.route("/", createDiscordRoutes(deps));
 
 	return app;
 }

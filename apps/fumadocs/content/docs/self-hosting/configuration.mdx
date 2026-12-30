@@ -129,6 +129,7 @@ All optional. Unset values hide the matching UI or disable the check.
 | `HETZNER_LIMIT_FIREWALLS` | – | Firewall limit. Creates are refused at 90% of any limit, operators alerted at 80%; an unset limit never refuses |
 | `SUPPORT_EMAIL` | – | Support address shown on `/support` and in the clients (`features.supportEmail`) |
 | `SUPPORT_DISCORD_URL` | – | Community Discord invite URL (`features.supportDiscordUrl`) |
+| `DISCORD_PUBLIC_KEY` | – | Public key of your Discord application: turns on the [Discord wake command](#discord-wake-command) |
 | `STATUS_PAGE_URL` | – | Public platform status page, e.g. `https://status.yourdomain.com` (`features.statusPageUrl`) |
 | `RENOWN_API_URL` | – | Renown API that serves the cross-promo tentpole calendar (`/api/renown/tentpoles`), e.g. `https://api.renown.tf`. Unset, unreachable or invalid: the calendar bundled with the API is used |
 | `XPROMO_ENABLED` | `0` | Renown cross-promo (dashboard banner, TF2 wizard and panel cards) is off: every surface shows nothing and Renown is never called. Only `1` turns it on |
@@ -573,6 +574,42 @@ working. Routes that need a feature an older agent lacks answer `409
 agent_outdated` until the server is redeployed or woken. On start and every hour
 the agent also removes stale `*.alchemy-upload-*` temporary files older than an
 hour.
+
+## Discord wake command
+
+With your own Discord application, the members of a Discord server can wake a
+sleeping game server with `/wake`. It is off until `DISCORD_PUBLIC_KEY` is set.
+
+1. Create an application in the
+   [Discord developer portal](https://discord.com/developers/applications) and copy
+   its **Public Key** to `DISCORD_PUBLIC_KEY`. Restart the API.
+2. Set **Interactions Endpoint URL** to
+   `https://api.yourdomain.com/api/public/discord/interactions`. Discord checks the
+   address when you save.
+3. Add the commands once, with the application's id and its bot token:
+
+   ```bash
+   curl -X PUT "https://discord.com/api/v10/applications/$APPLICATION_ID/commands" \
+     -H "Authorization: Bot $BOT_TOKEN" -H "Content-Type: application/json" \
+     -d '[
+       {"name":"wake","description":"Wake a sleeping game server","contexts":[0],
+        "options":[{"type":3,"name":"server","description":"Its name, when there are several"}]},
+       {"name":"wake-connect","description":"Let members wake a game server","contexts":[0],
+        "default_member_permissions":"32",
+        "options":[{"type":3,"name":"link","description":"Its wake link","required":true}]},
+       {"name":"wake-disconnect","description":"Stop members from waking a game server","contexts":[0],
+        "default_member_permissions":"32",
+        "options":[{"type":3,"name":"server","description":"Its name, when there are several"}]}
+     ]'
+   ```
+
+4. Invite it to a Discord server with
+   `https://discord.com/oauth2/authorize?client_id=<application id>&scope=applications.commands`.
+
+Somebody with the **Manage Server** permission in Discord then runs `/wake-connect`
+with the [wake link](/docs/hibernation#wake-link) of the game server, up to 10 per
+Discord server. Turning the wake link off, or making a new one, ends the connection.
+Wakes are limited per member and per game server, as on the wake page.
 
 ## Waker (`apps/waker`)
 

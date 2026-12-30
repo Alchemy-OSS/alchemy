@@ -472,7 +472,7 @@ the docs site (`apps/fumadocs`, `DocsSite "Docs"`, unit on :4000) is
 deployed, Caddy serves the host, and the web gets
 `NEXT_PUBLIC_DOCS_URL=https://<docs host>` unless it is set explicitly.
 `USESEND_API_KEY`, `USESEND_URL`, `RESEND_API_KEY`, `EMAIL_FROM`,
-`SUPPORT_EMAIL`, `SUPPORT_DISCORD_URL`,
+`SUPPORT_EMAIL`, `SUPPORT_DISCORD_URL`, `DISCORD_PUBLIC_KEY`,
 `STATUS_PAGE_URL`, `LEGAL_*` and `HETZNER_LIMIT_*` pass through to the API;
 `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_DOCS_URL` and `LEGAL_*` to the web
 build. `SECURITY_CONTACT_EMAIL` and `SUPPORT_EMAIL` also reach the web (v6

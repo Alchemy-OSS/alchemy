@@ -2,19 +2,16 @@ import {
 	PUBLIC_STATUS_REQUESTS_PER_MINUTE,
 	PUBLIC_WAKE_REQUESTS_PER_HOUR,
 	PublicWakeInputSchema,
-	type PublicWakeResponse,
 } from "@alchemy/shared/public-status";
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
 import { type Context, Hono } from "hono";
 
 import { clientIp, rateLimitKey } from "../lib/client-ip";
-import { ApiHttpError, tooManyRequests } from "../lib/errors";
+import { tooManyRequests } from "../lib/errors";
 import { TokenBucketLimiter } from "../lib/rate-limit";
-import { assertStartsAllowed, startsSwitchFor } from "../lib/starts-paused";
 import { readJson } from "../lib/validate";
 import { serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
-import { queueWake } from "../services/power";
 import { requireUser } from "../services/session";
 import {
 	createWakeLink,
@@ -22,6 +19,7 @@ import {
 	serverOfWakeLink,
 	wakeLinkOf,
 	wakeLinkStatus,
+	wakeWithLink,
 } from "../services/wake-links";
 import type { AppDeps, AppEnv } from "../types";
 
@@ -102,41 +100,12 @@ export function createPublicWakeLinkRoutes(deps: AppDeps) {
 			ip
 		);
 		const server = await serverOfWakeLink(c.req.param("token"));
-		// Starts paused: 503, not one of the 200 answers below.
-		assertStartsAllowed(startsSwitchFor(deps.config, server));
-		const answer = (status: PublicWakeResponse["status"], message: string) =>
-			c.json({ message, status } satisfies PublicWakeResponse);
-		if (
-			server.status === "waking" ||
-			(await deps.queue.hasPendingJob(server._id.toString(), ["wake"]))
-		) {
-			return answer("already_waking", "The server is already waking up");
-		}
-		if (server.status !== "hibernated") {
-			return answer("running", "The server is not asleep");
-		}
-		if (!wakeLinkStatus(deps, server).wake.available) {
-			return answer("rejected", "The server cannot be woken now");
-		}
-		const wait = deps.limits.wake.take(server._id.toString());
-		if (wait > 0) {
-			return answer("rate_limited", `Try again in ${wait}s`);
-		}
-		try {
-			await queueWake(deps, server, null, {
+		return c.json(
+			await wakeWithLink(deps, server, {
 				message: "Woken with the wake link",
 				metadata: { remote: ip },
-				source: "public",
-				type: "server.public_wake",
-			});
-		} catch (error) {
-			// Billing details are for the owner, not for whoever has the link.
-			if (error instanceof ApiHttpError) {
-				return answer("rejected", "The server cannot be woken now");
-			}
-			throw error;
-		}
-		return answer("queued", "Waking up: this takes about a minute");
+			})
+		);
 	});
 
 	return app;

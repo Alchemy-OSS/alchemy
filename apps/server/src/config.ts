@@ -80,6 +80,8 @@ export interface AppConfig extends AiConfig, EmailConfig, NodeConfig {
 	/** v4 F6: CurseForge API key of the search proxy (never sent to agents). */
 	curseforgeApiKey: string | null;
 	databaseUrl: string;
+	/** #49: key of the Discord application with the wake commands; null = off. */
+	discordPublicKey: string | null;
 	dnsZone: string | null;
 	/** v5 e2e seams, refused in production (`./config-seams`). */
 	e2e: E2eConfig;
@@ -383,6 +385,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		creditsAutoTopUp: exactlyOne(env.CREDITS_AUTO_TOPUP),
 		curseforgeApiKey: blank(env.CF_API_KEY),
 		databaseUrl: env.DATABASE_URL,
+		discordPublicKey: blank(env.DISCORD_PUBLIC_KEY),
 		dnsZone: blank(env.GS_DNS_ZONE),
 		e2e: parseE2eConfig(env),
 		...parseEmailConfig(env),

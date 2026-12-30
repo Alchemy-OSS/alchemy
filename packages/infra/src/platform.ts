@@ -131,8 +131,7 @@ const API_PASSTHROUGH = [
 	// v4: optional services and operator knobs, each off when unset (README).
 	"CF_API_KEY",
 	"TURNSTILE_SECRET_KEY",
-	// The API reads TURNSTILE_SITE_KEY; when only the web's
-	// NEXT_PUBLIC_TURNSTILE_SITE_KEY is set, collectApiEnv copies it over.
+	// Copied from NEXT_PUBLIC_TURNSTILE_SITE_KEY when only that one is set.
 	"TURNSTILE_SITE_KEY",
 	"NEXT_PUBLIC_TURNSTILE_SITE_KEY",
 	"ADMIN_EMAILS",
@@ -145,6 +144,7 @@ const API_PASSTHROUGH = [
 	// v5 H8 / M16: support channels and the status page in catalog features.
 	"SUPPORT_EMAIL",
 	"SUPPORT_DISCORD_URL",
+	"DISCORD_PUBLIC_KEY",
 	"STATUS_PAGE_URL",
 	// v4/v5 operator knobs the API reads (each optional).
 	"MAX_SERVERS_PER_USER",
