@@ -36,6 +36,11 @@
 [data-game-theme] h2.game-display {
 	font-size: 30px;
 }
+/* On a card of the games index the name follows the card's width, so the widest
+   word of a wide face ("Deathmatch:") stays inside it. */
+[data-game-card] h2.game-display {
+	font-size: min(30px, 9cqi);
+}
 [data-game-theme] .game-outro h2.game-display {
 	font-size: clamp(34px, 5vw, 52px);
 }

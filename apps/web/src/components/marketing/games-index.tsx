@@ -80,7 +80,7 @@ function GameCard({ item }: { item: GamesIndexItem }) {
 		<li
 			className={cn(
 				item.fontClass,
-				"group relative flex min-h-36 flex-col justify-between gap-6 rounded-2xl bg-card p-5 text-card-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--card),var(--primary)_10%)]"
+				"group @container relative flex min-h-36 flex-col justify-between gap-6 rounded-2xl bg-card p-5 text-card-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--card),var(--primary)_10%)]"
 			)}
 			data-game-card={item.id}
 			data-game-theme={item.id}
