@@ -3,7 +3,6 @@ import type { GameDefinition } from "@alchemy/shared/games";
 import { modTargetFor } from "@alchemy/shared/mods";
 import {
 	formatCents,
-	gameMemoryMb,
 	gameVolumeGb,
 	type Plan,
 	SELLABLE_PLAN_LIST,
@@ -101,13 +100,12 @@ function planAnswer(game: GameDefinition, plans: readonly Plan[]): string {
 		return "";
 	}
 	const pick = `We recommend ${recommended.name} (${formatMemory(recommended.memoryMb)} memory, ${formatCents(recommended.priceMonthlyCents)} a month).`;
-	// A plan with enough memory can still be too small for the game's files.
-	const storageDecides = plans.some(
-		(plan) =>
-			gameMemoryMb(plan) >= game.minMemoryMb &&
-			plan.volumeGb < gameVolumeGb(game)
+	// Part of a plan's memory is for the system, so the minimum is named as the
+	// game's own; storage only where a plan has too little of it.
+	const storageMatters = plans.some(
+		(plan) => plan.volumeGb < gameVolumeGb(game)
 	);
-	const needs = `${formatMemory(game.minMemoryMb)} of memory${storageDecides ? ` and ${gameVolumeGb(game)} GB of storage` : ""}`;
+	const needs = `${formatMemory(game.minMemoryMb)} of memory for the game${storageMatters ? ` and ${gameVolumeGb(game)} GB of storage` : ""}`;
 	const range =
 		fitting.length > 1
 			? ` ${game.shortName} needs at least ${needs}, so every plan from ${cheapest.name} (${formatCents(cheapest.priceMonthlyCents)} a month) up runs it. Pick a bigger plan for mods, big worlds or busy servers.`

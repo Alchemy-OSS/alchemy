@@ -74,7 +74,7 @@ describe("game page FAQ", () => {
 				entry.question.startsWith("Which plan")
 			)?.answer;
 		expect(plan("cs2")).toContain(
-			`of memory and ${gameVolumeGb(GAMES.cs2)} GB of storage, so every plan`
+			`of memory for the game and ${gameVolumeGb(GAMES.cs2)} GB of storage, so every plan`
 		);
 		expect(plan("minecraft-java")).not.toContain("of storage");
 	});
