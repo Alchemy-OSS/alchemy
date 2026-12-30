@@ -32,6 +32,7 @@ import { SkeletonOf } from "@/components/skullet";
 import {
 	deletionBannerText,
 	deletionConfirmed,
+	EXPORT_LIMIT_TEXT,
 	exportFileName,
 	gracePeriodText,
 	scheduledDeletion,
@@ -77,7 +78,7 @@ function ExportCard({ userId }: { userId: string }) {
 				<CardDescription>
 					A JSON file with your account, servers and their settings,
 					memberships, activity, API keys and notification channels (secrets
-					masked) and billing records.
+					masked) and billing records. {EXPORT_LIMIT_TEXT}
 				</CardDescription>
 			</CardHeader>
 			<CardFooter>

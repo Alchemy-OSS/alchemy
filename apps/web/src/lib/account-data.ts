@@ -3,6 +3,7 @@ import {
 	ACCOUNT_DELETION_GRACE_DAYS,
 	deletionConfirmationMatches,
 } from "@alchemy/shared/account-deletion";
+import { ACCOUNT_EXPORT_ACTIVITY_MAX } from "@alchemy/shared/account-export";
 import type { AccountDto } from "@alchemy/shared/api";
 import { LEGAL_VERSION, type SignUpConsent } from "@alchemy/shared/legal";
 
@@ -142,6 +143,9 @@ export function gracePeriodText(
 ): string {
 	return `Your data is purged after ${days} days. Until then you can sign in and cancel the deletion.`;
 }
+
+/** What the JSON export leaves out, shown with its button (#222). */
+export const EXPORT_LIMIT_TEXT = `It has your newest ${ACCOUNT_EXPORT_ACTIVITY_MAX.toLocaleString("en-US")} activity entries.`;
 
 const UNSAFE_FILE_CHARS = /[^A-Za-z0-9_-]/g;
 

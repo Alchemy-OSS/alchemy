@@ -115,6 +115,7 @@ describe("prose helpers and facts", () => {
     expect(FACTS.trustedDeviceDays).toBe(`${TRUSTED_DEVICE_DAYS} days`);
     expect(FACTS.passwordResetTtl).toBe("1 hour");
     expect(FACTS.auditCsvMaxRows).toBe("10,000");
+    expect(FACTS.exportActivityMax).toBe("5,000");
     expect(FACTS.activityIpRetentionDays).toBe("90 days");
   });
 

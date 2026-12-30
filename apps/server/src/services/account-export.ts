@@ -4,6 +4,7 @@ import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { NotificationChannel } from "@alchemy/db/models/notification-channel.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
+import { ACCOUNT_EXPORT_ACTIVITY_MAX } from "@alchemy/shared/account-export";
 import {
 	ACCOUNT_EXPORT_FORMAT_VERSION,
 	type AccountExportDto,
@@ -16,9 +17,6 @@ import { serverVisibleToClient } from "../lib/game-rules";
 import type { AppDeps, SessionUser } from "../types";
 import { accountTimeZone } from "./account-preferences";
 import { userConsent } from "./account-state";
-
-/** Activity entries included per export (newest first). */
-export const EXPORT_ACTIVITY_LIMIT = 5000;
 
 interface UserRow {
 	_id: mongoose.Types.ObjectId;
@@ -63,11 +61,12 @@ export async function buildAccountExport(
 	const sharedNames = new Map(
 		sharedServers.map((server) => [server._id.toString(), server.name])
 	);
+	// One more than the export holds tells whether older ones are left out.
 	const activity = await ActivityLog.find({
 		$or: [{ serverId: { $in: ownedIds } }, { userId: user.id }],
 	})
 		.sort({ createdAt: -1 })
-		.limit(EXPORT_ACTIVITY_LIMIT)
+		.limit(ACCOUNT_EXPORT_ACTIVITY_MAX + 1)
 		.lean()
 		.exec();
 	const channels = await NotificationChannel.find({
@@ -112,7 +111,7 @@ export async function buildAccountExport(
 			termsVersion: consent.termsVersion,
 			timeZone,
 		},
-		activity: activity.map((entry) => ({
+		activity: activity.slice(0, ACCOUNT_EXPORT_ACTIVITY_MAX).map((entry) => ({
 			actorType: entry.actorType ?? (entry.userId ? "user" : "system"),
 			createdAt: new Date(entry.createdAt).toISOString(),
 			id: entry._id.toString(),
@@ -127,6 +126,7 @@ export async function buildAccountExport(
 			...(entry.ip ? { ip: entry.ip } : {}),
 			...(entry.userAgent ? { userAgent: entry.userAgent } : {}),
 		})),
+		activityTruncated: activity.length > ACCOUNT_EXPORT_ACTIVITY_MAX,
 		// A failed read fails the export: an empty list would say "no keys".
 		apiKeys: await deps.apiKeys.list(user.id),
 		billing: { customerId, subscriptions },

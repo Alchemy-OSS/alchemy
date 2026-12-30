@@ -2,6 +2,7 @@ import {
 	type AccountAuditEntryDto,
 	type AccountAuditQuery,
 	type AccountSessionDto,
+	AUDIT_CSV_MAX_ROWS,
 	BackupCodeSchema,
 	describeUserAgent,
 	ForgotPasswordInputSchema,
@@ -376,6 +377,9 @@ export function otherSessionCount(
 // ---------------------------------------------------------------------------
 
 export const AUDIT_PAGE_SIZE = 50;
+
+/** What the CSV leaves out, shown with its button (#222). */
+export const AUDIT_CSV_LIMIT_TEXT = `The CSV has the newest ${AUDIT_CSV_MAX_ROWS.toLocaleString("en-US")} entries.`;
 
 /** Query string for `GET /api/account/audit` (empty values left out). */
 export function auditQueryString(query: Partial<AccountAuditQuery>): string {

@@ -236,7 +236,7 @@ describe("v5 account deletion and export (H7)", () => {
 	});
 
 	test("export document", () => {
-		const parsed = AccountExportDtoSchema.safeParse({
+		const document = {
 			account: {
 				createdAt: "2026-01-01T00:00:00.000Z",
 				email: "a@b.test",
@@ -272,7 +272,10 @@ describe("v5 account deletion and export (H7)", () => {
 				reason: "hours_exhausted",
 				serverId: null,
 			},
-		});
-		expect(parsed.success).toBe(true);
+		};
+		expect(AccountExportDtoSchema.safeParse(document).success).toBe(true);
+		// #222: says that older activity was left out; absent on an older API.
+		const cut = { ...document, activityTruncated: true };
+		expect(AccountExportDtoSchema.parse(cut).activityTruncated).toBe(true);
 	});
 });

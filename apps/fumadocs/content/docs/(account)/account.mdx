@@ -36,9 +36,10 @@ You can download everything stored about your account as one JSON file:
 
 The export contains your profile and the legal version you accepted, your servers
 and their settings (secret variables such as RCON passwords and the GSLT are
-masked), servers shared with you, the activity log, API keys and notification
-channels (only their previews, never the secrets), and your Polar customer and
-subscription ids. Game files are not in the export: download them with the file
+masked), servers shared with you, the newest <Fact name="exportActivityMax" /> entries
+of the activity log, API keys and notification channels (only their previews, never the
+secrets), and your Polar customer and subscription ids. `activityTruncated` is `true`
+when older activity entries were left out. Game files are not in the export: download them with the file
 manager, [SFTP](/docs/panel/sftp) or a [backup](/docs/panel/backups).
 
 Exporting keeps working while a deletion is pending.

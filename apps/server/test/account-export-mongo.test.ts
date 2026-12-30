@@ -2,6 +2,7 @@ import { describe, expect, spyOn } from "bun:test";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
+import { ACCOUNT_EXPORT_ACTIVITY_MAX } from "@alchemy/shared/account-export";
 import type { AccountExportDto } from "@alchemy/shared/api";
 
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
@@ -72,5 +73,41 @@ describe("what an account export holds (#221)", () => {
 		}
 		const again = await t.request(user, "GET", "/api/account/export");
 		expect(again.status).toBe(200);
+	});
+});
+
+describe("an export with more activity than it can hold (#222)", () => {
+	itMongo("keeps the newest and says that it left some out", async () => {
+		const t = createTestApp();
+		const user = await createUser("busy-exporter");
+		const newest = Date.now();
+		const entry = (index: number) => ({
+			createdAt: new Date(newest - index * 1000),
+			message: `entry ${index}`,
+			metadata: {},
+			serverId: null,
+			type: "account.sign_in",
+			userId: user.id,
+		});
+		const load = async () => {
+			const res = await t.request(user, "GET", "/api/account/export");
+			expect(res.status).toBe(200);
+			return (await res.json()) as AccountExportDto;
+		};
+		await ActivityLog.insertMany(
+			Array.from({ length: ACCOUNT_EXPORT_ACTIVITY_MAX }, (_, i) => entry(i))
+		);
+		const full = await load();
+		expect(full.activity).toHaveLength(ACCOUNT_EXPORT_ACTIVITY_MAX);
+		expect(full.activityTruncated).toBe(false);
+
+		await ActivityLog.create(entry(ACCOUNT_EXPORT_ACTIVITY_MAX));
+		const cut = await load();
+		expect(cut.activity).toHaveLength(ACCOUNT_EXPORT_ACTIVITY_MAX);
+		expect(cut.activity[0]?.message).toBe("entry 0");
+		expect(cut.activity.at(-1)?.message).toBe(
+			`entry ${ACCOUNT_EXPORT_ACTIVITY_MAX - 1}`
+		);
+		expect(cut.activityTruncated).toBe(true);
 	});
 });

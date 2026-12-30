@@ -274,7 +274,8 @@ spreadsheet never runs them as formulas.
 | `account.unpaid_cleared` | Operators only: you cleared the unpaid mark of an account, with the reason you gave |
 | `account.server_limit_changed` | Operators only: you changed the server limit of an account, with the reason you gave |
 
-The same entries are included in your [data export](/docs/account#export-your-data).
+The newest <Fact name="exportActivityMax" /> entries are also in your
+[data export](/docs/account#export-your-data).
 Scripts can read the log with `GET /api/account/audit` (JSON, at most
 <Fact name="auditPageMax" /> entries per page, or `format=csv`); see the
 [Account API](/docs/api/reference/account).

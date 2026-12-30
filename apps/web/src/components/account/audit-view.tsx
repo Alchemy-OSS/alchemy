@@ -42,6 +42,7 @@ import { activityIcon } from "@/components/activity/activity-meta";
 import { Ago } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
 import {
+	AUDIT_CSV_LIMIT_TEXT,
 	AUDIT_PAGE_SIZE,
 	auditActorLabel,
 	auditDeviceLabel,
@@ -263,6 +264,7 @@ export function AuditView() {
 				<CardDescription>
 					Your actions, everything that happened on servers you own and security
 					events on your account. IP addresses are kept for 90 days.
+					{unavailable ? null : ` ${AUDIT_CSV_LIMIT_TEXT}`}
 				</CardDescription>
 				<CardAction className="flex flex-wrap items-center gap-2 max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-self-start">
 					<label className="sr-only" htmlFor={filterId}>

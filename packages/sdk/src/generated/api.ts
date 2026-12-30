@@ -3436,6 +3436,7 @@ export interface components {
                 userAgent?: string | null;
                 userId: string | null;
             }[];
+            activityTruncated?: boolean;
             apiKeys: components["schemas"]["ApiKeyDto"][];
             billing: {
                 customerId: string | null;

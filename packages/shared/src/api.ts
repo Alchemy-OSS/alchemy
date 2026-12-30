@@ -914,8 +914,7 @@ export const ACCOUNT_EXPORT_FORMAT_VERSION = 1;
 
 /**
  * `GET /api/account/export` (v5 H7, session): everything the platform
- * stores about the caller, as one JSON document (sent with
- * `Content-Disposition: attachment; filename="alchemy-account-<id>.json"`).
+ * stores about the caller, as one JSON document, sent as an attachment.
  * Secrets never appear: variables are masked as in `GameServerDto`, API
  * keys and notification targets only as their previews.
  */
@@ -930,8 +929,9 @@ export const AccountExportDtoSchema = z.object({
 		termsVersion: z.string().nullable(),
 		timeZone: z.string().nullable(),
 	}),
-	/** Activity entries of owned servers and the caller's own actions elsewhere. */
+	/** On owned servers and by the caller; truncated: older ones are left out. */
 	activity: z.array(ActivityEntryDtoSchema.extend({ serverId: z.string() })),
+	activityTruncated: z.boolean().optional(),
 	apiKeys: z.array(ApiKeyDtoSchema),
 	billing: z.object({
 		/** Polar customer id, when one exists. */

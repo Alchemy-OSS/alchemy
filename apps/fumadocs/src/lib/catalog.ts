@@ -4,6 +4,7 @@
  * functions only: the MDX components in `@/components/catalog` render them.
  */
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@alchemy/shared/account-deletion";
+import { ACCOUNT_EXPORT_ACTIVITY_MAX } from "@alchemy/shared/account-export";
 import {
   ACTIVITY_IP_RETENTION_DAYS,
   AUDIT_CSV_MAX_ROWS,
@@ -357,6 +358,7 @@ export const FACTS = {
   billedHourMinutes: `${MIN_BILLED_RUNNING_MINUTES_PER_VM} minutes`,
   capacityAlert: formatPercent(CAPACITY_ALERT_RATIO),
   capacityRefuse: formatPercent(CAPACITY_REFUSE_RATIO),
+  exportActivityMax: numberFormat.format(ACCOUNT_EXPORT_ACTIVITY_MAX),
   legalVersion: LEGAL_VERSION,
   minSellableMargin: formatPercent(MIN_SELLABLE_MARGIN),
   passkeyLimit: String(PASSKEY_LIMIT),
