@@ -12,6 +12,7 @@ import type { Types } from "mongoose";
 
 import { logActivity } from "../services/activity";
 import { listedBackups } from "../services/listed-backups";
+import { sendOpsEvent } from "../services/platform-watchdog";
 import { requestServerDeletion } from "../services/server-delete";
 import { findUser } from "../services/users";
 import type { AppDeps } from "../types";
@@ -21,6 +22,7 @@ import {
 	type UnpaidGraceStore,
 	type UnpaidServer,
 } from "./unpaid-grace";
+import { holdRefusedServer, releaseHeldServers } from "./unpaid-hold";
 import { settleKeptServers } from "./unpaid-kept";
 import { recoverPaidServer } from "./unpaid-recheck";
 
@@ -171,6 +173,7 @@ export function unpaidGraceDeps(
 		AppDeps,
 		| "billing"
 		| "bus"
+		| "capacity"
 		| "config"
 		| "email"
 		| "hub"
@@ -205,6 +208,23 @@ export function unpaidGraceDeps(
 			const server = await deps.store.findById(serverId);
 			return server ? await recoverPaidServer(deps.billing, server) : false;
 		},
+		paymentRefused: (serverId, now) =>
+			holdRefusedServer(
+				{
+					alert: (event) =>
+						sendOpsEvent(
+							{
+								config: deps.config,
+								emailOperators: (subject, text) =>
+									deps.capacity.emailOperators(subject, text),
+							},
+							event
+						),
+					billing: deps.billing,
+				},
+				serverId,
+				now
+			),
 		recordBackup: async (serverId, backup) => {
 			await deps.offsite.recordCreated(serverId, backup, null, true);
 		},
@@ -212,6 +232,7 @@ export function unpaidGraceDeps(
 			...mongoUnpaidGraceStore,
 			listUnpaid: async (now) => {
 				await settleKeptServers(deps);
+				await releaseHeldServers(deps.billing, now);
 				return mongoUnpaidGraceStore.listUnpaid(now);
 			},
 		},

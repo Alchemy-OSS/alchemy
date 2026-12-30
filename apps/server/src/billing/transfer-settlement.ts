@@ -287,6 +287,27 @@ export async function revokeSubscription(
 }
 
 /**
+ * End a subscription at its period end, after its last invoice. One that has
+ * ended or is set to end already counts as done.
+ */
+export async function endAtPeriodEnd(
+	polar: PolarClient,
+	subscriptionId: string
+): Promise<void> {
+	try {
+		await polar.subscriptions.update({
+			id: subscriptionId,
+			subscriptionUpdate: { cancelAtPeriodEnd: true },
+		});
+	} catch (error) {
+		const live = await polar.subscriptions.get({ id: subscriptionId });
+		if (!(live.cancelAtPeriodEnd || ENDED_STATUSES.has(live.status))) {
+			throw error;
+		}
+	}
+}
+
+/**
  * Usage billing: the old usage subscription ends at its period end (its
  * last usage is still invoiced) when no other live server is bound to it.
  * Like `endUsageSubscription`, but a failure throws so it is retried.

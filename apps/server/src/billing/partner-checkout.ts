@@ -5,6 +5,8 @@ import type { GameServerPartner } from "@alchemy/db/models/game-server-partner";
 import { ApiHttpError, conflict } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { withServerId } from "./checkout-url";
+import { isNotFound } from "./polar-own-customer";
+import { providerSilent } from "./provider-error";
 
 /**
  * Servers a platform sells to its own customers (#105). The platform's
@@ -79,15 +81,22 @@ export function payerMatches(
 /**
  * A recorded checkout Polar could not look up may be open or paid already. A
  * second one could charge the customer twice, and only the newest binds to
- * the server, so a partner server gets none until Polar answers.
+ * the server, so there is none until Polar answers (#211). One Polar no
+ * longer knows is replaced, except for a server a partner sold.
  */
-export function assertCheckoutReplaceable(server: PartnerSold): void {
-	if (server.partner) {
-		throw new ApiHttpError(
-			502,
-			"billing_failed",
-			"The payment provider did not answer. Please try again."
-		);
+export function assertCheckoutReplaceable(
+	server: PartnerSold,
+	checkoutId: string,
+	error: unknown
+): void {
+	const replaceable = !server.partner && isNotFound(error);
+	log.warn("checkout lookup failed", {
+		checkoutId,
+		error: errorMessage(error),
+		replaceable,
+	});
+	if (!replaceable) {
+		throw providerSilent();
 	}
 }
 

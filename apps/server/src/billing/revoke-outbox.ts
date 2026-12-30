@@ -3,7 +3,7 @@ import { PendingRevoke } from "@alchemy/db/models/pending-revoke.model";
 import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "../services/activity";
 import type { OpsEvent } from "../services/platform-watchdog";
-import { revokeSubscription } from "./transfer-settlement";
+import { endAtPeriodEnd, revokeSubscription } from "./transfer-settlement";
 
 const log = createLogger("billing");
 
@@ -23,10 +23,16 @@ const backoffMs = (attempts: number) =>
  */
 export async function revokeLater(
 	what: string,
-	input: { error: unknown; serverId: string | null; subscriptionId: string },
+	input: {
+		/** #218: end it at its period end, not at once. */
+		atPeriodEnd?: boolean;
+		error: unknown;
+		serverId: string | null;
+		subscriptionId: string;
+	},
 	now = new Date()
 ): Promise<void> {
-	const { serverId, subscriptionId } = input;
+	const { atPeriodEnd = false, serverId, subscriptionId } = input;
 	const error = errorMessage(input.error);
 	log.warn(what, { error, serverId, subscriptionId });
 	await PendingRevoke.updateOne(
@@ -34,6 +40,7 @@ export async function revokeLater(
 		{
 			$set: { lastError: error },
 			$setOnInsert: {
+				atPeriodEnd,
 				attempts: 0,
 				createdAt: now,
 				nextAttemptAt: new Date(now.getTime() + FIRST_RETRY_MS),
@@ -98,7 +105,8 @@ export async function drainPendingRevokes(
 			continue;
 		}
 		try {
-			await revokeSubscription(polar as PolarClient, claimed._id);
+			const end = claimed.atPeriodEnd ? endAtPeriodEnd : revokeSubscription;
+			await end(polar as PolarClient, claimed._id);
 			await PendingRevoke.deleteOne({ _id: claimed._id }).exec();
 			ended.push(claimed._id);
 			if (claimed.serverId) {

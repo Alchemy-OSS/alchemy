@@ -34,6 +34,7 @@ export const UNPAID_BACKUP_ACTIVITY = "billing.unpaid_final_backup";
 export function unpaidClockStart(now: Date): Record<string, unknown> {
 	return {
 		"billing.unpaidFinalBackup": null,
+		"billing.unpaidHeldAt": null,
 		"billing.unpaidKept": false,
 		"billing.unpaidSince": now,
 		"billing.unpaidWarnings": [],
@@ -43,6 +44,7 @@ export function unpaidClockStart(now: Date): Record<string, unknown> {
 /** Fields that stop the clock once the server is paid again. */
 export const UNPAID_CLOCK_CLEARED: Readonly<Record<string, unknown>> = {
 	"billing.unpaidFinalBackup": null,
+	"billing.unpaidHeldAt": null,
 	"billing.unpaidKept": null,
 	"billing.unpaidSince": null,
 	"billing.unpaidWarnings": [],
@@ -101,6 +103,12 @@ export interface UnpaidGraceDeps {
 	 * and the next sweep asks again.
 	 */
 	paidAfterAll: (serverId: string) => Promise<boolean>;
+	/**
+	 * #210: true when the owner could not pay for the server right now; it is
+	 * held then, or its time starts again, and this sweep leaves it alone.
+	 * Throws when Polar does not answer.
+	 */
+	paymentRefused: (serverId: string, now: Date) => Promise<boolean>;
 	/** Records the agent backup and copies it offsite once it is ready. */
 	recordBackup: (serverId: string, backup: Backup) => Promise<void>;
 	store: UnpaidGraceStore;
@@ -157,13 +165,22 @@ async function stepServer(
 			now,
 			server.billing.unpaidWarnings ?? []
 		);
-		if (day !== null && (await deps.store.claimWarning(server.id, day))) {
+		if (day === null || (await deps.paymentRefused(server.id, now))) {
+			return;
+		}
+		if (await deps.store.claimWarning(server.id, day)) {
 			await warn(deps, server, since, day);
 			result.warned += 1;
 		}
 		return;
 	}
 	if (await deps.paidAfterAll(server.id)) {
+		return;
+	}
+	if (
+		!server.billing.unpaidFinalBackup &&
+		(await deps.paymentRefused(server.id, now))
+	) {
 		return;
 	}
 	const retentionDays = deps.offsiteRetentionDays(server);

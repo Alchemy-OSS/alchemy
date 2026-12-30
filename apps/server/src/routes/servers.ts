@@ -37,7 +37,7 @@ import { z } from "zod";
 import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
 import { addonPlanTypeUnavailable, planCharge } from "../addons/plan-billing";
 import { staticIpHandler } from "../addons/static-ip";
-import { assertAccountPaid } from "../billing/account-unpaid";
+import { assertAccountSettled } from "../billing/account-unpaid";
 import { awaitsPlanPayment } from "../billing/unpaid-plan";
 import { assertAdoptedUpdate, assertNotAdopted } from "../lib/adopted";
 import { applyRuntimeConfig } from "../lib/apply-config";
@@ -229,7 +229,7 @@ export function createServerRoutes(deps: AppDeps) {
 			);
 			if (paid) {
 				// Security review: no paid server while the account owes an invoice.
-				await assertAccountPaid(billing.unpaid.invoices, user.id);
+				await assertAccountSettled(billing.unpaid, user.id);
 			}
 			const server = await createServerDoc(deps, input, user, clientIp(c), {
 				...fields,

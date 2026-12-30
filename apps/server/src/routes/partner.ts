@@ -14,7 +14,7 @@ import {
 } from "@alchemy/shared/partner-scope";
 import { type Context, Hono } from "hono";
 
-import { assertAccountPaid } from "../billing/account-unpaid";
+import { assertAccountSettled } from "../billing/account-unpaid";
 import { setPartnerRenewal } from "../billing/partner-checkout";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { waitWithLease } from "../lib/server-action-lock";
@@ -146,7 +146,7 @@ async function createForCustomer(
 	if (!paid) {
 		throw badRequest("This plan is not sold through a checkout");
 	}
-	await assertAccountPaid(billing.unpaid.invoices, user.id);
+	await assertAccountSettled(billing.unpaid, user.id);
 	const created = await insertWithUniqueSlug({
 		...fields,
 		...intent,

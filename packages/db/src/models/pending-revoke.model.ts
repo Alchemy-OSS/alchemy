@@ -11,6 +11,8 @@ const { Schema } = mongoose;
 export interface PendingRevokeFields {
 	/** The Polar subscription id. */
 	_id: string;
+	/** #218: end it at its period end, an amount still has to be invoiced. */
+	atPeriodEnd?: boolean;
 	attempts: number;
 	createdAt: Date;
 	lastError: string | null;
@@ -23,6 +25,7 @@ export interface PendingRevokeFields {
 const pendingRevokeSchema = new Schema<PendingRevokeFields>(
 	{
 		_id: { required: true, type: String },
+		atPeriodEnd: { type: Boolean },
 		attempts: { default: 0, type: Number },
 		createdAt: { default: () => new Date(), type: Date },
 		lastError: { default: null, type: String },

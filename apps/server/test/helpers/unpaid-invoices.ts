@@ -50,6 +50,17 @@ export function memoryUnpaidInvoices(): UnpaidInvoicePort & {
 			}
 			return Promise.resolve();
 		},
+		openPastDue: (userId) =>
+			Promise.resolve(
+				rows
+					.filter(
+						(row) =>
+							row.userId === userId &&
+							row.orderId === null &&
+							row.paidAt === null
+					)
+					.map((row) => row.subscriptionId)
+			),
 		rows,
 		settleOrder: (orderId, now) =>
 			settle((row) => row.orderId === orderId, now),

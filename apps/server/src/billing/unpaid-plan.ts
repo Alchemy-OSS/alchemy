@@ -16,6 +16,7 @@ import type { ServerStore } from "../services/server-store";
 import { assertNotPartnerSold, PARTNER_PLAN_FIXED } from "./partner-checkout";
 import { providerSilent } from "./provider-error";
 import { type SuspensionDeps, suspendServer } from "./suspension";
+import { ENDED_STATUSES } from "./unpaid-ended";
 
 /**
  * Servers that nobody pays for on a platform that bills (#35). A server is
@@ -192,9 +193,6 @@ export function awaitsPlanPayment(
 		!(server.extraServerOf || server.trial?.active)
 	);
 }
-
-/** Polar statuses of a subscription that can never be paid again. */
-const ENDED_STATUSES = new Set(["canceled", "incomplete_expired"]);
 
 /**
  * Before a new checkout of a suspended server: lets go of a plan

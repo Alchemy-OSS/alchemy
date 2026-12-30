@@ -6,7 +6,7 @@ import type { CreateCustomImageServerInput } from "@alchemy/shared/custom-image-
 import { STEAM_RUNNER_ENV } from "@alchemy/shared/game-template-runner";
 import { CUSTOM_STEAM_GAME_ID } from "@alchemy/shared/games-custom";
 
-import { assertAccountPaid } from "../billing/account-unpaid";
+import { assertAccountSettled } from "../billing/account-unpaid";
 import { assertStartsAllowed } from "../lib/starts-paused";
 import { newServerFields } from "../routes/new-server-fields";
 import {
@@ -126,7 +126,7 @@ export async function createCustomImageServer(
 			user.id
 		);
 		if (paid) {
-			await assertAccountPaid(billing.unpaid.invoices, user.id);
+			await assertAccountSettled(billing.unpaid, user.id);
 		}
 		const server = await insertWithUniqueSlug({
 			...fields,

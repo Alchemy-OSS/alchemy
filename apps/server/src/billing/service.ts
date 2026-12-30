@@ -22,7 +22,7 @@ import type { ServerStore } from "../services/server-store";
 import { withAccountBillingEvents } from "./account-billing-events";
 import {
 	type AccountUnpaidDeps,
-	assertAccountPaid,
+	assertAccountSettled,
 	flagFailedPayment,
 	flagUnpaidOrder,
 	mongoUnpaidInvoices,
@@ -35,15 +35,23 @@ import { type FirstPaymentDeps, queueFirstDeploy } from "./first-payment";
 import { lapseIsStale } from "./lapse-order";
 import { assertCheckoutReplaceable, partnerCheckout } from "./partner-checkout";
 import { type PaymentEvent, verifyBinding } from "./payment-binding";
+import {
+	endPlanSubscription,
+	notePlanDifference,
+	planDifferenceWaits,
+} from "./plan-difference";
 import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
+import {
+	handleRejectedPayment,
+	type RejectedPaymentDeps,
+} from "./rejected-payment";
 import { revokeLater } from "./revoke-outbox";
 import { changeableSubscription, recordEnding } from "./subscription-ending";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
 import {
 	bindPayment,
-	endDuplicateUpgrade,
 	trialPlans,
 	trialUpgradePlan,
 } from "./trial-upgrade-checkouts";
@@ -105,6 +113,8 @@ const PRODUCT_MISMATCH_REASON =
 const ADDON_SWAP_REASON = "its subscription was moved to another product";
 
 export interface BillingServiceOptions {
+	/** #211: tells the operators about a payment no server takes. */
+	alert?: RejectedPaymentDeps["alert"];
 	/** Issue #116: whether a paid server's monthly host renews (never throws). */
 	hostRenews?: (server: GameServerDoc, renews: boolean) => Promise<void>;
 	mode: BillingMode;
@@ -316,7 +326,7 @@ export class BillingService {
 				"billing_not_configured"
 			);
 		}
-		await assertAccountPaid(this.unpaid.invoices, user.id);
+		await assertAccountSettled(this.unpaid, user.id);
 		const productId = this.productIdForServer(server);
 		if (!productId) {
 			throw serviceUnavailable(
@@ -430,7 +440,7 @@ export class BillingService {
 			recoverPaidServer(this, server)
 		);
 		// Also before reusing an open checkout (`createCheckout` checks too).
-		await assertAccountPaid(this.unpaid.invoices, user.id);
+		await assertAccountSettled(this.unpaid, user.id);
 		const checkoutId = server.billing?.checkoutId;
 		if (checkoutId) {
 			try {
@@ -454,12 +464,7 @@ export class BillingService {
 				if (error instanceof ApiHttpError) {
 					throw error;
 				}
-				assertCheckoutReplaceable(server);
-				log.warn("checkout lookup failed; creating a new one", {
-					checkoutId,
-					error: errorMessage(error),
-					serverId: server._id.toString(),
-				});
+				assertCheckoutReplaceable(server, checkoutId, error);
 			}
 		}
 		const checkout = await this.createCheckout(server, user);
@@ -472,7 +477,8 @@ export class BillingService {
 
 	/**
 	 * End the server's subscription on delete. Never throws. Subscription
-	 * billing revokes it at once; usage billing (money review #4) keeps it
+	 * billing revokes it at once, or ends it at the period end while a plan
+	 * change waits for its invoice (#218); usage billing (money review #4) keeps it
 	 * for the account's other servers, or ends it at the period end so the
 	 * final usage is still invoiced.
 	 */
@@ -490,24 +496,7 @@ export class BillingService {
 			await endUsageSubscription(polar, server);
 			return;
 		}
-		try {
-			await polar.subscriptions.revoke({ id: subscriptionId });
-			await logActivity({
-				message: "Subscription canceled",
-				metadata: { subscriptionId },
-				serverId: server._id.toString(),
-				type: "billing.revoked",
-			});
-		} catch (error) {
-			// The server is deleted either way; #64: the revoke is retried
-			// (one Polar already ended counts as done).
-			const serverId = server._id.toString();
-			await revokeLater("subscription revoke failed", {
-				error,
-				serverId,
-				subscriptionId,
-			});
-		}
+		await endPlanSubscription(polar, server);
 	}
 
 	/** Mark a server paid; queue the first deploy (idempotent) or lift a suspension. */
@@ -596,15 +585,17 @@ export class BillingService {
 			return;
 		}
 		if (!(await this.paymentBinds(server, input))) {
-			await endDuplicateUpgrade(this.options.polar, server, input);
+			await handleRejectedPayment(this.options, server, input);
 			return;
 		}
 		if (server.status === "deleted" || server.status === "deleting") {
 			// Money review #4: a usage subscription the deleted server was
-			// bound to ends at the period end (its final usage is invoiced);
-			// only a checkout paid after the delete is an orphan.
+			// bound to ends at the period end (its final usage is invoiced),
+			// like one whose plan change waits for its invoice (#218); only a
+			// checkout paid after the delete is an orphan.
 			const boundBefore =
-				server.billing?.mode === "usage" &&
+				(server.billing?.mode === "usage" ||
+					planDifferenceWaits(server.billing)) &&
 				Boolean(input.subscriptionId) &&
 				server.billing.subscriptionId === input.subscriptionId;
 			if (!boundBefore) {
@@ -1138,6 +1129,7 @@ export class BillingService {
 			serverId: server._id.toString(),
 			type: PRODUCT_MISMATCH_ACTIVITY,
 		});
+		await notePlanDifference(server);
 	}
 
 	/**

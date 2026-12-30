@@ -154,6 +154,7 @@ function makeFake(
 		newestBackupWhenFull: () => Promise.resolve(null),
 		offsiteRetentionDays: () => options.retentionDays ?? 0,
 		paidAfterAll: () => Promise.resolve(false),
+		paymentRefused: () => Promise.resolve(false),
 		recordBackup: (id, backup) => {
 			fake.backups.push(`offsite ${id}:${backup.id}`);
 			return Promise.resolve();

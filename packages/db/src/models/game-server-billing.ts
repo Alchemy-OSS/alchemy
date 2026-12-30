@@ -74,6 +74,14 @@ export interface UpgradeCheckout {
 	planId: string;
 }
 
+/** #218: a plan change whose difference goes on the next invoice. */
+export interface PlanDifference {
+	/** Only counts while this is the bound subscription. */
+	subscriptionId: string;
+	/** When that invoice is made and paid at the latest. */
+	until: Date;
+}
+
 export interface GameServerBillingReview {
 	/**
 	 * Issue #107: the canceled subscription the account webhook was told
@@ -88,8 +96,12 @@ export interface GameServerBillingReview {
 	endingSubscriptionId?: string | null;
 	/** #117: the hours of a Flex server paid from credit; null / absent otherwise. */
 	flex?: GameServerFlex | null;
+	/** #218: a plan change that is not invoiced yet; null / absent: none. */
+	planDifference?: PlanDifference | null;
 	/** Issue #107: refunded Polar orders the account webhook was told about. */
 	refundedOrderIds?: string[];
+	/** #211: paid subscriptions that fit no server, told to the operators. */
+	rejectedSubscriptionIds?: string[];
 	/**
 	 * Issue #107: when Polar created the newest renewal order the account
 	 * webhook was told about.
@@ -103,6 +115,11 @@ export interface GameServerBillingReview {
 	staticIpNoticeAt?: Date | null;
 	/** Money review #2: the final backup step of an unpaid server. */
 	unpaidFinalBackup?: UnpaidFinalBackup | null;
+	/**
+	 * #210: since when the server is kept because its owner's payment is
+	 * refused (`unpaidKept` is true meanwhile). Null / absent: not held.
+	 */
+	unpaidHeldAt?: Date | null;
 	/**
 	 * True: suspended with the promise that its files are kept, never deleted
 	 * for being unpaid. False: deleted after the grace period. Null / absent:
@@ -168,10 +185,13 @@ export const gameServerBillingReviewPaths = {
 	canceledSubscriptionId: { type: String },
 	endingSubscriptionId: { type: String },
 	flex: { default: null, type: Schema.Types.Mixed },
+	planDifference: { type: Schema.Types.Mixed },
 	refundedOrderIds: { default: undefined, type: [String] },
+	rejectedSubscriptionIds: { default: undefined, type: [String] },
 	renewedOrderAt: { type: Date },
 	staticIpNoticeAt: { default: null, type: Date },
 	unpaidFinalBackup: { default: null, type: Schema.Types.Mixed },
+	unpaidHeldAt: { type: Date },
 	unpaidKept: { type: Boolean },
 	unpaidSince: { default: null, type: Date },
 	unpaidWarnings: { default: () => [], type: [Number] },

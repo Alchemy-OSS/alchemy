@@ -25,6 +25,7 @@ import {
 	assertNotPartnerSold,
 	PARTNER_PLAN_FIXED,
 } from "../billing/partner-checkout";
+import { planDifferenceFields } from "../billing/plan-difference";
 import { assertNotAdopted, outsideBilling } from "../lib/adopted";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { takesConsoleCommands } from "../lib/game-rules";
@@ -361,6 +362,10 @@ async function applyPlanChange(
 	const saved =
 		(await deps.store.update(serverId, {
 			$set: {
+				// #218: the difference of a larger plan goes on the next invoice.
+				...(raises && billingUpdated
+					? planDifferenceFields(server.billing)
+					: {}),
 				pendingPlanId: needsJobs ? target.id : null,
 				planId: target.id,
 				statusMessage: needsJobs

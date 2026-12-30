@@ -23,7 +23,11 @@ export const PERIOD_START = new Date("2029-12-01T00:00:00.000Z");
 /** What the fake Polar was asked, and how it answers. */
 export const polarState = {
 	calls: [] as string[],
+	/** What a checkout lookup fails with. */
+	checkoutError: null as Error | null,
 	lookupFails: false,
+	/** Statuses of the subscription's orders, newest first. */
+	orders: [] as string[],
 	revokeFails: false,
 	/** More fields of every subscription than its id and status. */
 	subscription: {} as Record<string, unknown>,
@@ -32,13 +36,15 @@ export const polarState = {
 
 export function resetPolar() {
 	polarState.calls.length = 0;
+	polarState.checkoutError = null;
 	polarState.lookupFails = false;
+	polarState.orders = [];
 	polarState.revokeFails = false;
 	polarState.subscription = {};
 	polarState.subscriptionStatus = "active";
 }
 
-const fakePolar = {
+export const fakePolar = {
 	checkouts: {
 		create: () => {
 			polarState.calls.push("checkouts.create");
@@ -48,7 +54,15 @@ const fakePolar = {
 			});
 		},
 		get: ({ id }: { id: string }) =>
-			Promise.resolve({ expiresAt: new Date(0), id, status: "expired" }),
+			polarState.checkoutError
+				? Promise.reject(polarState.checkoutError)
+				: Promise.resolve({ expiresAt: new Date(0), id, status: "expired" }),
+	},
+	orders: {
+		list: () =>
+			Promise.resolve({
+				result: { items: polarState.orders.map((status) => ({ status })) },
+			}),
 	},
 	subscriptions: {
 		get: ({ id }: { id: string }) =>

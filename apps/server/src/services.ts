@@ -60,7 +60,7 @@ import {
 	paidHostsFor,
 	placeHostFor,
 } from "./services/paid-host-wiring";
-import { sendOpsEvent } from "./services/platform-watchdog";
+import { type OpsEvent, sendOpsEvent } from "./services/platform-watchdog";
 import { ServerStore } from "./services/server-store";
 import { createStaffSignIn } from "./services/staff-sign-in";
 import { valueCapacityFor } from "./services/value-capacity";
@@ -114,7 +114,18 @@ export async function createServices(
 	);
 	// Issue #115: paid servers' hosts, picked once their payment cleared.
 	const paidHosts = paidHostsFor(config);
+	// Mail and chat of the operators; `features` exists once an event comes.
+	const alertOperators = (event: OpsEvent): Promise<void> =>
+		sendOpsEvent(
+			{
+				config,
+				emailOperators: (subject, text) =>
+					features.capacity.emailOperators(subject, text),
+			},
+			event
+		);
 	const billing = new BillingService({
+		alert: alertOperators,
 		hostRenews: hostRenewsFor(paidHosts),
 		mode: config.billingMode,
 		placeHost: placeHostFor(paidHosts),
@@ -239,15 +250,7 @@ export async function createServices(
 	// Null Polar ports until a credit pack product is configured: with billing
 	// on, the wallet then refuses every paid spend with `credits_unavailable`.
 	const credits = creditsFor({
-		alert: (event) =>
-			sendOpsEvent(
-				{
-					config,
-					emailOperators: (subject, text) =>
-						features.capacity.emailOperators(subject, text),
-				},
-				event
-			),
+		alert: alertOperators,
 		config,
 		polar,
 	});
