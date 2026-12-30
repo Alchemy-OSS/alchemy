@@ -125,17 +125,46 @@ describe("schedules: the next runs of a cron expression", () => {
 		]);
 	});
 
-	test("clocks going forward: the skipped hour does not run that day", () => {
+	test("clocks going forward: a time in the skipped hour runs an hour later", () => {
 		// Berlin jumps from 02:00 to 03:00 on 29 March 2026.
 		const before = Date.parse("2026-03-28T12:00:00.000Z");
 		expect(iso(nextCronRuns("30 2 * * *", "Europe/Berlin", before, 2))).toEqual(
-			["2026-03-30T00:30:00.000Z", "2026-03-31T00:30:00.000Z"]
+			["2026-03-29T01:30:00.000Z", "2026-03-30T00:30:00.000Z"]
 		);
 		// The offset changes across the jump: 04:00 is 03:00 UTC, then 02:00 UTC.
 		expect(iso(nextCronRuns("0 4 * * *", "Europe/Berlin", before, 2))).toEqual([
 			"2026-03-29T02:00:00.000Z",
 			"2026-03-30T02:00:00.000Z",
 		]);
+	});
+
+	test("clocks going back: every hour runs twice, a set time once", () => {
+		// Berlin goes from 03:00 back to 02:00 on 25 October 2026, at 01:00 UTC.
+		const berlin = Date.parse("2026-10-24T23:40:00.000Z");
+		expect(
+			iso(nextCronRuns("*/30 * * * *", "Europe/Berlin", berlin, 5))
+		).toEqual([
+			"2026-10-25T00:00:00.000Z",
+			"2026-10-25T00:30:00.000Z",
+			"2026-10-25T01:00:00.000Z",
+			"2026-10-25T01:30:00.000Z",
+			"2026-10-25T02:00:00.000Z",
+		]);
+		expect(iso(nextCronRuns("30 2 * * *", "Europe/Berlin", berlin, 2))).toEqual(
+			["2026-10-25T00:30:00.000Z", "2026-10-26T01:30:00.000Z"]
+		);
+		// New York goes from 02:00 back to 01:00 on 1 November 2026, at 06:00 UTC.
+		const newYork = Date.parse("2026-11-01T04:10:00.000Z");
+		expect(
+			iso(nextCronRuns("0 * * * *", "America/New_York", newYork, 3))
+		).toEqual([
+			"2026-11-01T05:00:00.000Z",
+			"2026-11-01T06:00:00.000Z",
+			"2026-11-01T07:00:00.000Z",
+		]);
+		expect(
+			iso(nextCronRuns("30 1 * * *", "America/New_York", newYork, 2))
+		).toEqual(["2026-11-01T05:30:00.000Z", "2026-11-02T06:30:00.000Z"]);
 	});
 
 	test("an impossible date never runs, an unreadable one is null", () => {

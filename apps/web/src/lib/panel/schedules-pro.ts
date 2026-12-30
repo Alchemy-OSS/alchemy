@@ -5,6 +5,12 @@ import type {
 
 import { describeCron } from "./cron";
 import { stepSummary } from "./schedule-steps";
+import {
+	instantsOnDay,
+	type WallClock,
+	wallClock,
+	zoneFormatter,
+} from "./zone-clock";
 
 /**
  * Schedules tab, power-user helpers: when a schedule runs next in plain
@@ -58,6 +64,8 @@ export interface ParsedCron {
 	daysOfWeek: ReadonlySet<number>;
 	domAny: boolean;
 	dowAny: boolean;
+	/** Runs in every hour ("*"), so also in one that happens twice. */
+	hourAny: boolean;
 	hours: readonly number[];
 	minutes: readonly number[];
 	months: ReadonlySet<number>;
@@ -137,70 +145,11 @@ export function parseCron(expression: string): ParsedCron | null {
 		daysOfWeek: new Set(daysOfWeek.map((day) => day % 7)),
 		domAny,
 		dowAny,
+		hourAny: fields[1] === "*",
 		hours,
 		minutes,
 		months: new Set(months),
 	};
-}
-
-interface WallClock {
-	day: number;
-	hour: number;
-	minute: number;
-	month: number;
-	year: number;
-}
-
-function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
-	return new Intl.DateTimeFormat("en-US", {
-		day: "numeric",
-		hour: "numeric",
-		hourCycle: "h23",
-		minute: "numeric",
-		month: "numeric",
-		timeZone,
-		year: "numeric",
-	});
-}
-
-function wallClock(formatter: Intl.DateTimeFormat, instant: number): WallClock {
-	const out: WallClock = { day: 1, hour: 0, minute: 0, month: 1, year: 1970 };
-	for (const part of formatter.formatToParts(new Date(instant))) {
-		if (part.type in out) {
-			out[part.type as keyof WallClock] = Number(part.value);
-		}
-	}
-	return out;
-}
-
-function asUtc(clock: WallClock): number {
-	return Date.UTC(
-		clock.year,
-		clock.month - 1,
-		clock.day,
-		clock.hour,
-		clock.minute
-	);
-}
-
-/**
- * The instant a wall-clock time happens in a zone, or null for a time the
- * zone skips (the hour lost when clocks go forward).
- */
-function instantOf(
-	formatter: Intl.DateTimeFormat,
-	clock: WallClock
-): number | null {
-	const target = asUtc(clock);
-	let guess = target;
-	for (let pass = 0; pass < 3; pass += 1) {
-		const drift = asUtc(wallClock(formatter, guess)) - target;
-		if (drift === 0) {
-			return guess;
-		}
-		guess -= drift;
-	}
-	return asUtc(wallClock(formatter, guess)) === target ? guess : null;
 }
 
 function dayMatches(cron: ParsedCron, clock: WallClock): boolean {
@@ -243,6 +192,9 @@ export function nextCronRuns(
 		return null;
 	}
 	const start = wallClock(formatter, from);
+	const times = cron.hours.flatMap((hour) =>
+		cron.minutes.map((minute) => ({ hour, minute }))
+	);
 	const runs: Date[] = [];
 	for (
 		let offset = 0;
@@ -262,13 +214,10 @@ export function nextCronRuns(
 		if (!dayMatches(cron, day)) {
 			continue;
 		}
-		for (const hour of cron.hours) {
-			for (const minute of cron.minutes) {
-				const instant = instantOf(formatter, { ...day, hour, minute });
-				const last = runs.at(-1)?.getTime() ?? from;
-				if (instant !== null && instant > last && runs.length < count) {
-					runs.push(new Date(instant));
-				}
+		for (const instant of instantsOnDay(formatter, day, times, cron.hourAny)) {
+			const last = runs.at(-1)?.getTime() ?? from;
+			if (instant > last && runs.length < count) {
+				runs.push(new Date(instant));
 			}
 		}
 	}

@@ -18,6 +18,7 @@ import { nextRun, validateCron } from "../src/scheduler/cron";
 import {
 	MISSED_RUN_GRACE_MS,
 	missedRunLog,
+	overlappedRunLine,
 } from "../src/scheduler/missed-runs";
 import { Scheduler } from "../src/scheduler/scheduler";
 import type { StepDeps } from "../src/scheduler/steps";
@@ -218,6 +219,33 @@ describe("missed runs (mongo)", () => {
 			reason: "missed",
 			status: "skipped",
 			trigger: "schedule",
+		});
+	});
+
+	itMongo("due during the last run: that run keeps its result", async () => {
+		// Ran from an hour before the slot until 20 minutes after it.
+		const lastRun = {
+			finishedAt: new Date(dueAt.getTime() + 1_200_000),
+			log: "[1/1] backup: done",
+			startedAt: new Date(dueAt.getTime() - 3_600_000),
+			status: "succeeded",
+			trigger: "schedule",
+		};
+		const { commands, doc, started } = await tickLate(1_210_000, { lastRun });
+		expect(started).toBe(0);
+		expect(commands).toBe(0);
+		expect(doc?.lastRun).toMatchObject({
+			finishedAt: lastRun.finishedAt,
+			log: `${lastRun.log}\n${overlappedRunLine(dueAt, "UTC", false)}`,
+			startedAt: lastRun.startedAt,
+			status: "succeeded",
+		});
+		expect(doc?.nextRunAt?.toISOString()).toBe("2026-10-24T04:00:00.000Z");
+		const activity = await ActivityLog.find({ type: "schedule.run" }).exec();
+		expect(activity).toHaveLength(1);
+		expect(activity[0]?.metadata).toMatchObject({
+			reason: "overlap",
+			status: "skipped",
 		});
 	});
 

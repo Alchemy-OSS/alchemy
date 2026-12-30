@@ -65,6 +65,11 @@ describe("v7 schedule templates (P2)", () => {
 			.filter((step) => step.type === "wait")
 			.map((step) => (step.type === "wait" ? step.seconds : 0));
 		expect(waits).toEqual([600, 240, 60, 5]);
+		// The countdown ends at 05:00, as the template says.
+		const [minute, hour] = (draft?.cron ?? "").split(" ").map(Number);
+		const countdown = waits.slice(0, 3).reduce((sum, wait) => sum + wait, 0);
+		expect((hour ?? 0) * 60 + (minute ?? 0) + countdown / 60).toBe(5 * 60);
+		expect(template?.description).toContain("restarts at 05:00");
 		expect(draft?.steps.at(-1)).toEqual({ action: "restart", type: "power" });
 		expect(draft?.steps[0]).toEqual({
 			command: "say Server restarting in 15 minutes",

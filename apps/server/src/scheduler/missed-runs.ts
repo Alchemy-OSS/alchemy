@@ -1,10 +1,14 @@
-import { Schedule } from "@alchemy/db/models/schedule.model";
+import {
+	Schedule,
+	type ScheduleLastRun,
+} from "@alchemy/db/models/schedule.model";
 
 import { createLogger } from "../lib/logger";
 import type { ServerBus } from "../realtime/bus";
 import { logActivity } from "../services/activity";
 import { publishSchedules } from "../services/schedule-access";
 import { ENGINE_KINDS, nextSlot, unlocked } from "./claims";
+import { appendLog } from "./steps";
 
 const log = createLogger("scheduler");
 
@@ -47,10 +51,33 @@ export function missedRunLog(
 	return `Skipped: this run was due at ${slotText(dueAt, timezone)} and could not start within ${MISSED_RUN_GRACE_MS / 60_000} minutes${switchedOff ? ". This schedule is now switched off" : ""}`;
 }
 
+/** Line added to the run that was still going when the next one came due. */
+export function overlappedRunLine(
+	dueAt: Date,
+	timezone: string,
+	switchedOff: boolean
+): string {
+	return `The run due at ${slotText(dueAt, timezone)} was skipped because this run was still going${switchedOff ? ". This schedule is now switched off" : ""}`;
+}
+
+/** The last run when the slot came due during it, else null. */
+function runDuring(
+	lastRun: ScheduleLastRun | null | undefined,
+	dueAt: Date
+): ScheduleLastRun | null {
+	return lastRun?.finishedAt &&
+		lastRun.startedAt <= dueAt &&
+		dueAt < lastRun.finishedAt
+		? lastRun
+		: null;
+}
+
 /**
  * Record every clock run later than MISSED_RUN_GRACE_MS as skipped and set
  * the next slot, in one `findOneAndUpdate` so two instances never record
  * the same slot twice. A "once" schedule is switched off as if it had run.
+ * A slot that came due during the last run only adds a line to that run:
+ * its result and log stay.
  * Like every skipped run this starts no "after" schedule. Returns the
  * number of runs skipped.
  */
@@ -69,7 +96,7 @@ export async function skipMissedRuns(
 	})
 		.sort({ nextRunAt: 1 })
 		.limit(MAX_SKIPS_PER_TICK)
-		.select({ cron: 1, nextRunAt: 1, timezone: 1, trigger: 1 })
+		.select({ cron: 1, lastRun: 1, nextRunAt: 1, timezone: 1, trigger: 1 })
 		.lean()
 		.exec();
 	let skipped = 0;
@@ -79,17 +106,33 @@ export async function skipMissedRuns(
 			continue;
 		}
 		const next = nextSlot(candidate, now);
+		const { timezone } = candidate;
+		const during = runDuring(candidate.lastRun, dueAt);
 		const doc = await Schedule.findOneAndUpdate(
-			{ ...due, _id: candidate._id, nextRunAt: dueAt },
+			{
+				...due,
+				_id: candidate._id,
+				nextRunAt: dueAt,
+				...(during ? { "lastRun.finishedAt": during.finishedAt } : {}),
+			},
 			{
 				$set: {
-					lastRun: {
-						finishedAt: now,
-						log: missedRunLog(dueAt, candidate.timezone, next === null),
-						startedAt: now,
-						status: "skipped",
-						trigger: "schedule",
-					},
+					...(during
+						? {
+								"lastRun.log": appendLog(
+									during.log,
+									overlappedRunLine(dueAt, timezone, next === null)
+								),
+							}
+						: {
+								lastRun: {
+									finishedAt: now,
+									log: missedRunLog(dueAt, timezone, next === null),
+									startedAt: now,
+									status: "skipped",
+									trigger: "schedule",
+								},
+							}),
 					lockedBy: null,
 					lockedUntil: null,
 					nextRunAt: next,
@@ -110,11 +153,11 @@ export async function skipMissedRuns(
 		});
 		await publishSchedules(bus, [doc]);
 		await logActivity({
-			message: `Schedule "${doc.name}" skipped (missed its time)`,
+			message: `Schedule "${doc.name}" skipped (${during ? "the run before it was still going" : "missed its time"})`,
 			metadata: {
 				createdBy: doc.userId,
 				dueAt: dueAt.toISOString(),
-				reason: "missed",
+				reason: during ? "overlap" : "missed",
 				scheduleId,
 				status: "skipped",
 				trigger: "schedule",

@@ -24,7 +24,7 @@ test("schedule template: Daily restart with warnings shows its next run", async 
 
 	const editor = page.getByRole("dialog");
 	await expect(editor.getByLabel("Name")).toHaveValue("Daily restart");
-	await expect(editor.getByLabel("Cron expression")).toHaveValue("0 5 * * *");
+	await expect(editor.getByLabel("Cron expression")).toHaveValue("45 4 * * *");
 	await editor.getByRole("button", { name: "Create schedule" }).first().click();
 
 	await expect(page.getByText("Daily restart").first()).toBeVisible();
@@ -34,7 +34,7 @@ test("schedule template: Daily restart with warnings shows its next run", async 
 	);
 	expect(schedules).toHaveLength(1);
 	expect(schedules[0]).toMatchObject({
-		cron: "0 5 * * *",
+		cron: "45 4 * * *",
 		name: "Daily restart",
 	});
 	expect(schedules[0]?.nextRunAt).toBeTruthy();

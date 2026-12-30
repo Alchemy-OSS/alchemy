@@ -4,8 +4,11 @@ import { MAX_AFTER_CHAIN_DEPTH } from "@alchemy/shared/schedules";
 
 import { onceRunAt, triggerNextRun } from "../src/scheduler/cron";
 import {
-	assertTriggerOnSave,
 	eventsMayFire,
+	type TriggerServerState,
+} from "../src/services/schedule-awake";
+import {
+	assertTriggerOnSave,
 	noteServerPlayers,
 	noteServerPower,
 	type ScheduleTriggerDeps,
@@ -13,7 +16,6 @@ import {
 	scheduleTriggerEngine,
 	setScheduleTriggerEngine,
 	type TriggerSchedule,
-	type TriggerServerState,
 } from "../src/services/schedule-triggers";
 
 /**
@@ -379,13 +381,6 @@ describe("hooks", () => {
 		}
 		expect(h.runs.map((r) => r.scheduleId)).toEqual([A]);
 		setScheduleTriggerEngine(null);
-	});
-
-	test("a stopped engine starts nothing", async () => {
-		const h = harness([event(A, "Hello", "server_started")]);
-		h.engine.stop();
-		await h.engine.powerChanged(SERVER, "stopped", "running");
-		expect(h.runs).toEqual([]);
 	});
 });
 

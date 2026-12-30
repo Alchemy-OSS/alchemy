@@ -129,13 +129,14 @@ export const SCHEDULE_TEMPLATES: readonly ScheduleTemplate[] = [
 	{
 		available: (ctx) => supportsConsoleCommands(ctx.gameId),
 		description:
-			"Restarts every day at 05:00 and warns players 15, 5 and 1 minutes before.",
+			"Starts at 04:45, warns players 15, 5 and 1 minutes before, and restarts at 05:00.",
 		games: "*",
 		id: "daily-restart-warnings",
 		label: "Daily restart with warnings",
 		schedules: (ctx) => [
 			draft(ctx, {
-				cron: "0 5 * * *",
+				// The warnings take 15 minutes: the restart itself is at 05:00.
+				cron: "45 4 * * *",
 				name: "Daily restart",
 				steps: [
 					...warningSteps(ctx.gameId, [15, 5, 1]),

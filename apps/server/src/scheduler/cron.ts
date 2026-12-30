@@ -3,18 +3,60 @@ import { MIN_SCHEDULE_INTERVAL_MS } from "@alchemy/shared/schedules";
 import { Cron } from "croner";
 
 const CHECKED_RUNS = 5;
+const WHITESPACE = /\s+/;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+/** Looked ahead for a repeated hour: longer than any clock change. */
+const CLOCK_CHANGE_MINUTES = 180;
 
 function cronFor(cron: string, timezone: string): Cron {
 	return new Cron(cron.trim(), { paused: true, timezone });
 }
 
-/** Next fire time strictly after `after` (null when the pattern never fires again). */
+/** Whether the pattern runs in every hour ("*\/30 * * * *"). */
+function runsEveryHour(cron: string): boolean {
+	return cron.trim().split(WHITESPACE)[1] === "*";
+}
+
+/**
+ * Next fire time strictly after `after` (null when the pattern never fires again).
+ *
+ * When clocks go back one hour happens twice. Croner leaves out the second
+ * pass and, asked during it, answers with a time of the first pass, which is
+ * over. Here a pattern for every hour runs in both passes, and one with set
+ * hours runs in the first pass only, so once that night.
+ */
 export function nextRun(
 	cron: string,
 	timezone: string,
 	after: Date
 ): Date | null {
-	return cronFor(cron, timezone).nextRun(after);
+	const job = cronFor(cron, timezone);
+	const next = job.nextRun(after);
+	if (!next) {
+		return null;
+	}
+	const everyHour = runsEveryHour(cron);
+	const gap = next.getTime() - after.getTime();
+	if (gap > 0 && !(everyHour && gap > HOUR_MS)) {
+		return next;
+	}
+	const minute = Math.floor(after.getTime() / MINUTE_MS) * MINUTE_MS;
+	for (let i = 1; i <= CLOCK_CHANGE_MINUTES; i += 1) {
+		const at = new Date(minute + i * MINUTE_MS);
+		if (everyHour) {
+			if (job.match(at)) {
+				return at;
+			}
+			continue;
+		}
+		// Ask again from later on, until the answer is not in the past.
+		const later = job.nextRun(new Date(at.getTime() - 1000));
+		if (!later || later > after) {
+			return later;
+		}
+	}
+	return gap > 0 ? next : null;
 }
 
 /**

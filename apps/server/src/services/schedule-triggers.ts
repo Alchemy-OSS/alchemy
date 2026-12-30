@@ -1,5 +1,4 @@
 import { toObjectId } from "@alchemy/db/ids";
-import { GameServer } from "@alchemy/db/models/game-server.model";
 import { Schedule } from "@alchemy/db/models/schedule.model";
 import type { PlayersSnapshot } from "@alchemy/shared/players";
 import { PLAYERS_POLL_INTERVAL_MS } from "@alchemy/shared/protocol";
@@ -28,6 +27,11 @@ import {
 import { badRequest, conflict } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { onceRunAt } from "../scheduler/cron";
+import {
+	eventsMayFire,
+	loadServerState,
+	type TriggerServerState,
+} from "./schedule-awake";
 import { chainCheckNeeded } from "./schedule-chain";
 
 const log = createLogger("schedule.triggers");
@@ -47,9 +51,12 @@ export interface TriggerSchedule extends TriggerCandidate {
 	name: string;
 }
 
-export interface TriggerServerState {
-	desiredState: string;
-	status: string;
+/** An "after" run that has not started when the scheduler stops. */
+export interface DeferredRun {
+	cause: string;
+	depth: number;
+	scheduleId: string;
+	startAt: Date;
 }
 
 type Timer = ReturnType<typeof setTimeout>;
@@ -57,6 +64,8 @@ type Timer = ReturnType<typeof setTimeout>;
 export interface ScheduleTriggerDeps {
 	clearTimer?: (timer: Timer) => void;
 	debounceMs?: number;
+	/** Keep an "after" run for the next instance (default: it is dropped). */
+	defer?: (run: DeferredRun) => Promise<void>;
 	/**
 	 * Every schedule of a server (default: MongoDB). The cron and once ones
 	 * start nothing here, but an "after" run names the schedule it follows.
@@ -97,42 +106,13 @@ async function findTriggerSchedules(
 	}));
 }
 
-async function loadServerState(
-	serverId: string
-): Promise<TriggerServerState | null> {
-	const server = await GameServer.findById(serverId)
-		.select({ desiredState: 1, status: 1 })
-		.lean()
-		.exec();
-	return server
-		? {
-				desiredState: String(server.desiredState),
-				status: String(server.status),
-			}
-		: null;
-}
-
-/**
- * Whether events of a server may start schedules: only while it is awake
- * and meant to run. An event or "after" schedule never wakes a server by
- * itself, because a wake costs the customer money; only a `wake` step of a
- * cron or once schedule wakes a sleeping server. While a server goes to
- * sleep its game stops, and that stop must not start anything either.
- */
-export function eventsMayFire(server: TriggerServerState | null): boolean {
-	return (
-		server !== null &&
-		server.status === "active" &&
-		server.desiredState === "running"
-	);
-}
-
 /**
  * Turns what the control plane learns about a server (game power state,
  * player lists, the end of a schedule run) into triggered runs.
  * Everything here is in memory: an event lost while the control plane
  * restarts is acceptable, a double run is not, and the claim in the
- * scheduler makes sure of that.
+ * scheduler makes sure of that. "After" runs still to start when the
+ * scheduler stops are kept for the next instance (`defer`).
  */
 export class ScheduleTriggerEngine {
 	private readonly deps: ScheduleTriggerDeps;
@@ -153,7 +133,7 @@ export class ScheduleTriggerEngine {
 		{ events: ScheduleTriggerEvent[]; timer: Timer }
 	>();
 	/** "after" runs waiting for their delay. */
-	private readonly delayed = new Set<Timer>();
+	private readonly delayed = new Map<Timer, DeferredRun>();
 	private stopped = false;
 
 	constructor(deps: ScheduleTriggerDeps) {
@@ -171,18 +151,23 @@ export class ScheduleTriggerEngine {
 		this.loadServer = deps.loadServer ?? loadServerState;
 	}
 
-	/** Drop every waiting event and delay (the scheduler is stopping). */
-	stop(): void {
+	/**
+	 * The scheduler is stopping: drop every waiting event and hand over every
+	 * delayed run. From now on the end of a run hands over its "after" runs.
+	 */
+	async stop(): Promise<void> {
 		this.stopped = true;
 		for (const { timer } of this.pending.values()) {
 			this.clearTimer(timer);
 		}
-		for (const timer of this.delayed) {
+		const waiting = [...this.delayed.values()];
+		for (const timer of this.delayed.keys()) {
 			this.clearTimer(timer);
 		}
 		this.pending.clear();
 		this.delayed.clear();
 		this.players.clear();
+		await Promise.all(waiting.map((run) => this.defer(run)));
 	}
 
 	/** The game's power state changed (agent `state` event). */
@@ -279,7 +264,7 @@ export class ScheduleTriggerEngine {
 		occurrence: TriggerOccurrence,
 		depth: number
 	): Promise<void> {
-		if (this.stopped) {
+		if (this.stopped && occurrence.kind === "event") {
 			return;
 		}
 		if (!eventsMayFire(await this.loadServer(serverId))) {
@@ -315,46 +300,59 @@ export class ScheduleTriggerEngine {
 				"After another schedule";
 			const delaySeconds =
 				trigger?.kind === "after" ? (trigger.delaySeconds ?? 0) : 0;
-			const input = {
+			const run: DeferredRun = {
 				cause,
 				depth,
-				kind: "after" as const,
 				scheduleId: schedule.id,
+				startAt: new Date(Date.now() + delaySeconds * 1000),
 			};
-			if (delaySeconds > 0) {
-				this.later(serverId, input, delaySeconds * 1000);
+			if (this.stopped) {
+				await this.defer(run);
+			} else if (delaySeconds > 0) {
+				this.later(serverId, run, delaySeconds * 1000);
 			} else {
-				await this.start(serverId, input);
+				await this.startAfter(serverId, run);
 			}
 		}
 	}
 
-	private later(
-		serverId: string,
-		input: Parameters<ScheduleTriggerDeps["run"]>[0],
-		ms: number
-	): void {
+	private later(serverId: string, run: DeferredRun, ms: number): void {
 		const timer = this.setTimer(() => {
 			this.delayed.delete(timer);
-			this.startAwake(serverId, input).catch((error) =>
+			this.startAwake(serverId, run).catch((error) =>
 				log.warn("delayed schedule trigger failed", {
 					error: errorMessage(error),
-					scheduleId: input.scheduleId,
+					scheduleId: run.scheduleId,
 				})
 			);
 		}, ms);
-		this.delayed.add(timer);
+		this.delayed.set(timer, run);
 	}
 
 	/** After a delay the server may have gone to sleep: check again. */
-	private async startAwake(
-		serverId: string,
-		input: Parameters<ScheduleTriggerDeps["run"]>[0]
-	): Promise<void> {
-		if (this.stopped || !eventsMayFire(await this.loadServer(serverId))) {
+	private async startAwake(serverId: string, run: DeferredRun): Promise<void> {
+		if (!eventsMayFire(await this.loadServer(serverId))) {
 			return;
 		}
-		await this.start(serverId, input);
+		await (this.stopped ? this.defer(run) : this.startAfter(serverId, run));
+	}
+
+	private startAfter(
+		serverId: string,
+		{ cause, depth, scheduleId }: DeferredRun
+	): Promise<void> {
+		return this.start(serverId, { cause, depth, kind: "after", scheduleId });
+	}
+
+	private async defer(run: DeferredRun): Promise<void> {
+		try {
+			await this.deps.defer?.(run);
+		} catch (error) {
+			log.warn("after run could not be kept over the restart", {
+				error: errorMessage(error),
+				scheduleId: run.scheduleId,
+			});
+		}
 	}
 
 	private async start(

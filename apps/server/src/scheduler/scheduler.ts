@@ -18,7 +18,9 @@ import {
 	setScheduleTriggerEngine,
 } from "../services/schedule-triggers";
 import { unlocked } from "./claims";
+import { deferRun, resumeDeferredRuns } from "./deferred-runs";
 import { claimDue, type RunStart } from "./due-runs";
+import { endLostRuns } from "./lost-runs";
 import { skipMissedRuns } from "./missed-runs";
 import { claimParked, parkedRunEnd, parkRun } from "./parked-runs";
 import { RunLog } from "./run-log";
@@ -99,6 +101,7 @@ export class Scheduler {
 		}
 		this.closing = false;
 		this.triggers = new ScheduleTriggerEngine({
+			defer: deferRun,
 			run: (input) => this.runTriggered(input),
 		});
 		setScheduleTriggerEngine(this.triggers);
@@ -127,12 +130,11 @@ export class Scheduler {
 			clearInterval(this.timer);
 			this.timer = null;
 		}
-		if (this.triggers) {
-			this.triggers.stop();
-			if (scheduleTriggerEngine() === this.triggers) {
-				setScheduleTriggerEngine(null);
-			}
-			this.triggers = null;
+		// The engine stays until the runs have ended: it keeps their "after"
+		// runs, and the delayed ones, for the next instance.
+		const handedOver = this.triggers?.stop();
+		if (this.triggers && scheduleTriggerEngine() === this.triggers) {
+			setScheduleTriggerEngine(null);
 		}
 		for (const run of this.active.values()) {
 			run.abort.abort();
@@ -140,6 +142,8 @@ export class Scheduler {
 		// A run claimed by this last tick is parked at once (see launch).
 		await this.ticking?.catch(() => undefined);
 		await this.drain();
+		await handedOver;
+		this.triggers = null;
 		if (this.heartbeat) {
 			clearInterval(this.heartbeat);
 			this.heartbeat = null;
@@ -170,6 +174,8 @@ export class Scheduler {
 
 	private async runTick(now: Date): Promise<number> {
 		let started = 0;
+		// Before the claims, so a lost run is recorded and not overwritten.
+		await endLostRuns(this.deps.bus, now, [...this.active.keys()]);
 		while (started < MAX_CLAIMS_PER_TICK && !this.closing) {
 			const lock = {
 				lockedBy: this.instanceId,
@@ -183,6 +189,9 @@ export class Scheduler {
 			started += 1;
 		}
 		await skipMissedRuns(this.deps.bus, now);
+		if (!this.closing) {
+			started += await resumeDeferredRuns(now, (run) => this.runTriggered(run));
+		}
 		this.lastTickAt = new Date();
 		return started;
 	}

@@ -23,7 +23,7 @@ describe("schedule template table", () => {
       (r) => r.id === "daily-restart-warnings",
     );
     expect(row?.schedules).toHaveLength(1);
-    expect(row?.schedules[0]?.cron).toBe("0 5 * * *");
+    expect(row?.schedules[0]?.cron).toBe("45 4 * * *");
     expect(row?.schedules[0]?.steps).toBe(
       "`say Server restarting in 15 minutes` → wait 10 min → `say Server restarting in 5 minutes` → wait 4 min → `say Server restarting in 1 minute` → wait 1 min → `save-all` → wait 5 s → restart",
     );

@@ -176,6 +176,12 @@ too.
   is marked **skipped** with the time it was due, and the schedule waits for its
   next time. A schedule set to run once is switched off, and its log says that it
   was missed. A skipped run does not start schedules set to run after it.
+- When a run is still going at the schedule's next time, the next run waits for it,
+  up to 15 minutes. After that the next run is skipped. The run that was going keeps
+  its result, and its log says which run was skipped.
+- When clocks go back, a schedule for every hour (`*` in the hour field) also runs
+  in the repeated hour, and one with a set time runs once. When clocks go forward, a
+  time in the lost hour runs one hour later.
 - "Only when no players are online" checks the live player list (or the player
   count from the stats). A sleeping server counts as empty. When players are
   online the run is marked **skipped** with the number of players.
@@ -196,6 +202,9 @@ too.
   after this one, you need the permissions for their steps too.
 - When Alchemy restarts for an update during a wait or between two steps, the run
   continues where it stopped, and its log says so. If that takes more than 15
-  minutes, the run is marked **failed**.
+  minutes, the run is marked **failed**. A schedule that waits for its delay after
+  another schedule still starts at its time.
+- When the platform has a problem and a run cannot go on, the run is marked
+  **failed** within a few minutes, and its log says so.
 
 See the [Schedules API](/docs/api/schedules) to manage them from scripts.

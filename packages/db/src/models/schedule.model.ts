@@ -43,11 +43,23 @@ export interface ScheduleParkedRun {
 	waiting: boolean;
 }
 
+/** An "after" run that a control plane restart kept from starting. */
+export interface ScheduleDeferredRun {
+	/** What started it, for the run log. */
+	cause: string;
+	/** "after" links that led to it. */
+	depth: number;
+	/** When it starts: the end of its delay. */
+	startAt: Date;
+}
+
 /** A scheduled task of a game server (F2). */
 export interface ScheduleFields {
 	createdAt: Date;
 	/** 5-field cron expression evaluated in `timezone`. */
 	cron: string;
+	/** Internal: "after" runs waiting for the next instance; never in a DTO. */
+	deferredRuns?: ScheduleDeferredRun[];
 	enabled: boolean;
 	lastRun: ScheduleLastRun | null;
 	/** Scheduler instance holding the run lock. */
@@ -96,9 +108,19 @@ const lastRunSchema = new Schema<ScheduleLastRun>(
 	{ _id: false }
 );
 
+const deferredRunSchema = new Schema<ScheduleDeferredRun>(
+	{
+		cause: { required: true, type: String },
+		depth: { required: true, type: Number },
+		startAt: { required: true, type: Date },
+	},
+	{ _id: false }
+);
+
 const scheduleSchema = new Schema<ScheduleFields>(
 	{
 		cron: { required: true, type: String },
+		deferredRuns: { default: () => [], type: [deferredRunSchema] },
 		enabled: { default: true, type: Boolean },
 		lastRun: { default: null, type: lastRunSchema },
 		lockedBy: { default: null, type: String },
