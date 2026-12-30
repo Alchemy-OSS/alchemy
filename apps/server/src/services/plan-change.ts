@@ -299,6 +299,24 @@ interface PlanChangeOptions {
 	skipBilling?: boolean;
 }
 
+/** The plan fields a change stores on the server. */
+function changedPlanSet(
+	server: GameServerDoc,
+	target: Plan,
+	needsJobs: boolean,
+	billedMore: boolean
+) {
+	return {
+		// #218: the difference of a larger plan goes on the next invoice.
+		...(billedMore ? planDifferenceFields(server.billing) : {}),
+		pendingPlanId: needsJobs ? target.id : null,
+		planId: target.id,
+		statusMessage: needsJobs
+			? `Changing plan to ${target.name}`
+			: server.statusMessage,
+	};
+}
+
 async function applyPlanChange(
 	deps: Pick<AppDeps, "billing" | "hub" | "queue" | "store">,
 	server: GameServerDoc,
@@ -362,15 +380,7 @@ async function applyPlanChange(
 	const saved =
 		(await deps.store.update(serverId, {
 			$set: {
-				// #218: the difference of a larger plan goes on the next invoice.
-				...(raises && billingUpdated
-					? planDifferenceFields(server.billing)
-					: {}),
-				pendingPlanId: needsJobs ? target.id : null,
-				planId: target.id,
-				statusMessage: needsJobs
-					? `Changing plan to ${target.name}`
-					: server.statusMessage,
+				...changedPlanSet(server, target, needsJobs, raises && billingUpdated),
 				...keptVolumeSet(server, dataDiskGb, keepsLargerVolume),
 				...(extraStorageGb === currentExtraGb
 					? {}

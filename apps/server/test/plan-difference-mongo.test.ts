@@ -79,8 +79,8 @@ describe("a plan change that is not invoiced yet (#218)", () => {
 		expect(polarState.calls).toEqual(["subscriptions.update"]);
 	});
 
-	itMongo("a smaller plan and an unchanged one end at once", async () => {
-		const { server, t } = await changed("blaze", "ember");
+	itMongo("the free move off a retired plan ends at once", async () => {
+		const { server, t } = await changed("inferno", "blaze");
 		await cancel(t, server);
 		expect(polarState.calls).toEqual(["subscriptions.revoke"]);
 	});

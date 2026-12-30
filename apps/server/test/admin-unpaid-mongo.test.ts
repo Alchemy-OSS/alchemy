@@ -85,6 +85,9 @@ const openCount = () => UnpaidInvoice.countDocuments({ paidAt: null });
 describe("clearing an account's unpaid mark", () => {
 	itMongo("an operator clears it and the owner can buy again", async () => {
 		const { clearBody, ops, owner, t } = await world();
+		// The subscription ended with an invoice Polar gave up on.
+		polarState.subscriptionStatus = "canceled";
+		polarState.orders = ["void", "paid"];
 		const create = () => t.request(owner, "POST", "/api/servers", CREATE);
 		expect((await create()).status).toBe(402);
 

@@ -437,6 +437,7 @@ export function createTestCredits(options: TestCreditsOptions = {}) {
 				Promise.resolve(options.unpaid?.has(accountId) ?? false),
 			hasOpenPastDue: () => Promise.resolve(false),
 			open: () => Promise.resolve(),
+			openPastDue: () => Promise.resolve([]),
 			settleOrder: () => Promise.resolve(0),
 			settlePastDue: () => Promise.resolve(0),
 		},
