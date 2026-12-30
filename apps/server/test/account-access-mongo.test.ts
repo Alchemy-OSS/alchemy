@@ -1,6 +1,7 @@
 import { describe, expect, spyOn } from "bun:test";
 import { toObjectId } from "@alchemy/db/ids";
 import { AccountDeletion } from "@alchemy/db/models/account-deletion.model";
+import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { NotificationChannel } from "@alchemy/db/models/notification-channel.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
@@ -27,6 +28,7 @@ const itMongo = registerMongoSuite({
 	collections: ["user", "session", "apikey"],
 	models: [
 		AccountDeletion,
+		ActivityLog,
 		GameServer,
 		NotificationChannel,
 		ServerMember,
@@ -70,7 +72,7 @@ async function accountWithAccess(app: TestApp, name: string) {
 	const earlier = new Date(Date.now() - DAY);
 	const asking = await addSession(user, earlier);
 	await addSession(user, earlier);
-	return { asking, user };
+	return { asking, serverId: server._id.toString(), user };
 }
 
 /** What is left of the access of an account. */
@@ -156,6 +158,23 @@ describe("access a request for deletion left behind (#224)", () => {
 		expect(await accessLeft(user)).toMatchObject({ keys: 0, sftp: 1 });
 		expect(await finishAccountCleanups(app.deps)).toBe(1);
 		expect(await accessLeft(user)).toMatchObject({ keys: 0, sftp: 0 });
+	});
+
+	itMongo("the shared server says once that the member left", async () => {
+		const app = createTestApp();
+		const { asking, serverId, user } = await accountWithAccess(app, "leaver");
+		expect((await askWithFailures(app, user, asking)).status).toBe(503);
+		const entries = () =>
+			ActivityLog.find({ serverId, type: "members.left" }).lean().exec();
+		const [entry, ...more] = await entries();
+		expect(more).toEqual([]);
+		expect(entry).toMatchObject({
+			message: `${user.email} left the server`,
+			metadata: { memberUserId: user.id, reason: "account_deleted" },
+			userId: user.id,
+		});
+		expect(await finishAccountCleanups(app.deps)).toBe(1);
+		expect(await entries()).toHaveLength(1);
 	});
 
 	itMongo("a request that finished leaves nothing to the sweep", async () => {

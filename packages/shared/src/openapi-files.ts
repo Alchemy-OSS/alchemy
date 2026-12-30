@@ -17,6 +17,7 @@ import {
 	route,
 	SERVER_PATH as S,
 } from "./openapi-route";
+import { FolderQuerySchema } from "./route-queries";
 import { SftpServerInfoDtoSchema } from "./sftp";
 
 /** File manager routes and the SFTP details of a server, in table order. */
@@ -40,7 +41,7 @@ export const FILE_ROUTES: readonly ApiRoute[] = [
 		auth: "user",
 		method: "GET",
 		path: `${S}/files`,
-		query: PathQuery,
+		query: FolderQuerySchema,
 		response: FileListResponseSchema,
 		since: "v1",
 		summary: "List a directory",
@@ -183,7 +184,7 @@ export const FILE_ROUTES: readonly ApiRoute[] = [
 		auth: "user",
 		method: "POST",
 		path: `${S}/files/upload`,
-		query: PathQuery,
+		query: FolderQuerySchema,
 		response: z.object({ ok: z.literal(true), uploaded: z.array(z.string()) }),
 		responseKind: "multipart",
 		since: "v1",

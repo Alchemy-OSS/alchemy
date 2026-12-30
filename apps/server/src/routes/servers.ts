@@ -32,6 +32,7 @@ import {
 	planSupportsGame,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
+import { ActivityQuerySchema } from "@alchemy/shared/route-queries";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
@@ -77,6 +78,7 @@ import {
 } from "../services/access";
 import { assertConsent } from "../services/account-state";
 import { listActivity, logActivity } from "../services/activity";
+import { logConsoleCommand } from "../services/console-activity";
 import { assertReinstallAllowed } from "../services/game-ops";
 import { queueNetworkRedeploy } from "../services/network";
 import {
@@ -448,6 +450,7 @@ export function createServerRoutes(deps: AppDeps) {
 			throw tooManyRequests(wait);
 		}
 		await hub.call(serverId, "console.command", { command });
+		await logConsoleCommand({ command, server, serverId, userId: user.id });
 		return c.json({ ok: true });
 	});
 
@@ -470,7 +473,7 @@ export function createServerRoutes(deps: AppDeps) {
 	});
 
 	app.get("/:id/stats", async (c) => {
-		const { server, serverId } = await serverFor(c, "console.read");
+		const { server, serverId } = await serverFor(c, null);
 		if (hub.isConnected(serverId)) {
 			try {
 				const status = await hub.call(
@@ -513,17 +516,14 @@ export function createServerRoutes(deps: AppDeps) {
 		return c.json(toJobDetailDto(job));
 	});
 
-	/** Additive: activity feed (with the acting user resolved, F5). */
+	/** Activity feed; IP and user agent only for the owner and the actor (v6 L8). */
 	app.get("/:id/activity", async (c) => {
 		const { access, serverId } = await serverFor(c, null);
-		const { limit } = readQuery(
-			c,
-			z.object({ limit: z.coerce.number().int().min(1).max(500).default(100) })
-		);
-		// v6 L8: IP and user agent only for the owner and the actor themselves.
+		const { limit } = readQuery(c, ActivityQuerySchema);
 		return c.json({
 			activity: await listActivity(serverId, limit, {
 				isOwner: access.role === "owner",
+				readsConsole: hasPermission(access, "console.read"),
 				userId: c.var.user.id,
 			}),
 		});

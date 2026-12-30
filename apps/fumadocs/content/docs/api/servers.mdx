@@ -18,7 +18,7 @@ icon: Server
 | GET | `/api/servers/:id` | | `GameServerDto` | any |
 | PATCH | `/api/servers/:id` | `UpdateServerInput` | `GameServerDto` | `settings` |
 | DELETE | `/api/servers/:id` | | `GameServerDto` (cancels billing, destroys infrastructure) | `delete` (owner) |
-| POST | `/api/servers/:id/power` | `{ action: "start" \| "stop" \| "restart" \| "kill" }` | `{ ok: true }` | `power` |
+| POST | `/api/servers/:id/power` | `{ action: "start" \| "stop" \| "restart" \| "kill" }` | `{ ok: true }`; `202 { ok: true, queued: "wake" }` when a start wakes a sleeping server | `power` |
 | POST | `/api/servers/:id/hibernate` | | `GameServerDto` | `power` |
 | POST | `/api/servers/:id/wake` | | `GameServerDto` | `power` |
 | POST | `/api/servers/:id/reinstall` | `{ wipeData: boolean }` | `{ ok: true }` | `power` |
@@ -27,10 +27,10 @@ icon: Server
 | POST | `/api/servers/:id/checkout` | | `CheckoutResponse` | `billing` (owner) |
 | POST | `/api/servers/:id/command` | `{ command: string }` | `{ ok: true }` | `console.write` |
 | GET | `/api/servers/:id/console?lines=500` | | `{ lines: string[] }` | `console.read` |
-| GET | `/api/servers/:id/stats` | | `{ state: PowerState \| null, stats: Stats \| null }` | `console.read` |
+| GET | `/api/servers/:id/stats` | | `{ state: PowerState \| null, stats: Stats \| null }` | any |
 | GET | `/api/servers/:id/jobs` | | `{ jobs: JobSummaryDto[] }` (no log) | any |
 | GET | `/api/servers/:id/jobs/:jobId` | | `JobDetailDto` (full, redacted log) | `settings` |
-| GET | `/api/servers/:id/activity?limit=100` | | `{ activity: ActivityEntryDto[] }` | any |
+| GET | `/api/servers/:id/activity?limit=100` | | `{ activity: ActivityEntryDto[] }`, at most 500 | any |
 | GET | `/api/servers/:id/metrics?range=24h&series=cpu,memory` | | `MetricsResponse` | `console.read` |
 | GET | `/api/servers/:id/sftp` | | `SftpServerInfoDto` | `files.read` |
 | GET, POST, DELETE | `/api/servers/:id/domains…` | | custom domains | `settings` |
@@ -119,8 +119,8 @@ interface GameServerDto {
   pendingPlanId?: PlanId | null;     // target of a plan change in progress
   billing: {
     mode: "subscription" | "usage" | "free";
-    subscriptionId: string | null;
-    currentPeriodEnd: string | null;
+    subscriptionId: string | null;   // members: always null
+    currentPeriodEnd: string | null; // members: always null
     cancelAtPeriodEnd?: boolean;     // true: canceled, ends at currentPeriodEnd; absent: it renews
   };
   variables: Record<string, string>; // secrets are masked as "••••••"
@@ -133,7 +133,7 @@ interface GameServerDto {
   extraPorts?: { label: string; port: number; protocol: "tcp" | "udp"; preset: string | null }[];
   sftpEnabled?: boolean;
   publicStatus?: { enabled: boolean; publicWake: boolean; showPlayerNames: boolean };
-  externalRef?: string;              // your own id of a server sold with a partner key
+  externalRef?: string;              // your own id of a server sold with a partner key; only the owner gets it
   cpu?: { shared: boolean; vcpu?: number }; // the server's own machine; absent: the plan's CPU in its location
   trial?: { freeHoursRemaining: number; deletionScheduledAt: string | null } | null; // self-hosted trial servers only
 }

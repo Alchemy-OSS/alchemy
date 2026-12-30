@@ -14,6 +14,10 @@ import { ACCESS_REMOVED } from "./live";
 import type { GameServer, PlanId, PowerAction } from "./types";
 import { VERSION } from "./version";
 
+/** The most console lines the API gives in one answer. */
+const MAX_LOG_LINES = 5000;
+const WHOLE_NUMBER = /^\d+$/;
+
 const HELP = `alchemy-sdk ${VERSION}: Alchemy from the terminal
 
 Usage: alchemy-sdk <command> [server] [arguments] [--json]
@@ -22,9 +26,9 @@ Usage: alchemy-sdk <command> [server] [arguments] [--json]
   status <server>              Status, plan, address and live numbers
   start | stop | restart | kill <server>
   sleep <server>               Put the server to sleep
-  wake <server> [--wait]       Wake it; --wait returns once it is up
+  wake <server> [--wait]       Wake it; --wait returns once the game runs
   cmd <server> <command...>    Run a console command
-  logs <server> [-n 50] [-f]   Console lines; -f keeps following
+  logs <server> [-n 50] [-f]   Console lines (1 to ${MAX_LOG_LINES}); -f keeps following
   plan <server> <plan>         Move to another plan (owner key)
   backup <server> [name]       Create a backup
 
@@ -142,7 +146,11 @@ async function wake(context: Context): Promise<void> {
 	const server = await resolveServer(context.client, context.args[0]);
 	let result = await context.client.servers.wake(server.id);
 	if (context.flags.wait) {
-		result = await context.client.servers.waitFor(server.id, "active");
+		result = await context.client.servers.waitFor(
+			server.id,
+			({ powerState, status }) =>
+				status === "active" && powerState === "running"
+		);
 	}
 	print(context, `${result.name} is ${result.status}`, result);
 }
@@ -240,6 +248,17 @@ async function run(command: string, context: Context): Promise<void> {
 	}
 }
 
+/** The value of `-n`; anything the API would refuse is a usage error. */
+function lineCount(value: string): number {
+	const lines = WHOLE_NUMBER.test(value) ? Number(value) : 0;
+	if (lines < 1 || lines > MAX_LOG_LINES) {
+		throw new UsageError(
+			`-n takes a whole number from 1 to ${MAX_LOG_LINES}, not "${value}".`
+		);
+	}
+	return lines;
+}
+
 function parseCommandLine(argv: string[]) {
 	try {
 		return parseArgs({
@@ -298,7 +317,7 @@ async function main(argv: string[]): Promise<number> {
 		flags: {
 			follow: values.follow,
 			json: wantsJson(values.json, process.stdout.isTTY),
-			lines: Math.max(1, Number.parseInt(values.lines, 10) || 50),
+			lines: lineCount(values.lines),
 			wait: values.wait,
 		},
 	});

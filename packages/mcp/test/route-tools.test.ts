@@ -59,6 +59,35 @@ describe("generated route tools", () => {
 		]);
 	});
 
+	test("sends the idempotency key of a create as the header, not in the body", async () => {
+		const { box, calls } = toolbox({}, buying);
+		const input = {
+			gameId: "tf2",
+			location: "fsn1",
+			name: "Frag night",
+			planId: "ember",
+		};
+		await box.call("create_server", { ...input, idempotencyKey: "frag-0001" });
+		await box.call("create_server", input);
+		const requests = calls.map((call) => call[3]);
+		expect(requests).toEqual([
+			{
+				body: input,
+				headers: { "Idempotency-Key": "frag-0001" },
+				params: {},
+				query: {},
+			},
+			{ body: input, params: {}, query: {} },
+		]);
+		// The API takes 8 characters or more: refused before anything is sent.
+		const short = await box.call("create_server", {
+			...input,
+			idempotencyKey: "frag",
+		});
+		expect(parse(short).error?.code).toBe("bad_arguments");
+		expect(calls).toHaveLength(2);
+	});
+
 	test("a route with a body sends an empty object when no field is given", async () => {
 		const { box, calls } = toolbox({}, on);
 		await box.call("reinstall_server", { serverId: SERVER_ID });

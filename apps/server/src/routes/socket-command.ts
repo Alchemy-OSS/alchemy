@@ -8,6 +8,7 @@ import {
 	loadScopedServerAccess,
 	missingPermissionMessage,
 } from "../services/access";
+import { logConsoleCommand } from "../services/console-activity";
 import { performPower } from "../services/power";
 import type { AppDeps } from "../types";
 import type { SocketCaller } from "./socket-guards";
@@ -111,6 +112,12 @@ export async function handleClientFrame(
 		}
 		await deps.hub.call(serverId, "console.command", {
 			command: message.command,
+		});
+		await logConsoleCommand({
+			command: message.command,
+			server: current,
+			serverId,
+			userId: user.id,
 		});
 		return null;
 	} catch (error) {

@@ -22,6 +22,7 @@ import {
 	truncateForRedaction,
 } from "../lib/redact";
 import { logActivity } from "../services/activity";
+import { logConsoleCommand } from "../services/console-activity";
 import {
 	findCrashIncident,
 	listCrashIncidents,
@@ -222,6 +223,13 @@ export function createServerAiTools(
 					return { error: `Rate limited, retry in ${retry}s` };
 				}
 				await hub.call(serverId, "console.command", { command });
+				await logConsoleCommand({
+					command,
+					server,
+					serverId,
+					userId,
+					via: "ai",
+				});
 				await Bun.sleep(1500);
 				const secrets = secretVariableValues(server);
 				return {

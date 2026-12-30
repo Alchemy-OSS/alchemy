@@ -2,10 +2,13 @@ import type { RequestOptions, Schemas } from "../types";
 import { Resource } from "./base";
 
 export class Worlds extends Resource {
-	list(id: string, options?: RequestOptions) {
+	/** `sizes: true` also measures each world (`sizeBytes`), which takes longer. */
+	list(id: string, options: RequestOptions & { sizes?: boolean } = {}) {
+		const { sizes, ...request } = options;
 		return this.http.request("get", "/api/servers/{id}/worlds", {
-			...options,
+			...request,
 			params: { id },
+			...(sizes ? { query: { sizes: "true" as const } } : {}),
 		});
 	}
 

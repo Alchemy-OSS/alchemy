@@ -7,6 +7,7 @@ import {
 import { WriteFileInputSchema } from "@alchemy/shared/file-write";
 import { LongTasksQuerySchema } from "@alchemy/shared/long-tasks-dto";
 import { FILE_CHUNK_BYTES } from "@alchemy/shared/protocol";
+import { FolderQuerySchema } from "@alchemy/shared/route-queries";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -34,6 +35,8 @@ export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
 /** Multipart framing overhead allowance on top of the file bytes. */
 const MULTIPART_OVERHEAD = 1024 * 1024;
 
+/** Nobody knows when a running upload ends: the wait a 429 names. */
+const UPLOAD_RETRY_SECONDS = 3;
 const COPY_DELETE_TIMEOUT_MS = 5 * 60_000;
 const MODE_PATTERN = /^[0-7]{3,4}$/;
 const HTTP_URL = /^https?:\/\//i;
@@ -45,7 +48,6 @@ const ActionPathsSchema = z
 	.array(PathSchema.min(1))
 	.min(1)
 	.max(FILE_ACTION_MAX_PATHS);
-const pathQuery = z.object({ path: PathSchema.default("") });
 const requiredPathQuery = z.object({ path: PathSchema.min(1) });
 
 function contentDisposition(filename: string): string {
@@ -112,7 +114,7 @@ export function createFileRoutes(deps: AppDeps) {
 
 	app.get("/:id/files", async (c) => {
 		const { serverId } = await readable(c);
-		const { path } = readQuery(c, pathQuery);
+		const { path } = readQuery(c, FolderQuerySchema);
 		return c.json(await hub.call(serverId, "fs.list", { path }));
 	});
 
@@ -363,7 +365,7 @@ export function createFileRoutes(deps: AppDeps) {
 	app.post("/:id/files/upload", async (c) => {
 		const { serverId } = await writable(c);
 		const userId = c.var.user.id;
-		const { path: dir } = readQuery(c, pathQuery);
+		const { path: dir } = readQuery(c, FolderQuerySchema);
 		const declared = Number(c.req.header("content-length") ?? "0");
 		if (declared > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD) {
 			throw new ApiHttpError(
@@ -390,7 +392,8 @@ export function createFileRoutes(deps: AppDeps) {
 			throw new ApiHttpError(
 				429,
 				"upload_limit",
-				`At most ${MAX_CONCURRENT_UPLOADS_PER_USER} uploads can run at the same time`
+				`At most ${MAX_CONCURRENT_UPLOADS_PER_USER} uploads can run at the same time`,
+				{ retryAfterSeconds: UPLOAD_RETRY_SECONDS }
 			);
 		}
 		try {

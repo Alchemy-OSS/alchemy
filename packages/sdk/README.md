@@ -26,7 +26,7 @@ for (const server of await client.servers.list()) {
 }
 // Wake a sleeping server and wait until players can join.
 await client.servers.wake(serverId);
-await client.servers.waitFor(serverId, "active");
+await client.servers.waitFor(serverId, (s) => s.powerState === "running");
 await client.servers.command(serverId, "say Welcome back");
 ```
 

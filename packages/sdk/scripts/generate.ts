@@ -16,7 +16,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type ApiRoute, buildOpenApiDocument } from "@alchemy/shared/openapi";
-import { jsonSuccess } from "@alchemy/shared/openapi-operation";
+import { jsonSuccesses } from "@alchemy/shared/openapi-operation";
 import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 import openapiTS, { astToString } from "openapi-typescript";
 import { z } from "zod";
@@ -224,9 +224,10 @@ function queryParameters(converter: Converter, schema: z.ZodType): Json[] {
 	}));
 }
 
-function pathParameters(operation: Json): Json[] {
+/** Path and header parameters: their schemas have no names to refer to. */
+function plainParameters(operation: Json): Json[] {
 	return ((operation.parameters ?? []) as Json[]).filter(
-		(parameter) => parameter.in === "path"
+		(parameter) => parameter.in !== "query"
 	);
 }
 
@@ -266,7 +267,7 @@ function applySchemas(
 	inputName: (name: string) => string
 ): void {
 	operation.parameters = [
-		...pathParameters(operation),
+		...plainParameters(operation),
 		...(mapRefs(found.query ?? [], inputName) as Json[]),
 	];
 	if (found.body) {
@@ -275,11 +276,12 @@ function applySchemas(
 		});
 	}
 	if (found.response) {
-		const { description, status } = jsonSuccess(spec);
-		(operation.responses as Json)[status] = jsonContent(
-			mapRefs(found.response, sameName),
-			{ description }
-		);
+		for (const { description, status } of jsonSuccesses(spec)) {
+			(operation.responses as Json)[status] = jsonContent(
+				mapRefs(found.response, sameName),
+				{ description }
+			);
+		}
 	}
 }
 

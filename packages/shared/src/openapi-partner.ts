@@ -18,6 +18,7 @@ export const PARTNER_ROUTES: readonly ApiRoute[] = [
 		agent: { deny: PARTNER_ONLY },
 		auth: "user",
 		body: PartnerCheckoutInputSchema,
+		idempotencyKey: true,
 		method: "POST",
 		path: "/api/partner/servers",
 		response: PartnerCheckoutResponseSchema,

@@ -2,7 +2,7 @@ import type { RequestOptions, Schemas } from "../types";
 import { Resource } from "./base";
 
 export class Members extends Resource {
-	/** Members and open invites. Needs an owner key. */
+	/** Members and open invites. Needs the `members` permission. */
 	list(id: string, options?: RequestOptions) {
 		return this.http.request("get", "/api/servers/{id}/members", {
 			...options,

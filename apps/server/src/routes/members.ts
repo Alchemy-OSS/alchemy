@@ -169,6 +169,7 @@ export function createMemberRoutes(deps: AppDeps) {
 		});
 		return c.json(
 			{
+				emailed,
 				invite: inviteForClient(
 					toInviteDto(invite, user.name || user.email, now),
 					access

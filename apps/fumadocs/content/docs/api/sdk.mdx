@@ -42,7 +42,7 @@ for (const server of await client.servers.list()) {
 
 // Wake a sleeping server and wait until players can join.
 await client.servers.wake(serverId);
-await client.servers.waitFor(serverId, "active");
+await client.servers.waitFor(serverId, (s) => s.powerState === "running");
 
 await client.servers.command(serverId, "say Welcome back");
 const { stats } = await client.servers.stats(serverId);
@@ -231,8 +231,9 @@ bunx @amajorai/alchemy-sdk plan lobby ember
 ```
 
 A server is named by its id, its name or its subdomain. Add `--json` to any
-command for output a script can read. Exit code 2 means a usage problem, 3
-means the key was refused.
+command for output a script can read. Exit code 1 means the API refused
+or could not be reached, 2 a usage problem, and 3 that a person must approve or
+pay first (the error holds the link).
 
 ## Other languages
 

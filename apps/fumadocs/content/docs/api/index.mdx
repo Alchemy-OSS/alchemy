@@ -82,8 +82,8 @@ versions) are the caller's own servers.
 
 | Permission | Routes |
 | --- | --- |
-| (any access) | `GET /:id`, `GET /jobs`, `/activity`, `/ai` (tools filtered), `/ws` (frames filtered), `POST /api/ws-ticket` |
-| `console.read` | `GET /console`, `GET /stats`, `GET /metrics` |
+| (any access) | `GET /:id`, `GET /stats`, `GET /jobs`, `/activity`, `/ai` (tools filtered), `/ws` (frames filtered), `POST /api/ws-ticket` |
+| `console.read` | `GET /console`, `GET /metrics` |
 | `console.write` | `POST /command` |
 | `power` | `/power`, `/hibernate`, `/wake`, `/reinstall`, `/redeploy` |
 | `files.read` | `GET /files`, `GET /files/content`, `GET /files/download`, `GET /sftp`, `GET /worlds` |
@@ -118,9 +118,9 @@ Non-2xx responses always have this body:
 | 409 | `conflict`, `invalid_state`, `busy`, `already_exists`, `not_running`, `agent_offline` (offsite restore while asleep), `agent_outdated`, `mods_unsupported`, `offsite_disabled`, `backup_slots_full`, `subdomain_taken`, `domain_limit`, `downgrade_requires_confirmation`, `preflight_failed` (`details`: the preflight), `sftp_unavailable`, `game_must_be_stopped` |
 | 410 | `invite_invalid` (revoked or expired invite) |
 | 413 | `too_large` |
-| 429 | `rate_limited` (see the `Retry-After` header), `upload_limit` |
+| 429 | `rate_limited`, `upload_limit` (see the `Retry-After` header) |
 | 507 | `disk_full` (the server's disk is at 98% or more; free up space first) |
-| 502 | `internal` (agent error) |
+| 502 | `internal` (agent error), `modpack_install_failed` (the server did not accept the pack's settings; nothing was installed) |
 | 503 | `agent_offline`, `unavailable`, `billing_not_configured`, `starts_paused` (the operator paused starts; see below) |
 | 504 | `timeout` |
 

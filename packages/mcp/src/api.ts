@@ -28,6 +28,7 @@ export interface AlchemyApi {
 		path: string,
 		request: {
 			body?: unknown;
+			headers?: Record<string, string>;
 			params?: Record<string, string>;
 			query?: Record<string, boolean | number | string>;
 		}

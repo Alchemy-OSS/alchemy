@@ -27,6 +27,8 @@ export interface RouteToolSpec {
 	destructive: boolean;
 	/** The route takes a JSON body (sent as `{}` when no field is given). */
 	hasBody: boolean;
+	/** Input field sent as the `Idempotency-Key` header. */
+	idempotencyField?: string;
 	idempotent: boolean;
 	input: Record<string, z.ZodType>;
 	kind: "action" | "read";
@@ -206,8 +208,12 @@ export function routeTool(spec: RouteToolSpec): RouteTool {
 				body = pick(args, spec.bodyFields);
 			}
 			const query = pick(args, spec.queryFields);
+			const key = spec.idempotencyField && args[spec.idempotencyField];
 			const answer = await api.json(spec.method, spec.path, {
 				body,
+				...(typeof key === "string" && key !== ""
+					? { headers: { "Idempotency-Key": key } }
+					: {}),
 				params,
 				query: query as Record<string, string | number | boolean>,
 			});

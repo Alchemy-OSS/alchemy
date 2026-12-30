@@ -197,8 +197,7 @@ const SAMPLE_INTERVAL_MS = 60_000;
  * await scaler.run(AbortSignal.timeout(24 * 60 * 60_000));
  * ```
  *
- * The key needs `console.read` to read stats and must be an owner key with
- * `billing` to change the plan.
+ * The key must be an owner key with `billing` to change the plan.
  */
 export class Autoscaler {
 	readonly #client: AutoscaleClient;

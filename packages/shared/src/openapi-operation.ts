@@ -7,6 +7,7 @@ import type {
 	RouteAuth,
 	RouteResponseKind,
 } from "./openapi-route";
+import { IDEMPOTENCY_HEADER, IdempotencyKeySchema } from "./route-queries";
 
 /**
  * One operation of the OpenAPI 3.1 document (`buildOpenApiDocument` in
@@ -39,6 +40,18 @@ function queryParameters(schema: z.ZodType): JsonSchema[] {
 		required: required.has(name),
 		schema: property,
 	}));
+}
+
+/** The optional `Idempotency-Key` header (`ApiRoute.idempotencyKey`). */
+function idempotencyParameter(): JsonSchema {
+	return {
+		description:
+			"8 to 128 letters, digits, `_`, `-`, `:` or `.`. A repeat with the same key and body creates nothing and answers `200`; with another body it answers `409 idempotency_conflict`.",
+		in: "header",
+		name: IDEMPOTENCY_HEADER,
+		required: false,
+		schema: jsonSchema(IdempotencyKeySchema, "input"),
+	};
 }
 
 function accessDescription(access: RouteAccess | undefined): string | null {
@@ -125,18 +138,28 @@ function specialResponse(
 	}
 }
 
-/** Status and description of a JSON answer of a route. */
-export function jsonSuccess(spec: ApiRoute): {
-	description: string;
-	status: string;
-} {
-	return spec.successStatus === 201
-		? { description: "Created", status: "201" }
-		: { description: "OK", status: "200" };
+/** Every success status of a route that answers JSON, with its description. */
+export function jsonSuccesses(
+	spec: ApiRoute
+): { description: string; status: string }[] {
+	const successes = [
+		spec.successStatus === 201
+			? { description: "Created", status: "201" }
+			: { description: "OK", status: "200" },
+	];
+	if (spec.idempotencyKey) {
+		successes.push({
+			description: "Already created by a request with the same key",
+			status: "200",
+		});
+	}
+	if (spec.acceptedMeans) {
+		successes.push({ description: spec.acceptedMeans, status: "202" });
+	}
+	return successes;
 }
 
-function jsonResponse(spec: ApiRoute): JsonSchema {
-	const { description } = jsonSuccess(spec);
+function jsonResponse(spec: ApiRoute, description: string): JsonSchema {
 	return spec.response
 		? {
 				content: {
@@ -206,13 +229,19 @@ export function operationOf(
 		required: true,
 		schema: { type: "string" },
 	}));
+	if (spec.idempotencyKey) {
+		parameters.push(idempotencyParameter());
+	}
 	if (spec.query) {
 		parameters.push(...queryParameters(spec.query));
 	}
-	const [status, success] = specialResponse(spec.responseKind) ?? [
-		jsonSuccess(spec).status,
-		jsonResponse(spec),
-	];
+	const special = specialResponse(spec.responseKind);
+	const successes: [string, JsonSchema][] = special
+		? [special]
+		: jsonSuccesses(spec).map(({ description: text, status }) => [
+				status,
+				jsonResponse(spec, text),
+			]);
 	const description = [
 		accessDescription(spec.access),
 		spec.operatorKey
@@ -226,7 +255,7 @@ export function operationOf(
 		description,
 		operationId: `${spec.method.toLowerCase()}${spec.path.replace(NON_WORD_RUN, (_, c: string | undefined) => (c ?? "").toUpperCase())}`,
 		parameters,
-		responses: { [status]: success, default: ERROR_RESPONSE },
+		responses: { ...Object.fromEntries(successes), default: ERROR_RESPONSE },
 		security: SECURITY[spec.operatorKey ? "user" : spec.auth],
 		summary: spec.summary,
 		tags: [spec.tag],

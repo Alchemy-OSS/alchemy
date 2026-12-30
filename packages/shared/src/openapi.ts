@@ -78,6 +78,7 @@ import {
 	PlayersSnapshotSchema,
 } from "./players";
 import { PowerStateSchema, StatsSchema } from "./protocol";
+import { ActivityQuerySchema } from "./route-queries";
 import {
 	BadgeQuerySchema,
 	PublicServerStatusDtoSchema,
@@ -279,6 +280,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		agent: { purchase: true },
 		auth: "user",
 		body: CreateServerInputSchema,
+		idempotencyKey: true,
 		method: "POST",
 		path: "/api/servers",
 		response: CreateServerResponseSchema,
@@ -340,12 +342,13 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Servers",
 	}),
 	route({
+		acceptedMeans: "The server was asleep: the start wakes it",
 		access: "power",
 		auth: "user",
 		body: z.object({ action: PowerActionSchema }),
 		method: "POST",
 		path: `${S}/power`,
-		response: Ok,
+		response: Ok.extend({ queued: z.literal("wake").optional() }),
 		since: "v1",
 		summary: "Start, stop, restart or kill",
 		tag: "Power",
@@ -417,7 +420,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Console",
 	}),
 	route({
-		access: "console.read",
+		access: "member",
 		auth: "user",
 		method: "GET",
 		path: `${S}/stats`,
@@ -465,9 +468,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		auth: "user",
 		method: "GET",
 		path: `${S}/activity`,
-		query: z.object({
-			limit: z.coerce.number().int().min(1).max(200).optional(),
-		}),
+		query: ActivityQuerySchema,
 		response: z.object({ activity: z.array(ActivityEntryDtoSchema) }),
 		since: "v1",
 		summary: "Activity log",
@@ -534,6 +535,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		auth: "user",
 		method: "GET",
 		path: `${S}/worlds`,
+		query: z.object({ sizes: z.enum(["true", "false"]).default("false") }),
 		response: WorldsResponseSchema,
 		since: "v4",
 		summary: "List worlds",

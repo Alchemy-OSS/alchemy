@@ -23,11 +23,16 @@ const SERVER = {
 };
 
 let api: ReturnType<typeof Bun.serve>;
+/** Path and query of every request, in order. */
+const requests: string[] = [];
+/** The game's state in each answer of the single server; the last one stays. */
+let powerStates = ["running"];
 
 beforeAll(() => {
 	api = Bun.serve({
 		fetch(request) {
-			const { pathname } = new URL(request.url);
+			const { pathname, search } = new URL(request.url);
+			requests.push(pathname + search);
 			if (request.headers.get("authorization") !== `Bearer ${KEY}`) {
 				return Response.json(
 					{ error: { code: "unauthorized", message: "Bad key" } },
@@ -36,6 +41,19 @@ beforeAll(() => {
 			}
 			if (pathname === "/api/servers") {
 				return Response.json({ servers: [SERVER] });
+			}
+			if (pathname === `/api/servers/${SERVER_ID}/wake`) {
+				return Response.json({ ...SERVER, status: "waking" });
+			}
+			if (pathname === `/api/servers/${SERVER_ID}`) {
+				const [powerState] = powerStates;
+				if (powerStates.length > 1) {
+					powerStates = powerStates.slice(1);
+				}
+				return Response.json({ ...SERVER, powerState });
+			}
+			if (pathname === `/api/servers/${SERVER_ID}/console`) {
+				return Response.json({ lines: ["Done"] });
 			}
 			if (pathname === `/api/servers/${SERVER_ID}/plan`) {
 				return Response.json(
@@ -151,6 +169,38 @@ describe("the CLI for scripts and agents", () => {
 		expect(refused.code).toBe(1);
 		expect(JSON.parse(refused.stdout).error.code).toBe("unauthorized");
 	});
+
+	test("a line count the API would refuse is exit 2 and nothing is sent (#281)", async () => {
+		requests.length = 0;
+		const wrong = ["5001", "0", "abc", "10x", "1.5"];
+		const answers = await Promise.all(
+			wrong.map((count) => cli(["logs", "survival", "-n", count], withApi()))
+		);
+		for (const { code, stdout } of answers) {
+			expect(code).toBe(2);
+			const { error } = JSON.parse(stdout);
+			expect(error.code).toBe("usage_error");
+			expect(error.message).toContain("from 1 to 5000");
+		}
+		expect(requests).toEqual([]);
+
+		const most = await cli(["logs", "survival", "-n", "5000"], withApi());
+		expect(most.code).toBe(0);
+		expect(requests).toContain(`/api/servers/${SERVER_ID}/console?lines=5000`);
+	}, 20_000);
+
+	test("wake --wait returns when the game runs, not when the machine is up (#279)", async () => {
+		powerStates = ["starting", "running"];
+		const { code, stdout } = await cli(
+			["wake", "survival", "--wait"],
+			withApi()
+		);
+		expect(code).toBe(0);
+		expect(JSON.parse(stdout)).toMatchObject({
+			powerState: "running",
+			status: "active",
+		});
+	}, 20_000);
 
 	test("a server name that matches nothing is exit 2", async () => {
 		const missing = await cli(["status", "creative"], withApi());

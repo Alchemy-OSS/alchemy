@@ -36,7 +36,10 @@ stdin, which works the same way as typing into the server's own terminal:
 - Paste several lines to send each one as its own command, up to 100 at once.
   They go out in order and wait for the rate limit. If one is refused, the panel
   stops there and shows how many were sent.
-- Every command is recorded in the **Activity** log.
+- Every command is recorded in the **Activity** log, with who sent it. Commands
+  one person sends within 10 minutes share an entry. Passwords and tokens are
+  left out, and members without **View console** see that a command was run, not
+  which one.
 - For the games without a command field, the API answers a command with "This
   game does not take console commands".
 

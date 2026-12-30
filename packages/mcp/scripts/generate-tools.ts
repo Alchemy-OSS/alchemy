@@ -26,6 +26,8 @@ import {
 } from "@alchemy/shared/agent-routes";
 import { type ApiRoute, pathParams } from "@alchemy/shared/openapi";
 import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
+import { IdempotencyKeySchema } from "@alchemy/shared/route-queries";
+import { z } from "zod";
 import { HAND_WRITTEN_ROUTES } from "../src/hand-written";
 import {
 	agentInputSchema,
@@ -40,6 +42,9 @@ const OUTPUT = fileURLToPath(
 const SERVER_PATH = "/api/servers/{id}";
 const SERVER_ID_FIELD = "serverId";
 const BODY_FIELD = "body";
+const IDEMPOTENCY_FIELD = "idempotencyKey";
+const IDEMPOTENCY_HINT =
+	"A new unique text for each thing to create. If no answer came, call again with the same key and the same input: that never creates a second one.";
 
 /** What the generator decided for one route. */
 export interface PlannedTool {
@@ -50,6 +55,7 @@ export interface PlannedTool {
 	/** Input field name -> zod source. */
 	fields: [string, string][];
 	hasBody: boolean;
+	idempotencyField?: string;
 	idempotent: boolean;
 	kind: "action" | "read";
 	method: ApiRoute["method"];
@@ -209,6 +215,14 @@ function planTool(route: ApiRoute, name: string): PlannedTool {
 		fields.push([field, source]);
 		taken.add(field);
 	}
+	if (route.idempotencyKey) {
+		const schema = IdempotencyKeySchema.describe(IDEMPOTENCY_HINT);
+		fields.push([
+			IDEMPOTENCY_FIELD,
+			fieldSource(z.toJSONSchema(schema) as Json, false, "\t\t\t"),
+		]);
+		taken.add(IDEMPOTENCY_FIELD);
+	}
 	const query = queryPart(route, taken);
 	const body = bodyPart(route, taken);
 	fields.push(...query.fields, ...body.fields);
@@ -219,6 +233,7 @@ function planTool(route: ApiRoute, name: string): PlannedTool {
 		destructive,
 		fields: fields.sort(([a], [b]) => a.localeCompare(b)),
 		hasBody: route.body !== undefined,
+		...(route.idempotencyKey ? { idempotencyField: IDEMPOTENCY_FIELD } : {}),
 		idempotent: route.method !== "POST" && route.method !== "PATCH",
 		kind,
 		method: route.method,
@@ -288,6 +303,9 @@ function toolSource(tool: PlannedTool): string {
 	}
 	if (tool.bodyFields) {
 		entries.push(["bodyFields", literal(tool.bodyFields)]);
+	}
+	if (tool.idempotencyField) {
+		entries.push(["idempotencyField", literal(tool.idempotencyField)]);
 	}
 	if (tool.queryFields) {
 		entries.push(["queryFields", literal(tool.queryFields)]);

@@ -16,6 +16,7 @@ export const CUSTOM_IMAGE_ROUTES: readonly ApiRoute[] = [
 		agent: { purchase: true },
 		auth: "user",
 		body: CreateCustomImageServerInputSchema,
+		idempotencyKey: true,
 		method: "POST",
 		path: "/api/servers/custom-image",
 		release: "custom-images",

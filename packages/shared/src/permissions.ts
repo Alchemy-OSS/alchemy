@@ -420,6 +420,12 @@ export const CreateInviteInputSchema = z.object({
 export type CreateInviteInput = z.infer<typeof CreateInviteInputSchema>;
 
 export const CreateInviteResponseSchema = z.object({
+	/**
+	 * Whether the link was emailed too. False: the platform sends no email,
+	 * or the message was refused, so the inviter has to share the link.
+	 * Absent from older APIs.
+	 */
+	emailed: z.boolean().optional(),
 	invite: InviteDtoSchema,
 	/**
 	 * Absolute accept link (`${PUBLIC_WEB_URL}/invite/<token>`). Returned once,

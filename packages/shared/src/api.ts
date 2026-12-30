@@ -108,7 +108,7 @@ import { TurnstileTokenSchema } from "./turnstile";
  * (see `@alchemy/shared/permissions`; owners hold all). Members without
  * any access get 404, members lacking the permission get 403 `forbidden`.
  * Routes above: GET server/console/stats/jobs/activity [console.read for
- * console/stats; none for GET /:id, jobs, activity], PATCH [settings],
+ * console; none for GET /:id, stats, jobs, activity], PATCH [settings],
  * DELETE [delete], power/hibernate/wake/reinstall [power], command
  * [console.write], files GET/download [files.read], other files
  * [files.write], backups [backups], ai [any; tools filtered], ws [any;

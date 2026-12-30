@@ -3,6 +3,10 @@ import {
 	type GameServerDoc,
 	type GameServerFields,
 } from "@alchemy/db/models/game-server.model";
+import {
+	IDEMPOTENCY_HEADER,
+	IdempotencyKeySchema,
+} from "@alchemy/shared/route-queries";
 import type { Context } from "hono";
 
 import { canonicalHash } from "../lib/canonical-hash";
@@ -23,7 +27,6 @@ import { newServerEventFields } from "../services/account-events";
  *   two parallel requests cannot both pass the server limit or the stock
  *   check and create two servers.
  */
-const IDEMPOTENCY_KEY = /^[\w:.-]{8,128}$/;
 
 /** Long enough for the stock checks and the Polar checkout (15 s timeout). */
 export const CREATE_LEASE_MS = 45_000;
@@ -33,7 +36,7 @@ function readIdempotencyKey(header: string | undefined): string | null {
 	if (!key) {
 		return null;
 	}
-	if (!IDEMPOTENCY_KEY.test(key)) {
+	if (!IdempotencyKeySchema.safeParse(key).success) {
 		throw badRequest(
 			"Idempotency-Key must be 8 to 128 letters, digits, '_', '-', ':' or '.'"
 		);
@@ -51,7 +54,7 @@ export interface CreateIntent {
 export async function readCreateIntent(
 	c: Context
 ): Promise<CreateIntent | null> {
-	const idempotencyKey = readIdempotencyKey(c.req.header("Idempotency-Key"));
+	const idempotencyKey = readIdempotencyKey(c.req.header(IDEMPOTENCY_HEADER));
 	if (!idempotencyKey) {
 		return null;
 	}

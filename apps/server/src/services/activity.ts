@@ -207,12 +207,39 @@ function withoutLegacySftpAddress(
 	return { message: sftpLoginMessage(metadata.write), metadata: rest };
 }
 
+/** The entry type of console commands (`console-activity.ts`). */
+export const CONSOLE_COMMAND_TYPE = "console.command";
+/** Commands shown in the text of an entry; all of them are in its metadata. */
+const SHOWN_COMMANDS_CHARS = 200;
+
+/**
+ * #287: the commands themselves are console content, so only readers of the
+ * console get them; the others read that somebody ran a command.
+ */
+function withCommands(
+	shown: { message: string; metadata: Record<string, unknown> },
+	readsConsole: boolean
+): { message: string; metadata: Record<string, unknown> } {
+	const { commands, ...rest } = shown.metadata;
+	if (!(readsConsole && Array.isArray(commands))) {
+		return { message: shown.message, metadata: rest };
+	}
+	const list = commands.join(", ");
+	const text =
+		list.length > SHOWN_COMMANDS_CHARS
+			? `${list.slice(0, SHOWN_COMMANDS_CHARS)}…`
+			: list;
+	return { message: `${shown.message}: ${text}`, metadata: shown.metadata };
+}
+
 /**
  * Who reads a feed (v6 L8): `ip` and `userAgent` are only sent to the
  * server owner and, on their own entries, to the actor.
  */
 export interface ActivityViewer {
 	isOwner: boolean;
+	/** Whether they hold `console.read`; the owner always does. */
+	readsConsole?: boolean;
 	userId: string;
 }
 
@@ -266,9 +293,20 @@ export async function listActivity(
 		const origin = seesOrigin
 			? { ip: row.ip ?? null, userAgent: row.userAgent ?? null }
 			: {};
-		const shown = seesOrigin
-			? { message: row.message, metadata: row.metadata }
+		const stored = seesOrigin
+			? { message: row.message, metadata: row.metadata ?? {} }
 			: withoutLegacySftpAddress(row, row.type);
+		const text = {
+			...stored,
+			message: activityMessageText(stored.message),
+		};
+		const shown =
+			row.type === CONSOLE_COMMAND_TYPE
+				? withCommands(
+						text,
+						viewer?.isOwner === true || viewer?.readsConsole === true
+					)
+				: text;
 		return {
 			actor: actor
 				? { email: actor.email || null, id: actor.id, name: actor.name }
@@ -277,7 +315,7 @@ export async function listActivity(
 			createdAt: new Date(row.createdAt).toISOString(),
 			id: row._id.toString(),
 			keyId: row.keyId ?? null,
-			message: activityMessageText(shown.message),
+			message: shown.message,
 			metadata: visibleMetadata(shown.metadata, viewer),
 			type: row.type,
 			userId: row.userId ?? null,

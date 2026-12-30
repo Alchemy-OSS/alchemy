@@ -14,6 +14,7 @@ import mongoose, { type Types } from "mongoose";
 import { ApiHttpError, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
+import { logActivity } from "./activity";
 
 /** Taking away what lets an account act, for its deletion or a new password. */
 
@@ -124,7 +125,7 @@ export async function removeAccountAccess(
 			}
 		}
 	};
-	await step("memberships", () => removeMemberships(deps, userId));
+	await step("memberships", () => removeMemberships(deps, userId, email));
 	await Promise.all([
 		step("client_errors", () => ClientError.deleteMany({ userId }).exec()),
 		// Ends the consent to charge the saved payment method.
@@ -206,17 +207,37 @@ export async function finishAccountCleanups(
 	return finished;
 }
 
+/**
+ * Leave every shared server. Each one gets the same Activity entry as a
+ * member who leaves (#288); a try that runs again finds no membership left
+ * and writes none.
+ */
 async function removeMemberships(
 	deps: Pick<AppDeps, "bus">,
-	userId: string
+	userId: string,
+	email: string | null
 ): Promise<void> {
 	const memberships = await ServerMember.find({ userId })
 		.select({ serverId: 1 })
 		.lean()
 		.exec();
-	await ServerMember.deleteMany({ userId }).exec();
-	for (const membership of memberships) {
-		deps.bus.publishAccess(membership.serverId.toString(), userId, null);
+	for (const { _id, serverId: id } of memberships) {
+		const { deletedCount } = await ServerMember.deleteOne({ _id }).exec();
+		const serverId = id.toString();
+		deps.bus.publishAccess(serverId, userId, null);
+		if (deletedCount > 0) {
+			await logActivity({
+				message: `${email ?? "A member"} left the server`,
+				metadata: {
+					actorRole: "member",
+					memberUserId: userId,
+					reason: "account_deleted",
+				},
+				serverId,
+				type: "members.left",
+				userId,
+			});
+		}
 	}
 }
 

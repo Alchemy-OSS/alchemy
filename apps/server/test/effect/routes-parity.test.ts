@@ -272,10 +272,8 @@ describe("invites", () => {
 
 	test("POST accept: already accepted, refused, accepted", async () => {
 		const { request } = createTestApp();
-		let current: Record<string, unknown> = invite({
-			acceptedBy: member.id,
-			status: "accepted",
-		});
+		const used = { acceptedAt: NOW, status: "accepted" };
+		let current = invite({ ...used, acceptedBy: member.id });
 		stub(ServerInvite, "findOne", () => query(current));
 		const accept = (user: TestUser) =>
 			request(user, "POST", `/api/invites/${TOKEN}/accept`, {}, ORIGIN);

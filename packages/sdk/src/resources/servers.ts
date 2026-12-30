@@ -1,5 +1,11 @@
-import { AlchemyError, TimeoutError } from "../errors";
+import {
+	AlchemyError,
+	ApiError,
+	ConnectionError,
+	TimeoutError,
+} from "../errors";
 import { LiveConnection, type LiveHandlers } from "../live";
+import { sleep } from "../sleep";
 import type {
 	GameServer,
 	PlanId,
@@ -22,6 +28,13 @@ const WAIT_INTERVAL_MS = 3000;
 const WAIT_TIMEOUT_MS = 10 * 60_000;
 /** Statuses a server does not leave on its own. */
 const FINAL_STATUSES: readonly ServerStatus[] = ["deleted", "error"];
+
+/** The API was out of reach or busy: a later check can still answer. */
+function mayPass(error: unknown): boolean {
+	return error instanceof ApiError
+		? error.status >= 500 || error.status === 429
+		: error instanceof ConnectionError || error instanceof TimeoutError;
+}
 
 export class Servers extends Resource {
 	/** Servers you own and servers shared with you, newest first. */
@@ -315,11 +328,15 @@ export class Servers extends Resource {
 	/**
 	 * Poll until the server reaches a status, or until `until` returns true.
 	 * Rejects with a {@link TimeoutError} after `timeoutMs`, and at once when
-	 * the server ends in `error` or `deleted` instead.
+	 * the server ends in `error` or `deleted` instead. A check that fails
+	 * because the API cannot be reached is tried again until then.
+	 *
+	 * `active` means the machine is up; the game can still be starting. To wait
+	 * until players can join, ask for the game's own state:
 	 *
 	 * ```ts
 	 * await client.servers.wake(id);
-	 * const server = await client.servers.waitFor(id, "active");
+	 * await client.servers.waitFor(id, (s) => s.powerState === "running");
 	 * ```
 	 */
 	async waitFor(
@@ -337,24 +354,35 @@ export class Servers extends Resource {
 				: (server: GameServer) => wanted.includes(server.status);
 		const deadline = Date.now() + (options.timeoutMs ?? WAIT_TIMEOUT_MS);
 		for (;;) {
-			const server = await this.get(id, { signal: options.signal });
-			if (done(server)) {
-				return server;
-			}
-			if (FINAL_STATUSES.includes(server.status)) {
-				throw new AlchemyError(
-					`Server ${id} is ${server.status}: ${server.statusMessage ?? "no details"}`
-				);
-			}
-			if (Date.now() >= deadline) {
-				throw new TimeoutError(
-					`Server ${id} is still ${server.status} after waiting`
-				);
-			}
-			await new Promise((resolve) =>
-				setTimeout(resolve, options.intervalMs ?? WAIT_INTERVAL_MS)
+			const server = await this.get(id, { signal: options.signal }).catch(
+				(error: unknown) => {
+					if (
+						options.signal?.aborted ||
+						!mayPass(error) ||
+						Date.now() >= deadline
+					) {
+						throw error;
+					}
+					return null;
+				}
 			);
-			options.signal?.throwIfAborted();
+			if (server) {
+				if (done(server)) {
+					return server;
+				}
+				if (FINAL_STATUSES.includes(server.status)) {
+					throw new AlchemyError(
+						`Server ${id} is ${server.status}: ${server.statusMessage ?? "no details"}`
+					);
+				}
+				if (Date.now() >= deadline) {
+					const game = server.powerState ? ` (game ${server.powerState})` : "";
+					throw new TimeoutError(
+						`Server ${id} is still ${server.status}${game} after waiting`
+					);
+				}
+			}
+			await sleep(options.intervalMs ?? WAIT_INTERVAL_MS, options.signal);
 		}
 	}
 

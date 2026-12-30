@@ -1,4 +1,5 @@
 import {
+	type CreateInviteResponse,
 	type GrantablePermission,
 	grantablePermissionsFor,
 	IMPLIED_PERMISSIONS,
@@ -119,6 +120,43 @@ export function mayManage(entry: {
 	role?: "owner" | "member" | undefined;
 }): boolean {
 	return entry.role !== "owner" && entry.manageable !== false;
+}
+
+/** An invite this card created, and when (`Date.now()`). */
+export interface CreatedInvite {
+	at: number;
+	result: CreateInviteResponse;
+}
+
+/** What to say about a new invite: who still has to get the link, and how. */
+export function inviteCreatedText({
+	emailed,
+	invite,
+}: CreateInviteResponse): string {
+	if (emailed) {
+		return `Invitation emailed to ${invite.email}`;
+	}
+	return emailed === false
+		? `Invitation created for ${invite.email}. No email was sent, so share the link yourself`
+		: `Invitation created for ${invite.email}`;
+}
+
+/**
+ * Whether the link of a new invite still works, as far as the list knows: a
+ * list read after the invite was created no longer has it as pending once
+ * it was used, revoked or replaced. An older list says nothing about it.
+ */
+export function inviteLinkOpen(
+	created: CreatedInvite,
+	invites: readonly { id: string; status: string }[] | undefined,
+	listReadAt: number
+): boolean {
+	if (!invites || listReadAt <= created.at) {
+		return true;
+	}
+	return invites.some(
+		({ id, status }) => id === created.result.invite.id && status === "pending"
+	);
 }
 
 /** Seats in use: members besides the owner plus invites still open. */

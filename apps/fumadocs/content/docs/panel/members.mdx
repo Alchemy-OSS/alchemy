@@ -17,8 +17,8 @@ panel, the mobile app and the browser extension.
    - **Viewer:** view console, view files.
    - **Operator:** Viewer plus run commands, power and players.
    - **Admin:** every permission that can be granted.
-3. Click **Invite**. The panel shows the invite link with a copy button. If the
-   operator has configured email, the link is also emailed.
+3. Click **Send invite**. The panel shows the invite link with a copy button and
+   says whether the link was also emailed. If it was not, send the link yourself.
 
 The link opens `/invite/<token>`. The invitee signs in (or signs up) **with the
 invited email address**, sees the server name, who invited them and the
@@ -29,6 +29,7 @@ permissions, and clicks **Accept**.
 - A server can have up to **20** members and pending invites combined.
 - Only a hash of the token is stored, so a lost link can't be recovered. Send a
   new invite instead.
+- An invite works once. Somebody who was removed or left needs a new one.
 
 ## Permissions
 
@@ -150,8 +151,8 @@ Free and complimentary servers move without any payment.
 ## Activity
 
 The Activity log shows **who** did each action, so you can tell members apart.
-Invitations, acceptances, permission changes, removals and members leaving are
-logged too (`members.invited`, `members.accepted`, `members.updated`,
+Invitations, acceptances, permission changes, removals and members leaving (also
+because they delete their account) are logged too (`members.invited`, `members.accepted`, `members.updated`,
 `members.removed`, `members.left`), and so are ownership transfers
 (`ownership.transfer_started`, `ownership.transfer_canceled`,
 `ownership.transfer_declined`, `ownership.transfer_payment_started`,

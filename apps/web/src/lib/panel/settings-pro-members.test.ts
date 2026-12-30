@@ -13,7 +13,9 @@ import { panelKeys } from "./queries";
 import {
 	CUSTOM_ROLE,
 	grantableOn,
+	inviteCreatedText,
 	inviteEmailError,
+	inviteLinkOpen,
 	isValidInviteEmail,
 	mayManage,
 	permissionSummary,
@@ -157,5 +159,45 @@ describe("members who manage members", () => {
 		const members = panelKeys.members("s1").join("/");
 		expect(planned(["members"])).toContain(members);
 		expect(planned(["settings"])).not.toContain(members);
+	});
+});
+
+describe("a new invite", () => {
+	const result = {
+		invite: {
+			createdAt: "2026-11-28T12:00:00.000Z",
+			email: "friend@example.test",
+			expiresAt: "2026-12-05T12:00:00.000Z",
+			id: "i1",
+			invitedBy: "owner",
+			permissions: ["power" as const],
+			status: "pending" as const,
+		},
+		inviteUrl: "https://app.test/invite/x",
+	};
+
+	test("the message says whether the link was emailed", () => {
+		expect(inviteCreatedText({ ...result, emailed: true })).toBe(
+			"Invitation emailed to friend@example.test"
+		);
+		expect(inviteCreatedText({ ...result, emailed: false })).toBe(
+			"Invitation created for friend@example.test. No email was sent, so share the link yourself"
+		);
+		// An older API does not say.
+		expect(inviteCreatedText(result)).toBe(
+			"Invitation created for friend@example.test"
+		);
+	});
+
+	test("its link goes away once a newer list has it no longer", () => {
+		const created = { at: 1000, result };
+		const pending = [{ id: "i1", status: "pending" }];
+		expect(inviteLinkOpen(created, undefined, 0)).toBe(true);
+		expect(inviteLinkOpen(created, [], 900)).toBe(true);
+		expect(inviteLinkOpen(created, pending, 1100)).toBe(true);
+		expect(inviteLinkOpen(created, [], 1100)).toBe(false);
+		expect(
+			inviteLinkOpen(created, [{ id: "i1", status: "expired" }], 1100)
+		).toBe(false);
 	});
 });

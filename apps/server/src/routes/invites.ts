@@ -34,6 +34,8 @@ import { findUser } from "../services/users";
 import type { AppDeps, AppEnv, SessionUser } from "../types";
 
 const TOKEN = /^[A-Za-z0-9_-]{20,128}$/;
+/** A second accept this soon may come before the first one wrote the membership. */
+const ACCEPT_GRACE_MS = 5000;
 
 type InviteLean = ServerInviteFields & { _id: { toString: () => string } };
 
@@ -56,6 +58,30 @@ async function findInvite(token: string): Promise<InviteLean> {
 		throw invalid();
 	}
 	return invite;
+}
+
+/**
+ * Whether the invite `userId` used still stands for their access: it does
+ * not once they were removed or left, or when the server is gone.
+ */
+async function stillIn(invite: InviteLean, userId: string): Promise<boolean> {
+	const acceptedAt = invite.acceptedAt?.getTime() ?? 0;
+	if (Date.now() - acceptedAt < ACCEPT_GRACE_MS) {
+		return true;
+	}
+	const { serverId } = invite;
+	const [server, member] = await Promise.all([
+		GameServer.findById(serverId)
+			.select({ status: 1, userId: 1 })
+			.lean()
+			.exec(),
+		ServerMember.findOne({ serverId, userId }).select({ _id: 1 }).lean().exec(),
+	]);
+	return (
+		server !== null &&
+		server.status !== "deleted" &&
+		(member !== null || server.userId === userId)
+	);
 }
 
 /** Throw unless `user` may accept the pending `invite` (status, server, email, sender). */
@@ -172,10 +198,15 @@ export function createInviteRoutes(deps: AppDeps) {
 				const invite = yield* attempt(() => findInvite(token));
 				const serverId = invite.serverId.toString();
 				if (invite.status === "accepted") {
-					if (invite.acceptedBy === user.id) {
+					if (invite.acceptedBy !== user.id) {
+						return yield* goneFailure("This invite was already accepted");
+					}
+					if (yield* attempt(() => stillIn(invite, user.id))) {
 						return c.json({ serverId });
 					}
-					return yield* goneFailure("This invite was already accepted");
+					return yield* goneFailure(
+						"This invite was already used. Ask for a new one"
+					);
 				}
 				yield* attempt(() => assertAcceptable(invite, user));
 				const now = new Date();

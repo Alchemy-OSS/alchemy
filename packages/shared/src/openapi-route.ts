@@ -60,10 +60,17 @@ export interface RouteAgent {
 }
 
 export interface ApiRoute {
+	/** Can also answer 202 with the same JSON body: what that means. */
+	readonly acceptedMeans?: string;
 	readonly access?: RouteAccess;
 	readonly agent?: RouteAgent;
 	readonly auth: RouteAuth;
 	readonly body?: z.ZodType;
+	/**
+	 * Takes an `Idempotency-Key` header: a request repeated with the same key
+	 * answers 200 with what the first one made.
+	 */
+	readonly idempotencyKey?: true;
 	readonly method: HttpMethod;
 	/**
 	 * An `operator` route that an operator's API key may also call: the name
@@ -95,7 +102,7 @@ export const SERVER_PATH = "/api/servers/{id}";
 /** `{ ok: true }`, the answer of most change routes. */
 export const Ok = z.object({ ok: z.literal(true) });
 
-/** `?path=` of the file routes. */
+/** `?path=` of the file routes that need one (`FolderQuerySchema` does not). */
 export const PathQuery = z.object({ path: z.string() });
 
 /** One registry entry (typed in place, so the lists read like a table). */

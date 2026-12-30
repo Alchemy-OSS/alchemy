@@ -9,7 +9,7 @@ import {
 	SIGNATURE_TOLERANCE_SECONDS as SERVER_TOLERANCE,
 } from "@alchemy/shared/notifications";
 import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
-import { generateApiTypes } from "../scripts/generate";
+import { buildNamedDocument, generateApiTypes } from "../scripts/generate";
 import {
 	DELIVERY_HEADER,
 	EVENT_HEADER,
@@ -111,6 +111,31 @@ describe("contract", () => {
 			)
 		).toEqual([]);
 	});
+});
+
+test("the types know the header and every success status of a create (#278)", async () => {
+	const { paths } = (await buildNamedDocument()) as {
+		paths: Record<
+			string,
+			Record<
+				string,
+				{ parameters: { in: string }[]; responses: Record<string, object> }
+			>
+		>;
+	};
+	const create = paths["/api/servers"]?.post;
+	expect(create?.parameters).toMatchObject([
+		{ in: "header", name: "Idempotency-Key", required: false },
+	]);
+	const named = {
+		content: {
+			"application/json": {
+				schema: { $ref: "#/components/schemas/CreateServerResponse" },
+			},
+		},
+	};
+	expect(create?.responses["200"]).toMatchObject(named);
+	expect(create?.responses["201"]).toMatchObject(named);
 });
 
 /**

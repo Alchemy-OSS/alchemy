@@ -59,7 +59,11 @@ interface MembersResponse {
 }
 
 interface CreateInviteInput { email: string; permissions: GrantablePermission[] } // 1+ permissions
-interface CreateInviteResponse { invite: InviteDto; inviteUrl: string }
+interface CreateInviteResponse {
+  invite: InviteDto;
+  inviteUrl: string;
+  emailed?: boolean; // whether the link was emailed too; false: share it yourself
+}
 interface UpdateMemberInput { permissions: GrantablePermission[] }
 
 interface InvitePreview {
@@ -85,12 +89,15 @@ interface InvitePreview {
   `members-admin` capability never see `members` in an answer.
 - `inviteUrl` (`<web>/invite/<token>`) is returned **once**, to the inviter. Only a
   SHA-256 of the token is stored. When the platform has email configured, the
-  link is also emailed.
+  link is also emailed; `emailed` says whether that worked.
 - An invite can't target the owner or an existing member. A new invite to an
   email with a pending invite revokes the old one. Members plus pending invites
   are limited to 20 per server, and owners can send 20 invites per hour.
 - `GET /api/invites/:token` answers `404 invite_invalid` for an unknown token and
   `410 invite_invalid` for a revoked or expired one.
+- An invite works once. Accepting it a second time answers the same as the first
+  time while you still have access, and `410 invite_invalid` once you were
+  removed or left the server.
 - Accepting requires the session's email to equal the invited email
   (case-insensitive, verified if the platform requires verification). Otherwise
   `403` "This invite was sent to a different email". Owners can't accept invites
@@ -111,6 +118,7 @@ curl -X POST %API_URL%/api/servers/$ID/members/invites \
 {
   "invite": { "id": "…", "email": "friend@yourdomain.com", "status": "pending",
               "permissions": ["console.read", "console.write", "power", "players"], "…": "…" },
-  "inviteUrl": "%APP_URL%/invite/5yQ…"
+  "inviteUrl": "%APP_URL%/invite/5yQ…",
+  "emailed": true
 }
 ```

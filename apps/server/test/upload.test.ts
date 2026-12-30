@@ -293,9 +293,11 @@ describe("upload route (mongo)", () => {
 			);
 			const fourth = await send();
 			expect(fourth.status).toBe(429);
-			expect(
-				((await fourth.json()) as { error: { code: string } }).error.code
-			).toBe("upload_limit");
+			// #284: it says when to try again, as every other 429 does.
+			expect(fourth.headers.get("retry-after")).toBe("3");
+			expect(await fourth.json()).toMatchObject({
+				error: { code: "upload_limit", details: { retryAfterSeconds: 3 } },
+			});
 			agent.release();
 			const done = await Promise.all(running);
 			expect(done.map((r) => r.status)).toEqual([200, 200, 200]);

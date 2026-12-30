@@ -37,6 +37,14 @@ const admins: Schemas["SourceAdminsResponse"] = {
 const CASES: Case[] = [
 	{
 		body: null,
+		call: (sdk) => sdk.worlds.list("s1", { sizes: true }),
+		method: "GET",
+		name: "worlds.list with sizes",
+		reply: { worlds: [] },
+		url: `${SERVER}/worlds?sizes=true`,
+	},
+	{
+		body: null,
 		call: (sdk) => sdk.servers.enableAddon("s1", "static-ip"),
 		method: "POST",
 		name: "servers.enableAddon",
