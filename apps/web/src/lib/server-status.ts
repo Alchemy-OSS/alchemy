@@ -140,6 +140,23 @@ export function awaitsPayment(
 	);
 }
 
+/** Longer than any restart or network drop: such a silence does not end by itself. */
+const LONG_SILENCE_MS = 60 * 60 * 1000;
+
+/** What to do about a server that stopped answering, by how long it is silent (#133). */
+export function unreachableAdvice(
+	server: Pick<GameServerDto, "adopted" | "lastSeenAt">,
+	now = Date.now()
+): string {
+	const action = server.adopted
+		? "check that the machine is on, or contact support."
+		: "retry the deployment.";
+	const silentSince = server.lastSeenAt ? Date.parse(server.lastSeenAt) : now;
+	return now - silentSince > LONG_SILENCE_MS
+		? `It has been silent for too long to come back by itself: ${action}`
+		: `This usually fixes itself within a few minutes, for example after a restart or a short network drop. If it does not, ${action}`;
+}
+
 /** 5 s while any server is changing, otherwise 60 s. */
 export function dashboardPollInterval(
 	servers:

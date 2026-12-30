@@ -39,6 +39,7 @@ import {
 	canRedeploy,
 	PROVISION_STEPS,
 	provisionStepIndex,
+	unreachableAdvice,
 } from "@/lib/server-status";
 import { useBillingEnabled } from "@/lib/use-billing";
 import { useCompleteCheckout } from "@/lib/use-checkout";
@@ -363,12 +364,7 @@ export function UnreachableScreen() {
 		>
 			<p>
 				Your server stopped answering, so the console, files and stats are
-				paused and players may not be able to join. This usually fixes itself
-				within a few minutes, for example after a restart or a short network
-				drop. If it does not,{" "}
-				{server.adopted
-					? "check that the machine is on, or contact support."
-					: "retry the deployment."}
+				paused and players may not be able to join. {unreachableAdvice(server)}
 			</p>
 			<TechnicalDetails
 				lines={[
