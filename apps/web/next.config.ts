@@ -71,6 +71,10 @@ const nextConfig: NextConfig = {
 			source: "/:path*",
 		},
 	],
+	// #147: pictures go out as the files they are, like in the docs. Resizing
+	// the 2560 x 1600 panel screens on request took the live container close to
+	// its memory limit. The files are small already (50 to 210 KB).
+	images: { unoptimized: true },
 	poweredByHeader: false,
 	reactCompiler: true,
 	transpilePackages: ["shiki", "@alchemy/shared", "@alchemy/ui"],

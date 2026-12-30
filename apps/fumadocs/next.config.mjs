@@ -16,6 +16,10 @@ const securityHeaders = [
 const config = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // #147: pictures go out as the files they are. Next resized the 2560 x 1600
+  // panel screens on each first request, many at once, and that filled the
+  // live container's memory. The files are small already (50 to 210 KB).
+  images: { unoptimized: true },
   async headers() {
     return [{ headers: securityHeaders, source: "/:path*" }];
   },
