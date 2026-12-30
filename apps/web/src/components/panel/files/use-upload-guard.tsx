@@ -118,7 +118,7 @@ export function useUploadGuard(
 ): { dialog: ReactNode; enqueue: Enqueue } {
 	/** Asked one after the other, the oldest first. */
 	const [questions, setQuestions] = useState<Question[]>([]);
-	const shown = useRef(true);
+	const shown = useRef<boolean>(true);
 	useEffect(() => {
 		shown.current = true;
 		return () => {

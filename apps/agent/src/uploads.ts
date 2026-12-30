@@ -285,6 +285,7 @@ export class UploadManager {
 					if (existing.isFile()) {
 						// A replaced file keeps its permissions (a start script stays one).
 						ops.push({
+							// biome-ignore lint/suspicious/noBitwiseOperators: file mode bits
 							mode: existing.mode & 0o777,
 							op: "chmod",
 							path: upload.temp,

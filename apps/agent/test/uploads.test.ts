@@ -62,6 +62,7 @@ describe("uploads", () => {
 		await uploads.chunk(uploadId, 0, b64("new"));
 		await uploads.end(uploadId);
 		expect(await readFile(target, "utf8")).toBe("new");
+		// biome-ignore lint/suspicious/noBitwiseOperators: file mode bits
 		expect((await stat(target)).mode & 0o777).toBe(0o750);
 	});
 
@@ -83,6 +84,7 @@ describe("uploads", () => {
 			web.stop(true);
 		}
 		expect(await readFile(target, "utf8")).toBe("new");
+		// biome-ignore lint/suspicious/noBitwiseOperators: file mode bits
 		expect((await stat(target)).mode & 0o777).toBe(0o750);
 	});
 
