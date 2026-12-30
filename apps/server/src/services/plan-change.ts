@@ -29,10 +29,11 @@ import { assertNotAdopted, outsideBilling } from "../lib/adopted";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { takesConsoleCommands } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
-import { tryWithLease } from "../lib/server-action-lock";
+import { tryWithLease, waitWithLease } from "../lib/server-action-lock";
 import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
+import { planAddonsLockName } from "./plan-addons-store";
 
 const log = createLogger("plan-change");
 
@@ -264,10 +265,23 @@ export function changeServerPlan(
 	return tryWithLease(
 		`plan-change:${serverId}`,
 		120_000,
-		async () => {
-			const fresh = (await deps.store.findById(serverId)) ?? server;
-			return await applyPlanChange(deps, fresh, targetPlanId, userId, options);
-		},
+		() =>
+			// Nor while its plan add-ons change: they follow the plan.
+			waitWithLease(
+				planAddonsLockName(serverId),
+				120_000,
+				async () => {
+					const fresh = (await deps.store.findById(serverId)) ?? server;
+					return await applyPlanChange(
+						deps,
+						fresh,
+						targetPlanId,
+						userId,
+						options
+					);
+				},
+				10_000
+			),
 		() => {
 			throw conflict(
 				"A plan change for this server is already running",

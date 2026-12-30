@@ -241,7 +241,11 @@ export function extraServerIsPaid(
 		return true;
 	}
 	// Suspended: its subscription ended and paying again lifts it.
-	return Boolean(main.planAddons?.serversSubscriptionId || extra.suspendedAt);
+	const addons = main.planAddons;
+	return Boolean(
+		(addons?.serversSubscriptionId && addons.extraServers > 0) ||
+			extra.suspendedAt
+	);
 }
 
 export interface UnpaidPlanDeps extends SuspensionDeps {

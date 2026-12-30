@@ -54,10 +54,17 @@ month still to run times the change in the monthly price, rounded to the cent. I
 the price changes between showing it and confirming (for example the month renewed),
 the panel asks you to confirm the new amount; nothing is charged in between.
 
-If an add-on's renewal fails, or you cancel its subscription in the Polar customer
-portal, the add-on ends: extra memory is removed (a running server restarts without
-it) and the extra servers are suspended with their files kept. Adding the add-on again on the card (a new checkout) brings the memory back and
-lifts the suspension. The main server is not affected.
+If an add-on's renewal fails, or its subscription ends because you canceled it in the
+Polar customer portal, the add-on stops: extra memory is removed (a running server
+restarts without it) and the extra servers are suspended with their files kept. The
+main server is not affected.
+
+- **After a failed payment** the add-on comes back by itself as soon as that payment
+  goes through.
+- **After it ended**, or if you do not want to wait, add it again on the card (a new
+  checkout). That also ends the unpaid subscription.
+
+Suspended extra servers start again up to the number you pay for, the oldest first.
 
 ## Adding and removing
 

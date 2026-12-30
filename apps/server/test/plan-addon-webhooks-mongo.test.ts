@@ -16,6 +16,7 @@ import {
 	errorCode,
 	GB,
 	json,
+	paidOrder,
 	paidServer,
 	polarOrder,
 	resetPolarCalls,
@@ -71,7 +72,10 @@ describe("plan add-ons with Polar (MongoDB)", () => {
 				{
 					args: expect.objectContaining({
 						externalCustomerId: owner.id,
+						// The number of seats cannot be changed in the checkout.
+						maxSeats: 1,
 						metadata: { planAddon: "extra-servers", serverId: id },
+						minSeats: 1,
 						products: ["prod_srv_spark"],
 						seats: 1,
 					}),
@@ -85,28 +89,14 @@ describe("plan add-ons with Polar (MongoDB)", () => {
 			});
 
 			const periodEnd = new Date(Date.now() + 30 * DAY);
-			const order = {
-				data: {
-					checkoutId: "chk_addon",
-					customer: { externalId: owner.id },
-					customerId: "cus_1",
-					metadata: { planAddon: "extra-servers", serverId: id },
-					productId: "prod_srv_spark",
-					subscription: {
-						currentPeriodEnd: periodEnd,
-						metadata: { planAddon: "extra-servers", serverId: id },
-					},
-					subscriptionId: "sub_srv",
-				},
-			} as never;
+			const order = paidOrder("sub_srv", id, "extra-servers", {
+				currentPeriodEnd: periodEnd,
+			});
 			await webhooks.onOrderPaid?.(order);
 			// Polar retries: the same order and the activation arrive again.
 			await webhooks.onOrderPaid?.(order);
 			await webhooks.onSubscriptionActive?.(
-				subscriptionEvent("sub_srv", id, "extra-servers", {
-					checkoutId: "chk_addon",
-					currentPeriodEnd: periodEnd,
-				})
+				subscriptionEvent("sub_srv", id, "extra-servers")
 			);
 			expect(await addonsOf(id)).toMatchObject({
 				extraServers: 1,
@@ -181,6 +171,7 @@ describe("plan add-ons with Polar (MongoDB)", () => {
 			const renewed = new Date(periodEnd.getTime() + 30 * DAY);
 			const update = subscriptionEvent("sub_mem", id, "extra-memory", {
 				currentPeriodEnd: renewed,
+				seats: 2,
 			});
 			await webhooks.onSubscriptionUpdated?.(update);
 			await webhooks.onSubscriptionUpdated?.(update);

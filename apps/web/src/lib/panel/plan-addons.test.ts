@@ -137,6 +137,21 @@ describe("the change of one row", () => {
 		expect(freeSlots(current)).toBe(1);
 	});
 
+	test("buying more deletes none of the suspended servers", () => {
+		const lapsed = dto({
+			extraServers: {
+				...dto().extraServers,
+				count: 0,
+				servers: [
+					{ id: "a", name: "A", status: "suspended" },
+					{ id: "b", name: "B", status: "suspended" },
+				],
+			},
+		});
+		expect(serversToDelete(lapsed, 0)).toBe(0);
+		expect(serversToDelete(lapsed, 1)).toBe(0);
+	});
+
 	test("the stepper never hides a quantity already held", () => {
 		expect(rowMax(dto(), "memory")).toBe(2);
 		expect(

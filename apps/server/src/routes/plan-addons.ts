@@ -10,7 +10,7 @@ import { Hono } from "hono";
 
 import { assertOwnerPaid } from "../billing/account-unpaid";
 import { assertNotPartnerSold } from "../billing/partner-checkout";
-import { PolarPlanAddonPayments } from "../billing/plan-addon-polar";
+import { planAddonPayments } from "../billing/plan-addon-polar";
 
 import { conflict, notFound } from "../lib/errors";
 import { tryWithLease } from "../lib/server-action-lock";
@@ -24,6 +24,7 @@ import { planAddonOffered } from "../services/plan-addons-offer";
 import {
 	MongoPlanAddonsStore,
 	type PlanAddonsStore,
+	planAddonsLockName,
 } from "../services/plan-addons-store";
 import { requestServerDeletion } from "../services/server-delete";
 import { assertCanSell } from "../services/server-rules";
@@ -65,7 +66,6 @@ export function defaultPlanAddons(deps: AppDeps): {
 	service: PlanAddonsService;
 } {
 	const records = new MongoPlanAddonsStore();
-	const { polar } = deps.billing;
 	const service = new PlanAddonsService({
 		assertRoom: assertRoomFor(deps),
 		deleteExtraServer: async (serverId, userId) => {
@@ -77,14 +77,7 @@ export function defaultPlanAddons(deps: AppDeps): {
 		},
 		offered: (addonId, server) =>
 			planAddonOffered(deps.config, addonId, server),
-		payments: polar
-			? new PolarPlanAddonPayments({
-					invoices: deps.billing.unpaid.invoices,
-					polar,
-					products: deps.config.polarProducts,
-					successUrl: deps.config.polarSuccessUrl,
-				})
-			: null,
+		payments: planAddonPayments(deps),
 		platformMode: deps.config.billingMode,
 		queue: deps.queue,
 		serverStore: deps.store,
@@ -129,7 +122,7 @@ export function createPlanAddonsRoutes(
 		// #64: one change per server at a time, so a double submit never pays
 		// or refunds twice; a repeat after it is quoted against the new counts.
 		const applied = await tryWithLease(
-			`plan-addons:${server._id.toString()}`,
+			planAddonsLockName(server._id.toString()),
 			120_000,
 			() =>
 				service.apply(server, input, {

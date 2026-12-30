@@ -75,10 +75,13 @@ export function rowTarget(
 
 /**
  * How many of the created extra servers a lower count deletes (the owner
- * picks which ones before the quote is asked).
+ * picks which ones before the quote is asked). Buying more deletes none,
+ * also when suspended servers of an unpaid add-on are left.
  */
 export function serversToDelete(dto: PlanAddonsDto, target: number): number {
-	return Math.max(0, dto.extraServers.servers.length - target);
+	return target < dto.extraServers.count
+		? Math.max(0, dto.extraServers.servers.length - target)
+		: 0;
 }
 
 /** Paid extra servers still to create. */

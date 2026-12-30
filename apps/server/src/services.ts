@@ -3,6 +3,7 @@ import { createPolarClient } from "@alchemy/auth/lib/payments";
 import { createDb, syncIndexes } from "@alchemy/db";
 import { agentBuildId } from "@alchemy/infra/bundle-hash";
 import { MAX_CONCURRENT_UPLOADS_PER_USER } from "@alchemy/shared/api";
+import { planAddonPayments } from "./billing/plan-addon-polar";
 import {
 	PlanAddonWebhooks,
 	withPlanAddonWebhooks,
@@ -187,7 +188,11 @@ export async function createServices(
 						withPlanStorageWebhooks(
 							withPlanAddonWebhooks(
 								billing.webhookHandlers(),
-								new PlanAddonWebhooks({ queue, store })
+								new PlanAddonWebhooks({
+									payments: planAddonPayments({ billing, config }),
+									queue,
+									store,
+								})
 							),
 							new PlanStorageWebhooks({
 								payments: planStoragePayments({ billing, config }),

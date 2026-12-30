@@ -256,7 +256,12 @@ export class PlanAddonsService {
 		if (refusal) {
 			throw new ApiHttpError(409, refusal.code, refusal.message);
 		}
-		const removals = await this.removals(server, target, input.removeServerIds);
+		const removals = await this.removals(
+			server,
+			current,
+			target,
+			input.removeServerIds
+		);
 		if (target.extraServers > current.extraServers) {
 			// Room in the region first: nothing is quoted or charged without it.
 			await this.deps.assertRoom?.(server);
@@ -278,16 +283,21 @@ export class PlanAddonsService {
 
 	/**
 	 * The extra servers a lower count deletes: exactly as many as the
-	 * count leaves over, each one of this server's own.
+	 * count leaves over, each one of this server's own. A change that lowers
+	 * nothing deletes none: suspended servers of a lapsed payment stay.
 	 */
 	private async removals(
 		server: GameServerDoc,
+		current: PlanAddons,
 		target: PlanAddons,
 		ids: readonly string[] | undefined
 	): Promise<string[]> {
+		const named = [...new Set(ids ?? [])];
+		if (named.length === 0 && target.extraServers >= current.extraServers) {
+			return [];
+		}
 		const extra = await this.deps.store.extraServers(server._id.toString());
 		const surplus = Math.max(0, extra.length - target.extraServers);
-		const named = [...new Set(ids ?? [])];
 		if (named.length !== surplus) {
 			if (surplus === 0 && named.length === 0) {
 				return [];

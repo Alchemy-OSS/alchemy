@@ -15,6 +15,7 @@ import {
 	DAY,
 	errorCode,
 	json,
+	paidOrder,
 	paidServer,
 	resetPolarCalls,
 	SERVER_CENTS,
@@ -59,7 +60,8 @@ describe("plan add-ons with Polar: failures (MongoDB)", () => {
 			);
 			expect(await addonsOf(id)).toMatchObject({
 				extraServers: 0,
-				serversSubscriptionId: null,
+				// Kept: the units come back when this subscription is paid.
+				serversSubscriptionId: "sub_srv",
 			});
 			const suspended = await GameServer.findById(extra._id).lean();
 			expect(suspended?.suspendedAt).toBeInstanceOf(Date);
@@ -97,26 +99,122 @@ describe("plan add-ons with Polar: failures (MongoDB)", () => {
 				}),
 				200
 			);
-			await webhooks.onOrderPaid?.({
-				data: {
-					checkoutId: "chk_addon",
-					customer: { externalId: owner.id },
-					customerId: "cus_1",
-					metadata: { planAddon: "extra-servers", serverId: id },
-					productId: "prod_srv_spark",
-					subscription: {
-						currentPeriodEnd: new Date(Date.now() + 30 * DAY),
-						metadata: { planAddon: "extra-servers", serverId: id },
-					},
-					subscriptionId: "sub_srv_2",
-				},
-			} as never);
+			await webhooks.onOrderPaid?.(
+				paidOrder("sub_srv_2", id, "extra-servers")
+			);
 			expect(await addonsOf(id)).toMatchObject({
 				extraServers: 1,
 				serversSubscriptionId: "sub_srv_2",
 			});
 			const lifted = await GameServer.findById(extra._id).lean();
 			expect(lifted?.suspendedAt ?? null).toBeNull();
+			// The unpaid subscription is ended: it never charges next to the new.
+			expect(calls.at(-1)).toEqual({
+				args: { id: "sub_srv" },
+				method: "subscriptions.revoke",
+			});
+			await webhooks.onSubscriptionRevoked?.(
+				subscriptionEvent("sub_srv", id, "extra-servers", {
+					status: "canceled",
+				})
+			);
+			expect(await addonsOf(id)).toMatchObject({
+				extraServers: 1,
+				serversSubscriptionId: "sub_srv_2",
+			});
+		}
+	);
+
+	itMongo(
+		"a late renewal lifts as many extra servers as it pays for",
+		async () => {
+			const { webhooks } = testApp();
+			const owner = await createUser("owner");
+			const server = await paidServer(owner, {
+				extraServers: 2,
+				serversPeriodEnd: new Date(Date.now() + 5 * DAY),
+				serversSubscriptionId: "sub_srv",
+			});
+			const id = server._id.toString();
+			const extras: string[] = [];
+			for (const name of ["First", "Second"]) {
+				const extra = await createGameServer(owner.id, {
+					extraServerOf: id,
+					name,
+					planId: "spark",
+					status: "active",
+				});
+				extras.push(extra._id.toString());
+			}
+			const suspendedNames = async () => {
+				const docs = await GameServer.find({
+					_id: { $in: extras },
+					suspendedAt: { $ne: null },
+				})
+					.sort({ createdAt: 1 })
+					.lean();
+				return docs.map((doc) => doc.name);
+			};
+			await webhooks.onSubscriptionUpdated?.(
+				subscriptionEvent("sub_srv", id, "extra-servers", {
+					seats: 2,
+					status: "past_due",
+				})
+			);
+			expect(await suspendedNames()).toEqual(["First", "Second"]);
+
+			// Paid at last, for one of the two: the older one runs again.
+			await webhooks.onOrderPaid?.(
+				paidOrder("sub_srv", id, "extra-servers", { seats: 1 })
+			);
+			expect(await addonsOf(id)).toMatchObject({
+				extraServers: 1,
+				serversSubscriptionId: "sub_srv",
+			});
+			expect(await suspendedNames()).toEqual(["Second"]);
+
+			// A second seat brings the other one back.
+			await webhooks.onSubscriptionUpdated?.(
+				subscriptionEvent("sub_srv", id, "extra-servers", { seats: 2 })
+			);
+			expect(await suspendedNames()).toEqual([]);
+			expect(calls).toEqual([]);
+		}
+	);
+
+	itMongo(
+		"a payment for a deleted server or another plan is given back",
+		async () => {
+			const { webhooks } = testApp();
+			const owner = await createUser("owner");
+			const server = await paidServer(owner);
+			const id = server._id.toString();
+			await webhooks.onOrderPaid?.(
+				paidOrder("sub_other", id, "extra-servers", {
+					productId: "prod_srv_ember",
+				})
+			);
+			await GameServer.updateOne(
+				{ _id: server._id },
+				{ desiredState: "deleted" }
+			);
+			await webhooks.onOrderPaid?.(paidOrder("sub_late", id, "extra-memory"));
+			expect(calls.map(({ args, method }) => [method, args])).toEqual([
+				[
+					"refunds.create",
+					expect.objectContaining({ amount: 10_000, orderId: "ord_sub_other" }),
+				],
+				["subscriptions.revoke", { id: "sub_other" }],
+				[
+					"refunds.create",
+					expect.objectContaining({ amount: 10_000, orderId: "ord_sub_late" }),
+				],
+				["subscriptions.revoke", { id: "sub_late" }],
+			]);
+			expect(await addonsOf(id)).toMatchObject({
+				extraMemoryGb: 0,
+				extraServers: 0,
+			});
 		}
 	);
 

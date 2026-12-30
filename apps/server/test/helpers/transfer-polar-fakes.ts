@@ -15,6 +15,7 @@ import type {
 } from "@alchemy/shared/ownership-transfer";
 import { PLANS } from "@alchemy/shared/plans";
 
+import { planAddonPayments } from "../../src/billing/plan-addon-polar";
 import {
 	PlanAddonWebhooks,
 	withPlanAddonWebhooks,
@@ -191,7 +192,11 @@ export async function world(mode: Exclude<BillingMode, "disabled">) {
 	const webhooks = withTransferWebhooks(
 		withPlanAddonWebhooks(
 			t.deps.billing.webhookHandlers(),
-			new PlanAddonWebhooks({ queue: t.deps.queue, store: t.deps.store })
+			new PlanAddonWebhooks({
+				payments: planAddonPayments(t.deps),
+				queue: t.deps.queue,
+				store: t.deps.store,
+			})
 		),
 		new TransferWebhooks({ billing: t.deps.billing, bus: t.deps.bus })
 	);

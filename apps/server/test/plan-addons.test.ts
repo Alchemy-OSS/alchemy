@@ -450,6 +450,31 @@ describe("PlanAddonsService", () => {
 		expect(store.record.extraServers).toBe(1);
 	});
 
+	it("leaves the suspended servers of a lapsed payment alone", async () => {
+		const lapsed = () =>
+			new FakeStore({ serversSubscriptionId: "sub_s" }, [
+				{ id: "a", name: "A", status: "suspended" },
+				{ id: "b", name: "B", status: "suspended" },
+			]);
+		const memory = setup({ store: lapsed() });
+		await memory.service.apply(
+			fakeServer(),
+			{ acceptedDueNowCents: GB, extraMemoryGb: 1, extraServers: 0 },
+			CALLER
+		);
+		expect(memory.paid.calls).toEqual([["checkout", "extra-memory", 1]]);
+		expect(memory.deleted).toEqual([]);
+		// Buying one of the two again names no server to delete either.
+		const servers = setup({ store: lapsed() });
+		await servers.service.apply(
+			fakeServer(),
+			{ acceptedDueNowCents: SERVER_CENTS, extraMemoryGb: 0, extraServers: 1 },
+			CALLER
+		);
+		expect(servers.paid.calls).toEqual([["checkout", "extra-servers", 1]]);
+		expect(servers.deleted).toEqual([]);
+	});
+
 	it("reports the state: prices, room and why not", async () => {
 		const { service } = setup();
 		const state = await service.state(fakeServer());

@@ -22,6 +22,14 @@ export interface PlanAddonsStore {
 	) => Promise<void>;
 }
 
+/**
+ * The lease every change of a server's plan add-ons runs under: the owner's
+ * change, the payment events and a plan change never cross.
+ */
+export function planAddonsLockName(serverId: string): string {
+	return `plan-addons:${serverId}`;
+}
+
 /** The plan add-ons of a server record (absent: none). */
 export function readPlanAddons(
 	value: Partial<GameServerPlanAddons> | null | undefined

@@ -10,6 +10,7 @@ import { getPlan } from "@alchemy/shared/plans";
 
 import { ApiHttpError, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
+import type { AppDeps } from "../types";
 import { assertAccountPaid, type UnpaidInvoicePort } from "./account-unpaid";
 import { checkoutCustomer } from "./polar-shared-customer";
 
@@ -43,6 +44,32 @@ export interface PlanAddonPayments {
 	setSeats: (subscriptionId: string, seats: number) => Promise<void>;
 }
 
+/** An add-on subscription as Polar has it now. */
+export interface PlanAddonSubscription {
+	periodEnd: Date | null;
+	productId: string;
+	/** One seat is one unit; null when Polar names none. */
+	seats: number | null;
+	status: string;
+}
+
+/** What the webhooks of the plan add-ons need from the payment provider. */
+export interface PlanAddonSubscriptions {
+	/** The subscription as it is now. */
+	current: (subscriptionId: string) => Promise<PlanAddonSubscription>;
+	/** Refund a payment that can buy nothing, and end its subscription. */
+	giveBack: (orderId: string, subscriptionId: string) => Promise<void>;
+	/** The product that sells the add-on to this server; null when none does. */
+	productFor: (
+		addonId: PlanAddonId,
+		server: Pick<GameServerDoc, "location" | "planId">
+	) => string | null;
+	/** Whether the product is one the platform sells (`POLAR_PRODUCTS`). */
+	sells: (productId: string) => boolean;
+	/** End a subscription without a refund. */
+	stop: (subscriptionId: string) => Promise<void>;
+}
+
 function failed(what: string, error: unknown, extra: Record<string, string>) {
 	log.error(what, { error: errorMessage(error), ...extra });
 	return new ApiHttpError(
@@ -60,8 +87,20 @@ interface PolarPlanAddonOptions {
 	successUrl: string;
 }
 
-/** Polar-backed {@link PlanAddonPayments}. */
-export class PolarPlanAddonPayments implements PlanAddonPayments {
+function productSlug(
+	addonId: PlanAddonId,
+	server: Pick<GameServerDoc, "location" | "planId">
+): string {
+	const plan = getPlan(server.planId);
+	return addonId === EXTRA_SERVERS_ADDON_ID && plan
+		? extraServerProductSlug(plan, server.location)
+		: EXTRA_MEMORY_PRODUCT_SLUG;
+}
+
+/** Polar-backed {@link PlanAddonPayments} and {@link PlanAddonSubscriptions}. */
+export class PolarPlanAddonPayments
+	implements PlanAddonPayments, PlanAddonSubscriptions
+{
 	private readonly options: PolarPlanAddonOptions;
 
 	constructor(options: PolarPlanAddonOptions) {
@@ -72,19 +111,28 @@ export class PolarPlanAddonPayments implements PlanAddonPayments {
 		addonId: PlanAddonId,
 		server: Pick<GameServerDoc, "location" | "planId">
 	): string {
-		const plan = getPlan(server.planId);
-		const slug =
-			addonId === EXTRA_SERVERS_ADDON_ID && plan
-				? extraServerProductSlug(plan, server.location)
-				: EXTRA_MEMORY_PRODUCT_SLUG;
-		const id = this.options.products[slug];
+		const id = this.productFor(addonId, server);
 		if (!id) {
 			throw serviceUnavailable(
-				`No Polar product is configured for "${slug}" (POLAR_PRODUCTS)`,
+				`No Polar product is configured for "${productSlug(addonId, server)}" (POLAR_PRODUCTS)`,
 				"billing_not_configured"
 			);
 		}
 		return id;
+	}
+
+	productFor(
+		addonId: PlanAddonId,
+		server: Pick<GameServerDoc, "location" | "planId">
+	): string | null {
+		if (addonId === EXTRA_SERVERS_ADDON_ID && !getPlan(server.planId)) {
+			return null;
+		}
+		return this.options.products[productSlug(addonId, server)] || null;
+	}
+
+	sells(productId: string): boolean {
+		return Object.values(this.options.products).includes(productId);
 	}
 
 	assertCanBuy(userId: string): Promise<void> {
@@ -99,7 +147,9 @@ export class PolarPlanAddonPayments implements PlanAddonPayments {
 		try {
 			const checkout = await this.options.polar.checkouts.create({
 				...(await checkoutCustomer(user)),
+				maxSeats: quantity,
 				metadata: { [PLAN_ADDON_METADATA_KEY]: addonId, serverId },
+				minSeats: quantity,
 				products: [productId],
 				seats: quantity,
 				successUrl: this.options.successUrl,
@@ -142,6 +192,71 @@ export class PolarPlanAddonPayments implements PlanAddonPayments {
 			throw failed("plan add-on end failed", error, { subscriptionId });
 		}
 	}
+
+	async current(subscriptionId: string): Promise<PlanAddonSubscription> {
+		const live = await this.options.polar.subscriptions.get({
+			id: subscriptionId,
+		});
+		return {
+			periodEnd: live.currentPeriodEnd ?? null,
+			productId: live.productId,
+			seats: live.seats ?? null,
+			status: live.status,
+		};
+	}
+
+	async stop(subscriptionId: string): Promise<void> {
+		const { polar } = this.options;
+		try {
+			await polar.subscriptions.revoke({ id: subscriptionId });
+		} catch (error) {
+			// Ended already (a repeated webhook): nothing left to do.
+			const live = await polar.subscriptions.get({ id: subscriptionId });
+			if (live.status !== "canceled") {
+				throw error;
+			}
+		}
+	}
+
+	async giveBack(orderId: string, subscriptionId: string): Promise<void> {
+		const { polar } = this.options;
+		try {
+			const order = await polar.orders.get({ id: orderId });
+			const amount = order.netAmount - order.refundedAmount;
+			if (amount > 0) {
+				await polar.refunds.create({
+					amount,
+					comment: "A plan add-on that could not be added to a server",
+					orderId,
+					reason: "customer_request",
+					revokeBenefits: false,
+				});
+			}
+		} catch (error) {
+			// Still ended below, so it is never charged again; staff refund it.
+			log.error("plan add-on refund failed: refund this order by hand", {
+				error: errorMessage(error),
+				orderId,
+				subscriptionId,
+			});
+		}
+		await this.stop(subscriptionId);
+	}
+}
+
+/** The payments of the plan add-ons (null without Polar). */
+export function planAddonPayments(
+	deps: Pick<AppDeps, "billing" | "config">
+): PolarPlanAddonPayments | null {
+	const { polar } = deps.billing;
+	return polar
+		? new PolarPlanAddonPayments({
+				invoices: deps.billing.unpaid.invoices,
+				polar,
+				products: deps.config.polarProducts,
+				successUrl: deps.config.polarSuccessUrl,
+			})
+		: null;
 }
 
 /** Revoke an add-on subscription without a refund (the server is deleted). */

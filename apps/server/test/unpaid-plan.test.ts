@@ -112,13 +112,26 @@ describe("startRefusal", () => {
 
 describe("extraServerIsPaid", () => {
 	const addon = (fields: Record<string, unknown> = {}) =>
-		paid({ planAddons: { serversSubscriptionId: "sub_x" }, ...fields });
+		paid({
+			planAddons: { extraServers: 1, serversSubscriptionId: "sub_x" },
+			...fields,
+		});
 
 	test("follows the main server's plan and its extra-server payment", () => {
 		expect(extraServerIsPaid(server(), addon(), "subscription")).toBe(true);
 		expect(extraServerIsPaid(server(), paid(), "subscription")).toBe(false);
 		expect(extraServerIsPaid(server(), server(), "subscription")).toBe(false);
 		expect(extraServerIsPaid(server(), null, "subscription")).toBe(false);
+	});
+
+	test("a failed renewal pays for none until it goes through", () => {
+		const lapsed = addon({
+			planAddons: { extraServers: 0, serversSubscriptionId: "sub_x" },
+		});
+		expect(extraServerIsPaid(server(), lapsed, "subscription")).toBe(false);
+		expect(
+			extraServerIsPaid(server({ suspendedAt: NOW }), lapsed, "subscription")
+		).toBe(true);
 	});
 });
 

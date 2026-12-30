@@ -8,6 +8,7 @@ import {
 } from "@alchemy/shared/plan-addons";
 import { PLANS, planSupportsGame } from "@alchemy/shared/plans";
 
+import { planAddonPayments } from "../../src/billing/plan-addon-polar";
 import {
 	PlanAddonWebhooks,
 	withPlanAddonWebhooks,
@@ -36,9 +37,39 @@ export const calls: { args: Record<string, unknown>; method: string }[] = [];
 /** Net amount of the last order the fake Polar lists (refund cap). */
 export const polarOrder = { netAmount: 10_000 };
 
+interface LiveSubscription {
+	currentPeriodEnd: Date;
+	productId: string;
+	seats: number;
+	status: string;
+}
+
+/** The subscriptions as the fake Polar has them now, by id. */
+const subscriptions = new Map<string, LiveSubscription>();
+
+function subscription(id: string): LiveSubscription {
+	return (
+		subscriptions.get(id) ?? {
+			currentPeriodEnd: new Date(Date.now() + 30 * DAY),
+			productId: PRODUCTS["extra-memory"],
+			seats: 1,
+			status: "active",
+		}
+	);
+}
+
+/** Change what Polar says about a subscription (the webhooks read it). */
+function setSubscription(
+	id: string,
+	change: Partial<LiveSubscription>
+): void {
+	subscriptions.set(id, { ...subscription(id), ...change });
+}
+
 export function resetPolarCalls(): void {
 	calls.length = 0;
 	polarOrder.netAmount = 10_000;
+	subscriptions.clear();
 }
 
 function record(method: string) {
@@ -51,6 +82,12 @@ function record(method: string) {
 const polar = {
 	checkouts: { create: record("checkouts.create") },
 	orders: {
+		get: (args: { id: string }) =>
+			Promise.resolve({
+				id: args.id,
+				netAmount: polarOrder.netAmount,
+				refundedAmount: 0,
+			}),
 		list: (args: Record<string, unknown>) => {
 			calls.push({ args, method: "orders.list" });
 			return Promise.resolve({
@@ -62,7 +99,12 @@ const polar = {
 	},
 	refunds: { create: record("refunds.create") },
 	subscriptions: {
-		revoke: record("subscriptions.revoke"),
+		get: (args: { id: string }) =>
+			Promise.resolve({ id: args.id, ...subscription(args.id) }),
+		revoke: (args: { id: string }) => {
+			setSubscription(args.id, { status: "canceled" });
+			return record("subscriptions.revoke")(args);
+		},
 		update: record("subscriptions.update"),
 	},
 } as unknown as PolarClient;
@@ -78,7 +120,11 @@ export function testApp(
 	});
 	const webhooks = withPlanAddonWebhooks(
 		test.deps.billing.webhookHandlers(),
-		new PlanAddonWebhooks({ queue: test.deps.queue, store: test.deps.store })
+		new PlanAddonWebhooks({
+			payments: planAddonPayments(test.deps),
+			queue: test.deps.queue,
+			store: test.deps.store,
+		})
 	);
 	return { ...test, webhooks };
 }
@@ -115,20 +161,57 @@ export async function errorCode(response: Response): Promise<string> {
 	return body.error?.code ?? `no code (HTTP ${response.status})`;
 }
 
+function productOf(addonId: string): string {
+	return addonId === "extra-memory"
+		? PRODUCTS["extra-memory"]
+		: PRODUCTS["extra-server-spark"];
+}
+
+/** A subscription event; Polar then says the same about the subscription. */
 export function subscriptionEvent(
 	id: string,
 	serverId: string,
 	addonId: string,
-	extra: Record<string, unknown> = {}
+	change: Partial<LiveSubscription> = {}
 ) {
+	setSubscription(id, {
+		productId: productOf(addonId),
+		status: "active",
+		...change,
+	});
 	return {
 		data: {
 			checkoutId: null,
-			currentPeriodEnd: new Date(Date.now() + 30 * DAY),
 			id,
 			metadata: { planAddon: addonId, serverId },
-			status: "active",
-			...extra,
+			...subscription(id),
+		},
+	} as never;
+}
+
+/** The paid order of an add-on's subscription (its first or a renewal). */
+export function paidOrder(
+	subscriptionId: string,
+	serverId: string,
+	addonId: string,
+	change: Partial<LiveSubscription> = {}
+) {
+	const metadata = { planAddon: addonId, serverId };
+	setSubscription(subscriptionId, {
+		productId: productOf(addonId),
+		status: "active",
+		...change,
+	});
+	const live = subscription(subscriptionId);
+	return {
+		data: {
+			checkoutId: "chk_addon",
+			customerId: "cus_1",
+			id: `ord_${subscriptionId}`,
+			metadata,
+			productId: live.productId,
+			subscription: { currentPeriodEnd: live.currentPeriodEnd, metadata },
+			subscriptionId,
 		},
 	} as never;
 }

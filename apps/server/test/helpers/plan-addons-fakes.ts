@@ -10,7 +10,11 @@ import {
 import { PLANS } from "@alchemy/shared/plans";
 
 import { UNPAID_ACCOUNT_MESSAGE } from "../../src/billing/account-unpaid";
-import type { PlanAddonPayments } from "../../src/billing/plan-addon-polar";
+import type {
+	PlanAddonPayments,
+	PlanAddonSubscription,
+	PlanAddonSubscriptions,
+} from "../../src/billing/plan-addon-polar";
 import { paymentRequired } from "../../src/lib/errors";
 import { PlanAddonsService } from "../../src/services/plan-addons";
 import type {
@@ -72,6 +76,43 @@ export function fakePayments(unpaidUserIds: string[] = []) {
 		},
 	};
 	return { calls, payments };
+}
+
+/** Products {@link fakeSubscriptions} sells; "prod_old" is a retired one. */
+const SOLD = {
+	"extra-memory": "prod_mem",
+	"extra-servers": "prod_srv_spark",
+	other: "prod_srv_ember",
+};
+
+/** The add-on subscriptions as Polar has them now (extra memory, 1 GB). */
+export function fakeSubscriptions(
+	live: Record<string, Partial<PlanAddonSubscription>> = {}
+) {
+	const calls: string[][] = [];
+	const payments: PlanAddonSubscriptions = {
+		current: (id) =>
+			Promise.resolve({
+				periodEnd: PERIOD_END,
+				productId: SOLD["extra-memory"],
+				seats: 1,
+				status: "active",
+				...live[id],
+			}),
+		giveBack: (orderId, id) => {
+			calls.push(["giveBack", orderId, id]);
+			live[id] = { ...live[id], status: "canceled" };
+			return Promise.resolve();
+		},
+		productFor: (addonId) => SOLD[addonId],
+		sells: (productId) => Object.values(SOLD).includes(productId),
+		stop: (id) => {
+			calls.push(["stop", id]);
+			live[id] = { ...live[id], status: "canceled" };
+			return Promise.resolve();
+		},
+	};
+	return { calls, live, payments };
 }
 
 export function fakeServer(
