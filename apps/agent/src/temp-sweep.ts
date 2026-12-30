@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { lstat, opendir } from "node:fs/promises";
 import { join } from "node:path";
 import { DAY_MS } from "@alchemy/shared/time";
@@ -29,8 +30,20 @@ export interface TempEntry {
 	path: string;
 }
 
-const isLeftover = (name: string): boolean =>
-	LEFTOVER_MARKERS.some((marker) => name.includes(marker));
+/** What the sweep does with an entry: yield it, enter it, or pass it by. */
+function sweepKind(entry: Dirent): TempEntry["kind"] | "folder" | null {
+	const folder = entry.isDirectory();
+	if (!(folder || entry.isFile())) {
+		return null;
+	}
+	if (LEFTOVER_MARKERS.some((marker) => entry.name.includes(marker))) {
+		return "leftover";
+	}
+	if (folder) {
+		return "folder";
+	}
+	return entry.name.includes(UPLOAD_TEMP_MARKER) ? "upload" : null;
+}
 
 /**
  * Yield every temp upload file under `root` and every temp file or folder
@@ -57,13 +70,11 @@ export async function* walkTemps(root: string): AsyncGenerator<TempEntry> {
 				await yieldToLoop();
 			}
 			const path = join(dir, entry.name);
-			const folder = entry.isDirectory();
-			if ((folder || entry.isFile()) && isLeftover(entry.name)) {
-				yield { kind: "leftover", path };
-			} else if (folder && depth < SWEEP_MAX_DEPTH) {
+			const kind = sweepKind(entry);
+			if (kind === "leftover" || kind === "upload") {
+				yield { kind, path };
+			} else if (kind === "folder" && depth < SWEEP_MAX_DEPTH) {
 				stack.push({ depth: depth + 1, dir: path });
-			} else if (entry.isFile() && entry.name.includes(UPLOAD_TEMP_MARKER)) {
-				yield { kind: "upload", path };
 			}
 		}
 	}

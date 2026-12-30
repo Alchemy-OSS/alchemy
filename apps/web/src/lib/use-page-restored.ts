@@ -8,10 +8,7 @@ import { useEffect } from "react";
  */
 export function onPageRestored(
 	callback: () => void,
-	target: Pick<
-		EventTarget,
-		"addEventListener" | "removeEventListener"
-	> = window
+	target: Pick<EventTarget, "addEventListener" | "removeEventListener"> = window
 ): () => void {
 	const onShow = (event: Event) => {
 		if ((event as PageTransitionEvent).persisted) {

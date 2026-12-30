@@ -1385,7 +1385,7 @@ describe("v4 versions, worlds and modpacks", () => {
 			expect.objectContaining({ projectId: "1234", source: "spiget" }),
 		]);
 		const agent = new FakeAgent(deps.hub, id, {
-			handlers: { "fs.pull": () => ({ ok: true }) },
+			handlers: { "fs.delete": () => ({}), "fs.pull": () => ({}) },
 		});
 		await agent.connect();
 		const install = await request(
