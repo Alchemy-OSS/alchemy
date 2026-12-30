@@ -29,6 +29,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useCallback } from "react";
+import { Ago } from "@/components/ago-time";
 import { StatusLink } from "@/components/status/status-link";
 import { formatRelativeTime } from "@/lib/format";
 import { diskBannerView } from "@/lib/panel/live-state";
@@ -445,9 +446,12 @@ export function ConnectionBanner() {
 				<AlertTitle>Can't reach your server</AlertTitle>
 				<AlertDescription>
 					Your server stopped answering
-					{server.lastSeenAt
-						? ` (last seen ${formatRelativeTime(server.lastSeenAt)})`
-						: ""}
+					{server.lastSeenAt ? (
+						<>
+							{" "}
+							(last seen <Ago at={server.lastSeenAt} />)
+						</>
+					) : null}
 					. The console, files and stats come back when it reconnects.
 				</AlertDescription>
 			</Alert>

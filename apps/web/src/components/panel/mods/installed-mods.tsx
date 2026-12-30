@@ -24,8 +24,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpCircle, Loader2, Package, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { Ago } from "@/components/ago-time";
 import { api } from "@/lib/api";
-import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { formatBytes } from "@/lib/panel/format";
 import {
 	installedTitle,
 	PLUGIN_SOURCE_LABELS,
@@ -91,7 +92,7 @@ function ModRow({
 					</p>
 					<p className="truncate text-muted-foreground text-xs tabular-nums">
 						<span>{mod.path}</span> · {formatBytes(mod.sizeBytes)} · modified{" "}
-						{formatAgo(mod.modifiedAt)}
+						<Ago at={mod.modifiedAt} />
 					</p>
 				</div>
 			</div>

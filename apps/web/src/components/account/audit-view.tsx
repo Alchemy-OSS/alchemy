@@ -39,6 +39,7 @@ import { Download, Loader2 } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 
 import { activityIcon } from "@/components/activity/activity-meta";
+import { Ago } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
 import {
 	AUDIT_PAGE_SIZE,
@@ -49,7 +50,6 @@ import {
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
@@ -67,7 +67,9 @@ function AuditRow({ entry }: { entry: AccountAuditEntryDto }) {
 				{/* The exact time is visible text, not a hover-only title, so
 				    keyboard, touch and screen-reader users can read it too. */}
 				<time className="flex flex-col" dateTime={entry.createdAt}>
-					<span>{formatAgo(entry.createdAt)}</span>
+					<span>
+						<Ago at={entry.createdAt} />
+					</span>
 					<span className="text-muted-foreground text-xs">
 						{formatDateTime(entry.createdAt)}
 					</span>

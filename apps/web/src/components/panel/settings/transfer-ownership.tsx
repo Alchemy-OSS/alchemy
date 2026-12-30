@@ -28,6 +28,7 @@ import { KeyRound, Loader2 } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { Ago } from "@/components/ago-time";
 import { api } from "@/lib/api";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import { formatAgo } from "@/lib/panel/format";
@@ -263,7 +264,7 @@ export function OwnerTransfer({ members }: { members: MemberDto[] }) {
 				<>
 					{ownerPendingText(transfer)} The offer{" "}
 					<span title={formatDateTime(transfer.expiresAt)}>
-						expires {formatAgo(transfer.expiresAt)}
+						expires <Ago at={transfer.expiresAt} />
 					</span>
 					.{state.blocked ? ` They can't accept yet: ${state.blocked}.` : null}
 				</>
@@ -396,7 +397,7 @@ export function TransferOffer() {
 					You would manage billing and could delete {server.name}.{" "}
 					{transfer.fromName} stays on as a member. The offer{" "}
 					<span title={formatDateTime(transfer.expiresAt)}>
-						expires {formatAgo(transfer.expiresAt)}
+						expires <Ago at={transfer.expiresAt} />
 					</span>
 					.
 				</p>

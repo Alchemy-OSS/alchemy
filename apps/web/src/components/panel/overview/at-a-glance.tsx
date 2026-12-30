@@ -7,8 +7,9 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Ago } from "@/components/ago-time";
 import { api } from "@/lib/api";
-import { formatAgo, formatBytes, formatDuration } from "@/lib/panel/format";
+import { formatBytes, formatDuration } from "@/lib/panel/format";
 import {
 	backupIsStale,
 	latestBackup,
@@ -142,7 +143,7 @@ function BackupRow() {
 			label="Last backup"
 			title={formatDateTime(backup.createdAt)}
 			tone={backupIsStale(backup.createdAt) ? "warn" : undefined}
-			value={formatAgo(backup.createdAt)}
+			value={<Ago at={backup.createdAt} />}
 		/>
 	);
 }
@@ -173,7 +174,7 @@ function ScheduleRow() {
 			href={`${basePath}/schedules`}
 			label="Next task"
 			title={formatDateTime(upcoming.nextRunAt)}
-			value={formatAgo(upcoming.nextRunAt)}
+			value={<Ago at={upcoming.nextRunAt} />}
 		/>
 	);
 }

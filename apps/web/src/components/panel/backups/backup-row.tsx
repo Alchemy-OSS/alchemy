@@ -11,6 +11,7 @@ import { TableCell, TableRow } from "@alchemy/ui/components/table";
 import { CloudUpload, Download, History, Loader2, Trash2 } from "lucide-react";
 import { useCallback } from "react";
 
+import { Ago } from "@/components/ago-time";
 import { api } from "@/lib/api";
 import {
 	backupActions,
@@ -18,7 +19,7 @@ import {
 	LOCATION_LABELS,
 } from "@/lib/panel/backups";
 import { canDeleteBackup } from "@/lib/panel/backups-pro";
-import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { formatBytes } from "@/lib/panel/format";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
@@ -90,7 +91,7 @@ function BackupMeta({
 				className="whitespace-nowrap lg:hidden"
 				title={formatDateTime(backup.createdAt)}
 			>
-				{formatAgo(backup.createdAt)}
+				<Ago at={backup.createdAt} />
 			</span>
 			{backup.createdBy ? (
 				<span className="min-w-0 break-words">by {backup.createdBy.name}</span>
@@ -187,7 +188,7 @@ export function BackupRow({
 				className="hidden text-muted-foreground lg:table-cell"
 				title={formatDateTime(backup.createdAt)}
 			>
-				{formatAgo(backup.createdAt)}
+				<Ago at={backup.createdAt} />
 			</TableCell>
 			<TableCell className="max-lg:ml-auto max-lg:py-1 max-lg:pl-0">
 				<div className="flex justify-end gap-1">

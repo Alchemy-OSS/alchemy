@@ -14,8 +14,9 @@ import {
 	AlertDialogTitle,
 } from "@alchemy/ui/components/alert-dialog";
 import { useCallback } from "react";
+import { Ago } from "@/components/ago-time";
 import { bulkDeletePlan, restoreImpact } from "@/lib/panel/backups-pro";
-import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { formatBytes } from "@/lib/panel/format";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 /** Confirmation dialog bodies of the Backups tab: delete one, delete many, restore. */
@@ -122,7 +123,7 @@ export function BulkDeleteDialogBody({
 					<li className="flex justify-between gap-3" key={backup.id}>
 						<span className="truncate">{backup.name}</span>
 						<span className="shrink-0 text-muted-foreground tabular-nums">
-							{formatAgo(backup.createdAt)}
+							<Ago at={backup.createdAt} />
 						</span>
 					</li>
 				))}

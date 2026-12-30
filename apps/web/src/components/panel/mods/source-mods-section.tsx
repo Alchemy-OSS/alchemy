@@ -34,10 +34,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, Package, Puzzle, Trash2, TriangleAlert } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { Ago } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { formatBytes } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 import {
 	frameworkAction,
@@ -202,7 +203,7 @@ function PluginRow({
 				</p>
 				<p className="truncate text-muted-foreground text-xs tabular-nums">
 					<span>{plugin.path}</span> · {formatBytes(plugin.sizeBytes)} · changed{" "}
-					{formatAgo(plugin.modifiedAt)}
+					<Ago at={plugin.modifiedAt} />
 				</p>
 			</div>
 			<Switch

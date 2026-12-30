@@ -18,8 +18,9 @@ import {
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowDown, ArrowUp, CornerLeftUp, MoreHorizontal } from "lucide-react";
 import { memo, type ReactNode, useCallback, useRef } from "react";
+import { Ago } from "@/components/ago-time";
 import type { ListSelection, SortKey, SortState } from "@/lib/panel/files-list";
-import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { formatBytes } from "@/lib/panel/format";
 import { dirname, modeToString } from "@/lib/panel/paths";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 import { useDirWarmup } from "./dir-navigation";
@@ -272,7 +273,7 @@ const FileRow = memo(function FileRowInner({
 							<span className="block truncate">{entry.name}</span>
 							<span className="block truncate text-muted-foreground text-xs sm:hidden">
 								{size ? `${size} · ` : ""}
-								{formatAgo(entry.modifiedAt)}
+								<Ago at={entry.modifiedAt} />
 							</span>
 						</span>
 					</button>
@@ -291,7 +292,7 @@ const FileRow = memo(function FileRowInner({
 				className={cn("hidden w-40 text-muted-foreground md:table-cell", CELL)}
 				title={formatDateTime(entry.modifiedAt)}
 			>
-				{formatAgo(entry.modifiedAt)}
+				<Ago at={entry.modifiedAt} />
 			</TableCell>
 			<TableCell
 				className={cn(

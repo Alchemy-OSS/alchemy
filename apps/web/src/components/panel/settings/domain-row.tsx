@@ -9,10 +9,10 @@ import { Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
+import { Ago } from "@/components/ago-time";
 import { CopyButton } from "@/components/copy-button";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo } from "@/lib/panel/format";
 import { DOMAIN_STATUS_LABELS } from "@/lib/panel/network";
 import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
@@ -154,9 +154,13 @@ export function DomainRow({
 				)}
 			>
 				{domain.lastError ??
-					(domain.lastCheckedAt
-						? `Last checked ${formatAgo(domain.lastCheckedAt)}`
-						: "Not checked yet")}
+					(domain.lastCheckedAt ? (
+						<>
+							Last checked <Ago at={domain.lastCheckedAt} />
+						</>
+					) : (
+						"Not checked yet"
+					))}
 			</p>
 		</li>
 	);

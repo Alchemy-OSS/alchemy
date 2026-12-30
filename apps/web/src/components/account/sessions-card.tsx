@@ -26,6 +26,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { Ago } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
 import {
 	otherSessionCount,
@@ -36,7 +37,6 @@ import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
@@ -87,7 +87,7 @@ function SessionItem({
 								dateTime={row.lastActiveAt}
 								title={formatDateTime(row.lastActiveAt)}
 							>
-								{formatAgo(row.lastActiveAt)}
+								<Ago at={row.lastActiveAt} />
 							</time>
 						</>
 					)}

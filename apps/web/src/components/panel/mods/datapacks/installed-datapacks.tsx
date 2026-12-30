@@ -34,9 +34,10 @@ import {
 } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { Ago } from "@/components/ago-time";
 import { datapackKeys, datapackTitle } from "@/lib/panel/datapacks";
 import { datapacksApi } from "@/lib/panel/datapacks-api";
-import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { formatBytes } from "@/lib/panel/format";
 import { updateAvailable } from "@/lib/panel/mods";
 
 import { usePanel } from "../../panel-context";
@@ -94,7 +95,7 @@ function DatapackRow({
 					<p className="truncate text-muted-foreground text-xs tabular-nums">
 						<span>{pack.fileName}</span>
 						{pack.folder ? " · folder" : ` · ${formatBytes(pack.sizeBytes)}`} ·
-						changed {formatAgo(pack.modifiedAt)}
+						changed <Ago at={pack.modifiedAt} />
 					</p>
 				</div>
 			</div>

@@ -27,11 +27,12 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SkeletonBox } from "skullet/react";
 
+import { Ago } from "@/components/ago-time";
 import { SkeletonOf, useIsSample } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDuration } from "@/lib/panel/format";
+import { formatDuration } from "@/lib/panel/format";
 import {
 	ERROR_CLASS_LABELS,
 	inlineJobLog,
@@ -213,7 +214,7 @@ function JobRow({
 							dateTime={job.createdAt}
 							title={formatDateTime(job.createdAt)}
 						>
-							{formatAgo(job.createdAt)}
+							<Ago at={job.createdAt} />
 						</time>
 						{duration ? ` · ${duration}` : null}
 						{job.attempts > 1 ? ` · attempt ${job.attempts}` : null}
@@ -244,7 +245,7 @@ function CollapsedSummary({ job }: { job: JobListItem }) {
 					dateTime={job.finishedAt ?? job.createdAt}
 					title={formatDateTime(job.finishedAt ?? job.createdAt)}
 				>
-					{formatAgo(job.finishedAt ?? job.createdAt)}
+					<Ago at={job.finishedAt ?? job.createdAt} />
 				</time>
 			</span>
 		</p>

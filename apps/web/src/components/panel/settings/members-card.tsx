@@ -52,7 +52,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
-import { AgoTime } from "@/components/ago-time";
+import { Ago, AgoTime } from "@/components/ago-time";
 import { CopyButton } from "@/components/copy-button";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -220,7 +220,7 @@ function InviteRow({
 						</Badge>
 					</p>
 					<p className="truncate text-muted-foreground text-xs">
-						Invited by {invite.invitedBy} {formatAgo(invite.createdAt)} ·{" "}
+						Invited by {invite.invitedBy} <Ago at={invite.createdAt} /> ·{" "}
 						{expired ? "expired" : "expires"} <AgoTime at={invite.expiresAt} />
 					</p>
 					<PermissionChips
@@ -323,7 +323,7 @@ function InviteLink({ result }: { result: CreateInviteResponse }) {
 				Invite link for {result.invite.email}
 			</p>
 			<p className="text-[13px] text-muted-foreground">
-				Works once for that email, expires {formatAgo(result.invite.expiresAt)}.
+				Works once for that email, expires <Ago at={result.invite.expiresAt} />.
 				Shown only now.
 			</p>
 			<div className="flex items-center gap-1">

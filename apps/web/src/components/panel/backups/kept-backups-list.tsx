@@ -7,12 +7,13 @@ import { Switch } from "@alchemy/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useId } from "react";
 import { toast } from "sonner";
+import { Ago } from "@/components/ago-time";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { backupStorageKey } from "@/lib/panel/backup-storage";
 import { backupStorageApi } from "@/lib/panel/backup-storage-api";
 import { sortBackups } from "@/lib/panel/backups";
-import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { formatBytes } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 
 import { usePanel } from "../panel-context";
@@ -42,7 +43,7 @@ function KeptRow({
 			<div className="min-w-0 flex-1 basis-40">
 				<div className="truncate font-medium text-[13px]">{backup.name}</div>
 				<div className="text-muted-foreground text-xs">
-					{formatBytes(backup.sizeBytes)} · {formatAgo(backup.createdAt)}
+					{formatBytes(backup.sizeBytes)} · <Ago at={backup.createdAt} />
 				</div>
 			</div>
 			<div className="flex shrink-0 items-center gap-2">

@@ -7,13 +7,13 @@ import Link from "next/link";
 import { useCallback } from "react";
 
 import { activityIcon, actorVia } from "@/components/activity/activity-meta";
+import { Ago } from "@/components/ago-time";
 import { canSeeTab } from "@/lib/panel/access";
 import {
 	ACTIVITY_CATEGORY_LABELS,
 	activityCategory,
 	activityTarget,
 } from "@/lib/panel/activity-pro";
-import { formatAgo } from "@/lib/panel/format";
 import type { ActivityEntry } from "@/lib/panel/queries";
 import { sectionHref } from "@/lib/panel/sections";
 import { clockIn } from "@/lib/time-zone";
@@ -55,7 +55,7 @@ export function ActivityItem({
 							{clockTime(entry.createdAt, timeZone)}
 						</span>
 						{" · "}
-						{formatAgo(entry.createdAt)}
+						<Ago at={entry.createdAt} />
 					</time>
 					{entry.actor ? (
 						<>

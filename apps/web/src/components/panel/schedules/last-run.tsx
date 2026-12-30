@@ -10,7 +10,7 @@ import {
 } from "@alchemy/ui/components/collapsible";
 import { ChevronRight, Loader2 } from "lucide-react";
 
-import { formatAgo } from "@/lib/panel/format";
+import { Ago } from "@/components/ago-time";
 import { RUN_STATUS_VARIANT } from "@/lib/panel/schedule-steps";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
@@ -35,7 +35,7 @@ export function LastRun({ schedule }: { schedule: ScheduleDto }) {
 					title={formatDateTime(run.startedAt)}
 				>
 					{run.trigger === "manual" ? "Run manually" : "Ran"}{" "}
-					{formatAgo(run.startedAt)}
+					<Ago at={run.startedAt} />
 				</span>
 				{run.reason === "creator_lost_permission" ? (
 					<span className="text-muted-foreground">

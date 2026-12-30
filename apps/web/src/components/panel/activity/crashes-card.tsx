@@ -28,6 +28,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useCallback } from "react";
 
+import { Ago } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { BRAND } from "@/lib/branding";
@@ -39,7 +40,6 @@ import {
 	crashOccurrencesLabel,
 	explainCrashHref,
 } from "@/lib/panel/crashes";
-import { formatAgo } from "@/lib/panel/format";
 import { incidentJavaSwitch, javaSwitchHref } from "@/lib/panel/java-runtime";
 import { panelKeys } from "@/lib/panel/queries";
 import { useFeatures } from "@/lib/use-billing";
@@ -157,7 +157,7 @@ function IncidentItem({
 					</p>
 					<p className="text-muted-foreground text-xs">
 						<time dateTime={incident.at} title={formatDateTime(incident.at)}>
-							{formatAgo(incident.at)}
+							<Ago at={incident.at} />
 						</time>
 						{incident.occurrences > 1 ? (
 							<>
@@ -166,7 +166,7 @@ function IncidentItem({
 									dateTime={incident.lastAt}
 									title={formatDateTime(incident.lastAt)}
 								>
-									{formatAgo(incident.lastAt)}
+									<Ago at={incident.lastAt} />
 								</time>
 							</>
 						) : null}

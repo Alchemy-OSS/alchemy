@@ -89,11 +89,14 @@
 	position: sticky;
 	top: 0;
 	z-index: 10;
-	padding-right: 2rem;
 	background: var(--popover);
 	box-shadow:
 		-1.25rem 0 0 var(--popover),
 		1.25rem 0 0 var(--popover);
+}
+/* Room for the close button; a confirmation has none and is centred. */
+[data-drawer-body] > [data-slot="dialog-header"]:first-child {
+	padding-right: 2rem;
 }
 [data-drawer-body]
 	> :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {

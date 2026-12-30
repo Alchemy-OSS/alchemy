@@ -10,8 +10,8 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Ago } from "@/components/ago-time";
 import { isFollowedTask, onFollowedTask } from "@/lib/followed-tasks";
-import { formatRelativeTime } from "@/lib/format";
 import {
 	endedTasks,
 	longTasksQuery,
@@ -88,7 +88,7 @@ export function LongTasksBanner() {
 				<ul className="min-w-0 space-y-0.5">
 					{running.map((task) => (
 						<li className="break-words" key={task.id}>
-							{task.title} (started {formatRelativeTime(task.startedAt)})
+							{task.title} (started <Ago at={task.startedAt} />)
 						</li>
 					))}
 				</ul>
