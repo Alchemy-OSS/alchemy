@@ -132,6 +132,15 @@ function fullView(view: SpeedView): SpeedView {
 	};
 }
 
+/** What was on screen when a step failed: this run records no trace. */
+async function saveFailure(page: Page, refused: string[]): Promise<void> {
+	const name = `${REPORTS}/failed-${Date.now()}`;
+	const shown = await page.locator("body").innerText();
+	const lines = [page.url(), ...refused, "", shown];
+	await writeFile(`${name}.txt`, lines.join("\n"));
+	await page.screenshot({ path: `${name}.png` });
+}
+
 /** Opens a page as a returning, signed-in visitor with an empty cache. */
 async function withPage(
 	browser: Browser,
@@ -153,7 +162,18 @@ async function withPage(
 		});
 		await cdp.send("Emulation.setCPUThrottlingRate", { rate: device.cpu });
 		await watchSpeed(page, [...views, ...views.map(fullView)]);
-		await use(page);
+		const refused: string[] = [];
+		page.on("response", (response) => {
+			if (response.status() >= 400) {
+				refused.push(`${response.status()} ${response.url()}`);
+			}
+		});
+		try {
+			await use(page);
+		} catch (error) {
+			await saveFailure(page, refused).catch(() => undefined);
+			throw error;
+		}
 	} finally {
 		await context.close();
 	}
