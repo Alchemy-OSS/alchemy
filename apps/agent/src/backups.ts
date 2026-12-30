@@ -36,11 +36,13 @@ import type { FileSink } from "bun";
 import { z } from "zod";
 import { formatBytes } from "./archive-scan";
 import {
+	archiveExitReason,
 	assertSpaceLeftForGame,
 	BACKUP_FIND_ARGS,
 	BACKUP_SPACE_CHECK_BYTES,
 	backupSpaceNeeded,
 	restoreTarSucceeded,
+	timeLimit,
 } from "./backup-archive-rules";
 import {
 	ExcludeStreamFilter,
@@ -547,7 +549,7 @@ export class BackupManager {
 					}
 				)
 			: Promise.resolve();
-		const timer = setTimeout(killAll, BACKUP_TIMEOUT_MS);
+		const limit = timeLimit(BACKUP_TIMEOUT_MS, killAll);
 		const hasher = new Bun.CryptoHasher("sha256");
 		const pump = (async () => {
 			let unchecked = 0;
@@ -582,11 +584,11 @@ export class BackupManager {
 			// find exits 1 when entries vanish or a subdirectory is unreadable
 			// for the owner; only a failure on the data root itself is fatal.
 			if (findCode !== 0 && (findCode > 1 || FIND_ROOT_FAILED.test(findErr))) {
-				throw new Error(lastLine(findErr) || `find exited ${findCode}`);
+				throw new Error(archiveExitReason("find", findCode, findErr, limit));
 			}
 			// Exit 1 = some files changed while being read (live server) - acceptable.
 			if (tarCode !== 0 && tarCode !== 1) {
-				throw new Error(lastLine(tarErr) || `tar exited ${tarCode}`);
+				throw new Error(archiveExitReason("tar", tarCode, tarErr, limit));
 			}
 			if (findErr.trim() || tarErr.trim()) {
 				log.warn("backup skipped unreadable entries", {
@@ -597,7 +599,7 @@ export class BackupManager {
 			await output.sync();
 			return hasher.digest("hex");
 		} finally {
-			clearTimeout(timer);
+			limit.clear();
 			await output.close();
 		}
 	}
@@ -638,17 +640,17 @@ export class BackupManager {
 					stdout: "ignore",
 				}
 			);
-			const timer = setTimeout(() => tar.kill("SIGKILL"), BACKUP_TIMEOUT_MS);
+			const limit = timeLimit(BACKUP_TIMEOUT_MS, () => tar.kill("SIGKILL"));
 			try {
 				const [stderr, code] = await Promise.all([
 					new Response(tar.stderr).text(),
 					tar.exited,
 				]);
 				if (!restoreTarSucceeded(code, stderr)) {
-					throw new Error(lastLine(stderr) || `tar exited ${code}`);
+					throw new Error(archiveExitReason("tar", code, stderr, limit));
 				}
 			} finally {
-				clearTimeout(timer);
+				limit.clear();
 			}
 		} finally {
 			await input.close();

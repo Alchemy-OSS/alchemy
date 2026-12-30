@@ -4,6 +4,7 @@ import {
 } from "@alchemy/shared/disk";
 import { formatBytes } from "./archive-scan";
 import type { DiskUsage } from "./disk";
+import { lastLine } from "./util";
 
 /** The free space is looked at each time this much of an archive is written. */
 export const BACKUP_SPACE_CHECK_BYTES = 32 * 1024 * 1024;
@@ -109,4 +110,36 @@ export function assertSpaceLeftForGame(usage: DiskUsage | null): void {
 			`Stopped before the disk was full (${formatBytes(usage.freeBytes)} free). Leave large folders out of backups or free up space, then try again`
 		);
 	}
+}
+
+/** Runs `stop` when the time is up, and remembers that it did. */
+export function timeLimit(ms: number, stop: () => void) {
+	let reached = false;
+	const timer = setTimeout(() => {
+		reached = true;
+		stop();
+	}, ms);
+	return { clear: () => clearTimeout(timer), reached: () => reached };
+}
+
+/** 128 + SIGHUP, SIGINT or SIGTERM: a stop from outside, as in an agent restart. */
+const STOPPED_CODES: ReadonlySet<number> = new Set([129, 130, 143]);
+
+/**
+ * Why `find` or `tar` failed, in words for the panel (#207). The time limit
+ * and a stop come first: what the tool printed before is not the reason then.
+ */
+export function archiveExitReason(
+	tool: "find" | "tar",
+	code: number,
+	stderr: string,
+	limit: { reached: () => boolean }
+): string {
+	if (limit.reached()) {
+		return "Stopped at the time limit";
+	}
+	if (STOPPED_CODES.has(code)) {
+		return "Interrupted";
+	}
+	return lastLine(stderr) || `${tool} exited ${code}`;
 }
