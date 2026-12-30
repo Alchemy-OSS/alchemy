@@ -30,6 +30,12 @@ import {
 
 const JAR_SUFFIX = /\.jar(\.disabled)?$/;
 const DISABLED_SUFFIX = /\.disabled$/;
+/** Server types whose mods come from a pack. */
+const PACK_NAMES: Partial<Record<string, string>> = {
+	AUTO_CURSEFORGE: "CurseForge",
+	FTBA: "Feed The Beast",
+	MODRINTH: "Modrinth",
+};
 
 type ServerVariables = Pick<GameServerFields, "gameId" | "variables">;
 
@@ -60,8 +66,9 @@ export function unsupportedReason(server: ServerVariables): string {
 			: "Mods and plugins are available for Minecraft Java servers.";
 	}
 	const type = (effectiveVariables(server).TYPE ?? "").toUpperCase();
-	if (type === "MODRINTH") {
-		return "Mods are managed by the Modrinth modpack.";
+	const pack = PACK_NAMES[type];
+	if (pack) {
+		return `Mods are managed by the ${pack} modpack.`;
 	}
 	return "Vanilla servers can't load plugins. Switch Server type to Paper or Fabric.";
 }
@@ -202,10 +209,47 @@ export async function installMod(
 	}
 	installing.add(key);
 	try {
-		return await downloadMod(deps, plan);
+		return await downloadMod(deps, await keepOtherProject(deps, plan));
 	} finally {
 		installing.delete(key);
 	}
+}
+
+/**
+ * Another project of the same source may have a jar with this file name.
+ * The new jar then gets its project id in front of the name, so both stay
+ * (#291). A jar that `plan.replaces` names is replaced, as asked.
+ */
+async function keepOtherProject(
+	deps: InstallDeps,
+	plan: ModInstallPlan
+): Promise<ModInstallPlan> {
+	const { filename } = plan.file;
+	if (plan.replaces?.replace(DISABLED_SUFFIX, "") === filename) {
+		return plan;
+	}
+	const source = plan.source ?? "modrinth";
+	const { projectId } = plan.version;
+	const records = await InstalledModRecord.find({
+		path: plan.path,
+		serverId: toObjectId(deps.serverId),
+	})
+		.lean()
+		.exec();
+	const taken = records.some(
+		(record) =>
+			record.projectId !== projectId && (record.source ?? "modrinth") === source
+	);
+	const own = taken ? safeJarFileName(`${projectId}-${filename}`) : null;
+	if (!own) {
+		return plan;
+	}
+	const directory = plan.path.slice(0, plan.path.lastIndexOf("/") + 1);
+	return {
+		...plan,
+		file: { ...plan.file, filename: own },
+		path: `${directory}${own}`,
+	};
 }
 
 /** `fs.delete` that treats a missing file as done. */
@@ -358,7 +402,10 @@ export async function listInstalledMods(
 	});
 	await identifyBySha1(
 		deps,
-		mods.filter((mod) => !(mod.modrinth || mod.source))
+		mods.filter((mod) => !(mod.modrinth || mod.source)),
+		// An extra file of a version (sources, API) is not the mod: an update
+		// would replace it with the main file.
+		(version, sha1) => primaryModFile(version)?.sha1 === sha1
 	);
 	return mods.sort((a, b) => a.fileName.localeCompare(b.fileName));
 }

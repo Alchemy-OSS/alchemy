@@ -58,7 +58,9 @@ goes for Hangar versions that only link to an external download.
 4. **Restart** the server to load it. The panel shows a restart banner.
 
 Installing another version of a project replaces the jar that is there. A download
-that fails leaves the old jar in place.
+that fails leaves the old jar in place. When another installed project has a jar
+with the same file name, the new jar gets its project id in front of the name, so
+both stay.
 
 Dependencies are not installed automatically. When a project needs other projects,
 the panel lists the ones that are missing after the install, each with an
@@ -151,6 +153,9 @@ Before installing, the panel checks the pack against your plan:
    (worlds included) is deleted first; the backup is kept.
 4. On start, the game image downloads the pack, its loader and every mod. The first
    start takes a few minutes longer.
+
+When the server refuses the pack's settings or the reinstall, the panel shows an
+error and puts the old settings back.
 
 Installing needs the **Mods** and **Power** permissions.
 

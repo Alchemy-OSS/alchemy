@@ -60,6 +60,7 @@ const HangarProjects = z.object({
 		})
 	),
 });
+const HangarProject = z.object({ name: z.string() });
 const HangarVersions = z.object({
 	result: z.array(
 		z.object({
@@ -357,6 +358,30 @@ export class PluginSources {
 		];
 	}
 
+	/** The plugin's name; the last part of its id when the source has no answer. */
+	private async title(
+		source: Exclude<PluginSource, "modrinth">,
+		projectId: string
+	): Promise<string> {
+		const id = projectId.split("/").at(-1) ?? projectId;
+		const project: Promise<{ name: string }> =
+			source === "hangar"
+				? this.hangar.get(
+						`/projects/${projectId.split("/").map(encodeURIComponent).join("/")}`,
+						HangarProject,
+						VERSIONS_TTL_MS
+					)
+				: this.spiget.get(
+						`/resources/${projectId}`,
+						SpigetResource,
+						VERSIONS_TTL_MS
+					);
+		return await project.then(
+			({ name }) => name.trim() || id,
+			() => id
+		);
+	}
+
 	/** Resolve and validate a Hangar / Spiget install (Spiget: its 302 to the CDN). */
 	async planInstall(
 		source: Exclude<PluginSource, "modrinth">,
@@ -397,11 +422,10 @@ export class PluginSources {
 		if (file.size > MAX_MOD_FILE_BYTES) {
 			throw new ApiHttpError(413, "too_large", "That file is too large");
 		}
-		const title = input.projectId.split("/").at(-1) ?? input.projectId;
 		return {
 			file: { filename, sha1: "", size: file.size, url },
 			path: `${target.directory}/${filename}`,
-			projectTitle: title,
+			projectTitle: await this.title(source, input.projectId),
 			source,
 			version,
 		};

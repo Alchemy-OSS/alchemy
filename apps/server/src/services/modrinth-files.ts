@@ -9,6 +9,7 @@ import { FILE_CHUNK_BYTES, type FileEntry } from "@alchemy/shared/protocol";
 
 import { ApiHttpError, badRequest, notFound } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
+import { LruCache } from "../lib/lru-cache";
 import type { TunnelHub } from "../tunnel/hub";
 import { RpcError } from "../tunnel/rpc";
 import type { ModrinthClient } from "./modrinth";
@@ -34,6 +35,10 @@ export const IDENTIFY_MAX_FILES = 10;
 const HASH_READ_MS_PER_CHUNK = 1000;
 
 type Hub = Pick<TunnelHub, "call">;
+
+const SHA1_TTL_MS = 24 * 60 * 60_000;
+/** sha1 of files that were read back before, by server, path, size and mtime. */
+const knownSha1 = new LruCache<string>(5000);
 
 /**
  * How much longer a request must stay open to hash a file of this size
@@ -151,16 +156,39 @@ export async function listFolder(
 
 /** A listed file that may be identified on Modrinth. */
 export interface IdentifiableFile {
+	modifiedAt: number;
 	modrinth: ModrinthRef | null;
 	path: string;
 	sizeBytes: number;
+}
+
+/** sha1 of a listed file; an unchanged file is read only once (#292). */
+async function listedSha1(
+	hub: Hub,
+	serverId: string,
+	file: IdentifiableFile
+): Promise<string> {
+	const key = JSON.stringify([
+		serverId,
+		file.path,
+		file.sizeBytes,
+		file.modifiedAt,
+	]);
+	const known = knownSha1.get(key);
+	if (known) {
+		return known;
+	}
+	const sha1 = await remoteSha1(hub, serverId, file.path);
+	knownSha1.set(key, sha1, SHA1_TTL_MS);
+	return sha1;
 }
 
 /**
  * Best effort: identify up to {@link IDENTIFY_MAX_FILES} unknown files of at
  * most {@link IDENTIFY_MAX_BYTES} by their sha1 on Modrinth, filling in
  * `modrinth`. `accepts` keeps only versions of the right kind (a datapack
- * zip must not be named after a mod). Failures leave the files unknown.
+ * zip must not be named after a mod) and files that stand for the project.
+ * Failures leave the files unknown.
  */
 export async function identifyBySha1(
 	deps: {
@@ -169,7 +197,7 @@ export async function identifyBySha1(
 		serverId: string;
 	},
 	unknown: IdentifiableFile[],
-	accepts: (version: ModVersion) => boolean = () => true
+	accepts: (version: ModVersion, sha1: string) => boolean
 ): Promise<void> {
 	const candidates = unknown
 		.filter((file) => file.sizeBytes <= IDENTIFY_MAX_BYTES)
@@ -180,12 +208,12 @@ export async function identifyBySha1(
 	try {
 		const hashes = new Map<string, IdentifiableFile>();
 		for (const file of candidates) {
-			hashes.set(await remoteSha1(deps.hub, deps.serverId, file.path), file);
+			hashes.set(await listedSha1(deps.hub, deps.serverId, file), file);
 		}
 		const versions = await deps.modrinth.versionsByHash([...hashes.keys()]);
 		for (const [sha1, version] of Object.entries(versions)) {
 			const file = hashes.get(sha1);
-			if (!(file && accepts(version))) {
+			if (!(file && accepts(version, sha1))) {
 				continue;
 			}
 			const project = await deps.modrinth.project(version.projectId);

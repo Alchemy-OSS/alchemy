@@ -75,7 +75,9 @@ interface InstallModpackInput {
 
 `source: "curseforge"` answers `409` unless the platform has a CurseForge key
 (`CatalogFeatures.curseforge`). A failed preflight answers
-`409 preflight_failed` with the preflight in `error.details`. The full schemas are
+`409 preflight_failed` with the preflight in `error.details`. When the server does
+not accept the pack's settings, the install answers `502 modpack_install_failed`;
+the settings are put back and nothing is wiped. The full schemas are
 in the [generated reference](/docs/api/reference/mods).
 
 ## SourceMod and CounterStrikeSharp

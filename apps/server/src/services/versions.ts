@@ -48,7 +48,6 @@ const PaperProject = z.object({
 	versions: z.record(z.string(), z.array(z.string())),
 });
 const Purpur = z.object({
-	metadata: z.object({ current: z.string().optional() }).partial().optional(),
 	versions: z.array(z.string()),
 });
 const FabricGame = z.array(
@@ -242,7 +241,9 @@ export class VersionCatalog {
 		);
 		return {
 			fetchedAt,
-			latest: raw.metadata?.current ?? versions[0]?.version ?? null,
+			// The game image installs the last listed version for LATEST;
+			// `metadata.current` can be older (#293).
+			latest: raw.versions.at(-1) ?? null,
 			versions,
 		};
 	}

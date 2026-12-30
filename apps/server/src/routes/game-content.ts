@@ -46,18 +46,18 @@ import {
 	createSafetyBackup,
 	setServerVariables,
 } from "../services/game-ops";
+import { incompatibleModsFor } from "../services/mod-compat";
+import { installModpack } from "../services/modpack-install";
 import { modpackPreflight } from "../services/modpacks";
-import { effectiveVariables, modrinthModRecords } from "../services/mods";
+import { effectiveVariables } from "../services/mods";
 import { changeKey } from "../services/server-tasks";
 import { requireUser } from "../services/session";
-import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
 import { agentOffline, CHANGE_TIMEOUT_MS, stamp } from "./game-change";
 import { addWorldRoutes } from "./worlds";
 
 const log = createLogger("routes.game-content");
 
-const MAX_COMPAT_LOOKUPS = 25;
 const EXACT_VERSION = /^\d+\.\d+(?:\.\d+)?(?:-[\w.-]+)?$/;
 
 function requireJava(server: GameServerDoc, code: string, what: string): void {
@@ -232,7 +232,9 @@ export function createGameContentRoutes(deps: AppDeps) {
 							)
 						: false;
 					const incompatibleMods = target
-						? yield* attempt(() => incompatibleModsFor(deps, serverId, target))
+						? yield* attempt(() =>
+								incompatibleModsFor(deps.modrinth, serverId, target)
+							)
 						: [];
 					yield* attempt(() =>
 						logActivity({
@@ -418,21 +420,11 @@ export function createGameContentRoutes(deps: AppDeps) {
 							preflight.version?.gameVersion ?? null
 						),
 					};
-					const updated = yield* attempt(() =>
-						setServerVariables(deps, server, variables)
-					);
 					yield* attempt(() =>
-						applyRuntimeConfig(deps, updated, { restart: false })
-					);
-					yield* attempt(() =>
-						hub.call(
-							serverId,
-							"game.reinstall",
-							{ wipeData: input.wipeData },
-							{
-								timeoutMs: rpcTimeoutFor("game.reinstall"),
-							}
-						)
+						installModpack(deps, server, {
+							variables,
+							wipeData: input.wipeData,
+						})
 					);
 					yield* attempt(() =>
 						logActivity({
@@ -457,28 +449,4 @@ export function createGameContentRoutes(deps: AppDeps) {
 
 	assertServerRoutes(app);
 	return app;
-
-	/** Installed Modrinth mods whose version does not list the target game version. */
-	async function incompatibleModsFor(
-		d: Pick<AppDeps, "modrinth">,
-		serverId: string,
-		target: string
-	): Promise<ChangeVersionResponse["incompatibleMods"]> {
-		const records = await modrinthModRecords(serverId, MAX_COMPAT_LOOKUPS);
-		const out: ChangeVersionResponse["incompatibleMods"] = [];
-		for (const record of records) {
-			try {
-				const version = await d.modrinth.version(record.versionId);
-				if (!version.gameVersions.includes(target)) {
-					out.push({
-						fileName: record.path.split("/").at(-1) ?? record.path,
-						title: record.title,
-					});
-				}
-			} catch {
-				// Unknown upstream version: no warning.
-			}
-		}
-		return out;
-	}
 }

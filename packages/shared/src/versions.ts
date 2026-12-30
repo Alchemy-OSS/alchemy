@@ -18,7 +18,7 @@ import { z } from "zod";
  *   `versions: {"26.3": ["26.3", "26.3-rc-3"], "1.21": ["1.21.11", ...]}`;
  *   `/projects/paper/versions/<v>/builds/latest` has `channel` (STABLE,
  *   BETA, ALPHA). The old api.papermc.io v2 answers 410 "sunset".
- * - PURPUR: {@link PURPUR_API} `/purpur` -> `{versions: string[], metadata: {current}}` (oldest first).
+ * - PURPUR: {@link PURPUR_API} `/purpur` -> `{versions: string[]}` (oldest first).
  * - FABRIC: {@link FABRIC_META_API} `/versions/game` -> `[{version, stable}]` (newest first);
  *   loaders at `/versions/loader`.
  * - QUILT: {@link QUILT_META_API} `/versions/game` -> `[{version, stable}]`.

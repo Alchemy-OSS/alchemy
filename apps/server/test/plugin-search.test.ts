@@ -94,3 +94,67 @@ describe("Spigot search", () => {
 		await expect(search(500)).rejects.toThrow();
 	});
 });
+
+describe("plugin names", () => {
+	const target = modTargetFor("minecraft-java", {
+		TYPE: "PAPER",
+		VERSION: "1.21.4",
+	});
+	const HANGAR_VERSIONS = {
+		result: [
+			{
+				downloads: {
+					PAPER: {
+						downloadUrl: "https://hangarcdn.papermc.io/plugins/via.jar",
+						fileInfo: { name: "via.jar", sizeBytes: 10 },
+					},
+				},
+				name: "5.0",
+			},
+		],
+	};
+	const RESOURCE = { file: { size: 1, sizeUnit: "KB" }, id: 1234 };
+
+	/** Install plan titles, with the project lookup of Hangar on or off. */
+	const titleOf = async (
+		source: "hangar" | "spiget",
+		projectId: string,
+		projectStatus = 200
+	) => {
+		if (!target) {
+			throw new Error("Paper has a plugin target");
+		}
+		const answer = (path: string): Response => {
+			if (path.endsWith("/versions")) {
+				return Response.json(source === "hangar" ? HANGAR_VERSIONS : []);
+			}
+			if (path.endsWith("/download")) {
+				return Response.redirect("https://cdn.spiget.org/file/1234.jar", 302);
+			}
+			return Response.json(
+				{ ...RESOURCE, name: "Via Version: all clients" },
+				{ status: projectStatus }
+			);
+		};
+		const plugins = new PluginSources({
+			fetch: ((input: string | URL) =>
+				Promise.resolve(
+					answer(new URL(String(input)).pathname)
+				)) as unknown as typeof fetch,
+			userAgent: "test",
+		});
+		const plan = await plugins.planInstall(source, target, { projectId });
+		return plan.projectTitle;
+	};
+
+	test("an install is recorded under the plugin's name", async () => {
+		expect(await titleOf("spiget", "1234")).toBe("Via Version: all clients");
+		expect(await titleOf("hangar", "Via/ViaVersion")).toBe(
+			"Via Version: all clients"
+		);
+	});
+
+	test("a name that cannot be looked up does not stop the install", async () => {
+		expect(await titleOf("hangar", "Via/ViaVersion", 500)).toBe("ViaVersion");
+	});
+});

@@ -175,7 +175,7 @@ export function createModRoutes(deps: AppDeps) {
 					logActivity({
 						message: `Installed ${plan.projectTitle} ${plan.version.versionNumber}`,
 						metadata: {
-							path: plan.path,
+							path: mod.path,
 							projectId: plan.version.projectId,
 							source: input.source,
 							versionId: plan.version.id,

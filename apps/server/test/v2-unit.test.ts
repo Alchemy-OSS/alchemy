@@ -225,6 +225,21 @@ describe("modrinth client", () => {
 			})
 		).toBe("Mods are managed by the Modrinth modpack.");
 	});
+
+	test("servers of other packs are not told to change their type", () => {
+		const reason = (type: string) =>
+			unsupportedReason({
+				gameId: "minecraft-java",
+				variables: new Map([["TYPE", type]]),
+			});
+		expect(reason("AUTO_CURSEFORGE")).toBe(
+			"Mods are managed by the CurseForge modpack."
+		);
+		expect(reason("FTBA")).toBe(
+			"Mods are managed by the Feed The Beast modpack."
+		);
+		expect(reason("VANILLA")).toContain("Switch Server type");
+	});
 });
 
 describe("lru cache", () => {
