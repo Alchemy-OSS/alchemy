@@ -197,7 +197,9 @@ async function suspendOnce(
 				suspendedAt: now,
 				...(alreadyHibernated ? { status: "suspended" } : {}),
 				// Money review #2: deleted after the grace period unless paid.
-				...(lapse.deletes === false ? {} : unpaidClockStart(now)),
+				...(lapse.deletes === false
+					? { ...UNPAID_CLOCK_CLEARED, "billing.unpaidKept": true }
+					: unpaidClockStart(now)),
 			},
 		},
 		{ status: server.status, suspendedAt: null }

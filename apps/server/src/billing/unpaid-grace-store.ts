@@ -18,6 +18,7 @@ import {
 	type UnpaidGraceStore,
 	type UnpaidServer,
 } from "./unpaid-grace";
+import { settleKeptServers } from "./unpaid-kept";
 
 type ServerLean = Pick<
 	GameServerFields,
@@ -50,11 +51,12 @@ function toUnpaid(server: ServerLean): UnpaidServer {
 	};
 }
 
-/** Filter of a server whose clock runs (never an adopted one). */
+/** Filter of a server whose clock runs (never an adopted or a kept one). */
 function unpaidFilter(serverId?: string): Record<string, unknown> {
 	return {
 		...(serverId ? { _id: toObjectId(serverId) } : {}),
 		adopted: null,
+		"billing.unpaidKept": { $ne: true },
 		"billing.unpaidSince": { $type: "date" },
 		status: { $nin: GONE_SERVER_STATUSES },
 		suspendedAt: { $ne: null },
@@ -101,6 +103,7 @@ export const mongoUnpaidGraceStore: UnpaidGraceStore = {
 		await GameServer.updateMany(
 			{
 				adopted: null,
+				"billing.unpaidKept": { $ne: true },
 				"billing.unpaidSince": null,
 				status: { $nin: GONE_SERVER_STATUSES },
 				suspendedAt: { $ne: null },
@@ -168,7 +171,13 @@ export function unpaidGraceDeps(
 		recordBackup: async (serverId, backup) => {
 			await deps.offsite.recordCreated(serverId, backup, null, true);
 		},
-		store: mongoUnpaidGraceStore,
+		store: {
+			...mongoUnpaidGraceStore,
+			listUnpaid: async (now) => {
+				await settleKeptServers(deps);
+				return mongoUnpaidGraceStore.listUnpaid(now);
+			},
+		},
 		wake: async (serverId) => {
 			await deps.queue.enqueue(serverId, "wake", {
 				context: { reason: UNPAID_FINAL_BACKUP_REASON },

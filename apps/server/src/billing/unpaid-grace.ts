@@ -33,6 +33,7 @@ export const UNPAID_BACKUP_ACTIVITY = "billing.unpaid_final_backup";
 export function unpaidClockStart(now: Date): Record<string, unknown> {
 	return {
 		"billing.unpaidFinalBackup": null,
+		"billing.unpaidKept": false,
 		"billing.unpaidSince": now,
 		"billing.unpaidWarnings": [],
 	};
@@ -41,6 +42,7 @@ export function unpaidClockStart(now: Date): Record<string, unknown> {
 /** Fields that stop the clock once the server is paid again. */
 export const UNPAID_CLOCK_CLEARED: Readonly<Record<string, unknown>> = {
 	"billing.unpaidFinalBackup": null,
+	"billing.unpaidKept": null,
 	"billing.unpaidSince": null,
 	"billing.unpaidWarnings": [],
 };

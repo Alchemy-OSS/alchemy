@@ -102,6 +102,12 @@ export interface GameServerBillingReview {
 	/** Money review #2: the final backup step of an unpaid server. */
 	unpaidFinalBackup?: UnpaidFinalBackup | null;
 	/**
+	 * True: suspended with the promise that its files are kept, never deleted
+	 * for being unpaid. False: deleted after the grace period. Null / absent:
+	 * not suspended, or suspended before this mark existed.
+	 */
+	unpaidKept?: boolean | null;
+	/**
 	 * Money review #2: when the server was suspended because billing lapsed;
 	 * it is deleted `UNPAID_GRACE_DAYS` later. Cleared by a payment.
 	 */
@@ -164,6 +170,7 @@ export const gameServerBillingReviewPaths = {
 	renewedOrderAt: { type: Date },
 	staticIpNoticeAt: { default: null, type: Date },
 	unpaidFinalBackup: { default: null, type: Schema.Types.Mixed },
+	unpaidKept: { type: Boolean },
 	unpaidSince: { default: null, type: Date },
 	unpaidWarnings: { default: () => [], type: [Number] },
 	upgradeCheckouts: { default: undefined, type: [Schema.Types.Mixed] },
