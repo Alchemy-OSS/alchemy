@@ -41,6 +41,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { activityIcon } from "@/components/activity/activity-meta";
 import { Ago } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
+import { accountLoad } from "@/lib/account-load";
 import {
 	AUDIT_CSV_LIMIT_TEXT,
 	AUDIT_PAGE_SIZE,
@@ -50,10 +51,10 @@ import {
 } from "@/lib/account-security";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
-import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
+import { LoadFailure } from "./load-failure";
 import { SAMPLE_AUDIT } from "./skeleton-samples";
 
 const ALL_SERVERS = "all";
@@ -211,13 +212,30 @@ export function AuditView() {
 		setServerId(!value || value === ALL_SERVERS ? null : value);
 	}, []);
 	const onMore = useCallback(() => query.fetchNextPage(), [query]);
+	const pageFailed = query.isFetchNextPageError;
+	const onRetry = useCallback(
+		() => (pageFailed ? query.fetchNextPage() : query.refetch()),
+		[pageFailed, query]
+	);
 
 	const serverLabel = serverId
 		? (servers.data?.find((server) => server.id === serverId)?.name ?? "Server")
 		: "All activity";
 	const csvUrl = api.account.auditCsvUrl({ serverId: serverId ?? undefined });
-	const unavailable =
-		query.error instanceof ApiRequestError && query.error.status === 404;
+	const load = accountLoad(query);
+	const unavailable = load === "unsupported";
+	const failure = query.error ? (
+		<LoadFailure
+			busy={query.isFetching}
+			error={query.error}
+			onRetry={onRetry}
+			title={
+				pageFailed
+					? "Couldn't load older entries"
+					: "Couldn't load the audit log"
+			}
+		/>
+	) : null;
 
 	let body: React.ReactNode;
 	if (unavailable) {
@@ -227,12 +245,8 @@ export function AuditView() {
 				the API.
 			</p>
 		);
-	} else if (query.isError) {
-		body = (
-			<p className="text-muted-foreground text-sm">
-				Couldn't load the audit log: {errorMessage(query.error)}
-			</p>
-		);
+	} else if (load === "error") {
+		body = failure;
 	} else {
 		body = (
 			<SkeletonOf
@@ -242,12 +256,17 @@ export function AuditView() {
 				sample={SAMPLE_AUDIT}
 			>
 				{(rows) => (
-					<AuditEntries
-						entries={rows}
-						hasMore={query.hasNextPage}
-						loadingMore={query.isFetchingNextPage}
-						onMore={onMore}
-					/>
+					<div className="grid grid-cols-1 gap-4">
+						{/* A failed page or refresh keeps the entries that are here;
+						    Try again then stands in for "Load older entries". */}
+						<AuditEntries
+							entries={rows}
+							hasMore={query.hasNextPage && !pageFailed}
+							loadingMore={query.isFetchingNextPage}
+							onMore={onMore}
+						/>
+						{failure}
+					</div>
 				)}
 			</SkeletonOf>
 		);
