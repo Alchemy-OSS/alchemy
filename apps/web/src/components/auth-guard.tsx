@@ -10,14 +10,10 @@ import { isSigningOut, useSignOutEnded } from "@/lib/sign-out";
 import {
 	forgetSignedIn,
 	guardShowsPage,
-	sessionCheckFailed,
 	writeSignedInHint,
 } from "@/lib/signed-in-hint";
 import { useHydrated } from "@/lib/use-hydrated";
-import { useSignedInHint } from "@/lib/use-session-likely";
-
-/** How long to wait before a failed session check is tried again. */
-const RECHECK_MS = 3000;
+import { useSessionRecheck, useSignedInHint } from "@/lib/use-session-likely";
 
 /**
  * Client-side auth gate. Redirects to `/login?next=<current url>` when there
@@ -28,23 +24,16 @@ const RECHECK_MS = 3000;
  * Wrap in <Suspense> (uses useSearchParams).
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-	const { data: session, error, isPending, refetch } = authClient.useSession();
+	const { data: session, isPending } = authClient.useSession();
+	const checkFailed = useSessionRecheck();
 	const hinted = useSignedInHint();
 	const hydrated = useHydrated();
 	const router = useRouter();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	const signedIn = Boolean(session);
-	const checkFailed = sessionCheckFailed({ error, signedIn });
 
 	useSignOutEnded();
-	useEffect(() => {
-		if (!checkFailed) {
-			return;
-		}
-		const timer = setTimeout(() => refetch(), RECHECK_MS);
-		return () => clearTimeout(timer);
-	}, [checkFailed, refetch]);
 	useEffect(() => {
 		if (isPending || checkFailed) {
 			return;

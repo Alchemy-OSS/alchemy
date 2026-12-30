@@ -9,6 +9,14 @@ export interface SpeedView {
 	path: string;
 }
 
+/** One jump of the page: when, how big, and what moved from where to where. */
+export interface PageShift {
+	/** Ms after the document was opened. */
+	at: number;
+	moved: { from: string; to: string; what: string }[];
+	value: number;
+}
+
 interface SpeedState {
 	/** When the last click or tap happened (ms since 1970, as `Date.now()`). */
 	clickedAt: number;
@@ -16,8 +24,8 @@ interface SpeedState {
 	delays: Record<string, number>;
 	/** When each view was first painted, on the same clock. */
 	seen: Record<string, number>;
-	/** Layout shift without a click just before it. */
-	shift: number;
+	/** Layout shifts without a click just before them. */
+	shifts: PageShift[];
 }
 type SpeedWindow = Window & { alchemySpeed: SpeedState };
 
@@ -36,7 +44,7 @@ function watchPage({
 	shortest: number;
 	views: SpeedView[];
 }): void {
-	const state: SpeedState = { clickedAt: 0, delays: {}, seen: {}, shift: 0 };
+	const state: SpeedState = { clickedAt: 0, delays: {}, seen: {}, shifts: [] };
 	(window as unknown as SpeedWindow).alchemySpeed = state;
 	const { timeOrigin } = performance;
 	performance.setResourceTimingBufferSize(2000);
@@ -47,13 +55,35 @@ function watchPage({
 		},
 		true
 	);
+	const place = ({ height, width, x, y }: DOMRectReadOnly): string =>
+		`${Math.round(x)},${Math.round(y)} ${Math.round(width)}x${Math.round(height)}`;
 	new PerformanceObserver((list) => {
 		for (const entry of list.getEntries()) {
-			const { hadRecentInput, value } = entry as PerformanceEntry & {
+			const { hadRecentInput, sources, value } = entry as PerformanceEntry & {
 				hadRecentInput: boolean;
+				sources: {
+					currentRect: DOMRectReadOnly;
+					node: Node | null;
+					previousRect: DOMRectReadOnly;
+				}[];
 				value: number;
 			};
-			state.shift += hadRecentInput ? 0 : value;
+			if (hadRecentInput) {
+				continue;
+			}
+			state.shifts.push({
+				at: Math.round(entry.startTime),
+				moved: sources.map(({ currentRect, node, previousRect }) => ({
+					from: place(previousRect),
+					to: place(currentRect),
+					// The opening tag; a node that is gone has no name.
+					what:
+						node instanceof Element
+							? (node.outerHTML.split(">")[0] ?? "").slice(0, 160)
+							: (node?.nodeName ?? "gone"),
+				})),
+				value,
+			});
 		}
 	}).observe({ buffered: true, type: "layout-shift" });
 	new PerformanceObserver((list) => {
@@ -166,7 +196,9 @@ export function takeDelays(page: Page): Promise<number[]> {
 export interface LoadDetails {
 	files: { end: number; kb: number; start: number; url: string }[];
 	scriptKb: number;
+	/** All of `shifts` together. */
 	shift: number;
+	shifts: PageShift[];
 }
 
 /** What the page has loaded, in ms after `from`: shows why a view was late. */
@@ -177,6 +209,7 @@ export function loadDetails(page: Page, from: number): Promise<LoadDetails> {
 			"resource"
 		) as PerformanceResourceTiming[];
 		const kb = (bytes: number) => Math.round(bytes / 1024);
+		const { shifts } = (window as unknown as SpeedWindow).alchemySpeed;
 		return {
 			files: entries.map((entry) => ({
 				end: Math.round(offset + entry.responseEnd),
@@ -189,7 +222,8 @@ export function loadDetails(page: Page, from: number): Promise<LoadDetails> {
 					.filter((entry) => new URL(entry.name).pathname.endsWith(".js"))
 					.reduce((sum, entry) => sum + entry.transferSize, 0)
 			),
-			shift: (window as unknown as SpeedWindow).alchemySpeed.shift,
+			shift: shifts.reduce((sum, { value }) => sum + value, 0),
+			shifts,
 		};
 	}, from);
 }

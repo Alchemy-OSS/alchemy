@@ -233,10 +233,14 @@ product's own default, so it follows the region that is open for sale.
 not part of `bun run e2e`. The `signed-in` job of speed.yml runs it on `main`'s
 code, with a demo account made for the run: the dashboard, the server page
 and the console on a phone (slow 4G, slower processor) and a desktop, each
-five times (`SPEED_RUNS`) with an empty cache. It prints a table of the
-median and the slowest load, and fails only when a page never shows. Every
-time counts from the moment the address is opened or the click happens. The
-files each page loaded are in the run's artifact `speed-signed-in`.
+five times (`SPEED_RUNS`) with an empty cache. It then opens the same pages
+15 more times (`SPEED_AGAIN_RUNS`) with the scripts in the cache and nothing
+slowed down, for the layout shift alone: a page may jump in some loads only.
+It prints a table of the median and the worst load, and fails only when a
+page never shows. A layout shift over 0.1 is bold even when only one load has
+it, with how many did. Every time counts from the moment the address is
+opened or the click happens. The files each page loaded, and what moved from
+where to where, are in the run's artifact `speed-signed-in`.
 
 ```bash
 gh workflow run speed.yml --ref main

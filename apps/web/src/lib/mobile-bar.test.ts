@@ -43,17 +43,13 @@ describe("mobileBarMode", () => {
 		expect(mobileBarMode("/deploy", true)).toBe("app");
 		expect(mobileBarMode("/support", true)).toBe("app");
 		expect(mobileBarMode("/deploy", false)).toBe("public");
-		expect(mobileBarMode("/support", null)).toBe("public");
+		expect(mobileBarMode("/support", false)).toBe("public");
 	});
 
-	test("pages that need an account keep their bar while the session loads", () => {
-		expect(mobileBarMode("/dashboard", null)).toBe("app");
-		expect(mobileBarMode(`${BASE}/console`, null)).toBe("app");
-	});
-
-	test("signed out, every page gets the public bar", () => {
-		expect(mobileBarMode("/dashboard", false)).toBe("public");
-		expect(mobileBarMode(BASE, false)).toBe("public");
+	test("pages that need an account keep their bar without a session (#130)", () => {
+		for (const path of ["/dashboard", BASE, `${BASE}/console`, "/account"]) {
+			expect(mobileBarMode(path, false)).toBe("app");
+		}
 	});
 
 	test("marketing pages are public, signed in or not", () => {

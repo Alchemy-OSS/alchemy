@@ -2,6 +2,8 @@
 export type SpeedResults = Record<string, Record<string, number[]>>;
 
 export interface SpeedMeasure {
+	/** The limit holds for every load, not only for the median. */
+	everyLoad?: true;
 	/** How a value is written in the table. */
 	format: (value: number) => string;
 	/** The most it should be, in the unit of the values. */
@@ -21,7 +23,18 @@ export function median(values: readonly number[]): number {
 
 const row = (cells: readonly string[]): string => `| ${cells.join(" | ")} |`;
 
-/** A Markdown table: the median and the slowest load of each measure. */
+/** The worst load; with `everyLoad` also how many are over the limit. */
+function worstCell(measure: SpeedMeasure, values: readonly number[]): string {
+	const { everyLoad, format, limit } = measure;
+	const worst = format(Math.max(...values));
+	const over =
+		everyLoad && limit !== undefined
+			? values.filter((value) => value > limit).length
+			: 0;
+	return over > 0 ? `**${worst}** (${over} of ${values.length} over)` : worst;
+}
+
+/** A Markdown table: the median and the worst load of each measure. */
 export function speedTable(
 	measures: readonly SpeedMeasure[],
 	devices: readonly string[],
@@ -29,9 +42,10 @@ export function speedTable(
 ): string {
 	const heads = devices.flatMap((device) => [
 		`${device}, median`,
-		`${device}, slowest`,
+		`${device}, worst`,
 	]);
-	const lines = measures.map(({ format, limit, name }) => {
+	const lines = measures.map((measure) => {
+		const { format, limit, name } = measure;
 		const cells = devices.flatMap((device) => {
 			const values = results[name]?.[device] ?? [];
 			if (values.length === 0) {
@@ -41,7 +55,7 @@ export function speedTable(
 			const over = limit !== undefined && middle > limit;
 			return [
 				over ? `**${format(middle)}**` : format(middle),
-				format(Math.max(...values)),
+				worstCell(measure, values),
 			];
 		});
 		return row([name, limit === undefined ? "" : format(limit), ...cells]);

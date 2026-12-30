@@ -21,7 +21,7 @@ export default defineConfig({
 		},
 	],
 	reporter: [["list"]],
-	timeout: 1_500_000,
+	timeout: 1_800_000,
 	use: {
 		...base.use,
 		screenshot: "off",

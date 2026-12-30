@@ -381,13 +381,13 @@ export default function MobileBar({
 	githubStars?: number | null;
 }) {
 	const pathname = usePathname();
-	const { data: session, isPending } = authClient.useSession();
-	const signedIn = isPending ? null : Boolean(session);
+	const { data: session } = authClient.useSession();
+	const signedIn = Boolean(session);
 	const mode = mobileBarMode(pathname, signedIn);
 	const items =
 		mode === "app"
 			? appBarItems(pathname, { docsUrl: DOCS_URL })
-			: publicBarItems(pathname, { signedIn: Boolean(session) });
+			: publicBarItems(pathname, { signedIn });
 
 	const [open, setOpen] = useState<OpenSheet>(null);
 	const onGamesChange = useCallback(

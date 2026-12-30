@@ -6,7 +6,8 @@
  * Signed out and read-only: a few page loads and a few GET requests.
  *
  * SPEED_SITE, SPEED_API: other hosts. SPEED_PATHS: pages, separated by spaces.
- * SPEED_RUNS: loads per page (3); the report shows the median load.
+ * SPEED_RUNS: loads per page (3); the report shows the median load, and the
+ * worst CLS of all of them: a page may jump in some loads only (#130).
  */
 import { mkdir, writeFile } from "node:fs/promises";
 
@@ -88,7 +89,7 @@ function summarise(lhr) {
 	};
 }
 
-/** Loads a page RUNS times and keeps the load with the median LCP. */
+/** Loads a page RUNS times: the load with the median LCP and the worst CLS. */
 async function measurePage(chrome, path) {
 	const port = Number(new URL(chrome.wsEndpoint()).port);
 	const loads = [];
@@ -105,7 +106,10 @@ async function measurePage(chrome, path) {
 		loads.push(summarise(result.lhr));
 	}
 	const middle = median(loads.map((load) => load.lcp));
-	return loads.find((load) => load.lcp === middle);
+	return {
+		...loads.find((load) => load.lcp === middle),
+		worstCls: Math.max(...loads.map((load) => load.cls)),
+	};
 }
 
 /**
@@ -241,6 +245,7 @@ out(
 		"LCP s",
 		"Slow load LCP s",
 		"CLS",
+		"Worst CLS",
 		"TBT ms",
 		"Tap ms",
 		"Server ms",
@@ -253,7 +258,7 @@ out(
 		"LCP element",
 	])
 );
-out(row(Array.from({ length: 16 }, () => "---")));
+out(row(Array.from({ length: 17 }, () => "---")));
 
 const browser = await puppeteer.launch({
 	args: ["--no-sandbox"],
@@ -274,6 +279,7 @@ try {
 				seconds(result.lcp),
 				seconds(slow),
 				result.cls.toFixed(3),
+				result.worstCls.toFixed(3),
 				Math.round(result.tbt),
 				tap ?? "n/a",
 				Math.round(result.ttfb),

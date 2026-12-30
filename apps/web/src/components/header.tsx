@@ -254,12 +254,11 @@ export default function Header({
 	const isActive = useActive();
 	const pathname = usePathname();
 	const { data: session, isPending } = authClient.useSession();
-	// Signed in, the app pages wear a sidebar instead (./app-sidebar.tsx), the
-	// same pages where phones show the app's bottom bar. While the session is
-	// still loading, the pages only the app has (dashboard, servers) already
-	// wear it, so the site header does not flash there first.
-	const signedIn = isPending ? null : Boolean(session);
-	if (mobileBarMode(pathname, signedIn) === "app") {
+	// The app pages wear a sidebar instead (./app-sidebar.tsx), the same pages
+	// where phones show the app's bottom bar. Those that only the app has
+	// (dashboard, servers) wear it whatever the session check says: the site
+	// header in its place moves the page 64px down and 240px to the left.
+	if (mobileBarMode(pathname, Boolean(session)) === "app") {
 		return (
 			<>
 				<AppSidebar />

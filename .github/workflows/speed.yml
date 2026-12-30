@@ -4,6 +4,7 @@ name: Speed
 # (LCP, CLS, blocking time, transfer sizes), the delay of a tap, and the public API routes. Read-only
 # and signed out. The signed-in pages are measured on the e2e stack inside the runner, with a demo
 # account made for the run (packages/e2e/tests/speed): the code of this branch, not the live site.
+# The layout shift counts on every load, so both tables also show the worst one (#130).
 # Runs weekly and on demand; both tables are in the run summary.
 
 on:

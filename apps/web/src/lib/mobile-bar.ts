@@ -75,21 +75,20 @@ function underAny(pathname: string, prefixes: readonly string[]): boolean {
 }
 
 /**
- * The bar for a page. `signedIn` is null while the session is still
- * loading: pages that need an account then already get the app's bar, so
- * it does not swap once the session arrives.
+ * The bar for a page; from `md` up, the sidebar or the site header.
+ * `signedIn` is true once the session is confirmed, so false also stands for
+ * a check that is still pending or has failed. Pages that need an account do
+ * not ask: they send a visitor without one to sign in themselves, and the
+ * swap to the site header moved the whole page (#130).
  */
 export function mobileBarMode(
 	pathname: string,
-	signedIn: boolean | null
+	signedIn: boolean
 ): MobileBarMode {
-	if (signedIn !== false && underAny(pathname, APP_PREFIXES)) {
+	if (underAny(pathname, APP_PREFIXES)) {
 		return "app";
 	}
-	if (signedIn === true && underAny(pathname, SHARED_PREFIXES)) {
-		return "app";
-	}
-	return "public";
+	return signedIn && underAny(pathname, SHARED_PREFIXES) ? "app" : "public";
 }
 
 /**
