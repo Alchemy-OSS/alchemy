@@ -19,6 +19,7 @@ import type {
 
 export const SERVER: DatabaseServerRef = {
 	id: "64f000000000000000000011",
+	simulated: false,
 	status: "active",
 	trial: false,
 };
@@ -189,7 +190,6 @@ export function harness(
 		agent: fake.agent,
 		billing: () => paid.billing,
 		log,
-		simulated: false,
 		store,
 		...deps,
 	});

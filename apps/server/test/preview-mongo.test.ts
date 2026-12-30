@@ -126,6 +126,13 @@ describe("features in preview", () => {
 			{ engine: "mysql", name: "luckperms" }
 		);
 		expect(response.status).toBeLessThan(300);
+		// Its own real machine, though the platform's driver is the local one.
+		const list = await t.request(
+			owner,
+			"GET",
+			`/api/servers/${serverId}/databases`
+		);
+		expect(await list.json()).toMatchObject({ simulated: false });
 
 		const paid = await createGameServer(owner.id);
 		const billing = billingOrPreview(

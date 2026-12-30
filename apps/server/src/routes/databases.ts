@@ -12,6 +12,7 @@ import { billingOrPreview } from "../lib/preview";
 import { TokenBucketLimiter } from "../lib/rate-limit";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { readJson } from "../lib/validate";
+import { offPlatform } from "../provisioner/drivers/admin-router";
 import { assertPermission, serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
 import {
@@ -31,9 +32,15 @@ const CREATE_TIMEOUT_MS = 15 * 60_000;
 /** Loading a dump streams it into the engine. */
 const LOAD_DUMP_TIMEOUT_MS = 60 * 60_000;
 
-function serverRef(server: GameServerDoc): DatabaseServerRef {
+function serverRef(
+	server: GameServerDoc,
+	config: AppDeps["config"]
+): DatabaseServerRef {
 	return {
 		id: server._id.toString(),
+		// Complimentary and adopted servers have a real machine whatever
+		// the platform's own driver is.
+		simulated: config.provisionerDriver === "local" && !offPlatform(server),
 		status: server.status,
 		trial: server.trial?.active === true,
 	};
@@ -64,7 +71,6 @@ export function createDatabaseRoutes(
 		},
 		billing: () => billingOrPreview(config, databasesBilling()),
 		log: createLogger("databases"),
-		simulated: config.provisionerDriver === "local",
 		store: options.store ?? mongoDatabaseStore,
 	});
 	const writes = new TokenBucketLimiter({
@@ -83,7 +89,7 @@ export function createDatabaseRoutes(
 
 	app.get("/:id/databases", async (c) => {
 		const { server } = await serverFor(c, "settings");
-		return c.json(await service.list(serverRef(server)));
+		return c.json(await service.list(serverRef(server, config)));
 	});
 
 	app.post("/:id/databases", async (c) => {
@@ -93,7 +99,7 @@ export function createDatabaseRoutes(
 		const input = await readJson(c, CreateDatabaseInputSchema);
 		extendRequestTimeout(c, CREATE_TIMEOUT_MS);
 		const created = await service.create(
-			serverRef(server),
+			serverRef(server, config),
 			input,
 			c.var.user.id
 		);
@@ -105,7 +111,7 @@ export function createDatabaseRoutes(
 	app.get("/:id/databases/:databaseId", async (c) => {
 		const { server } = await serverFor(c, "settings");
 		return c.json(
-			await service.get(serverRef(server), c.req.param("databaseId"))
+			await service.get(serverRef(server, config), c.req.param("databaseId"))
 		);
 	});
 
@@ -115,7 +121,7 @@ export function createDatabaseRoutes(
 		const input = await readJson(c, UpdateDatabaseInputSchema);
 		return c.json(
 			await service.update(
-				serverRef(server),
+				serverRef(server, config),
 				c.req.param("databaseId"),
 				input,
 				c.var.user.id
@@ -130,7 +136,7 @@ export function createDatabaseRoutes(
 		extendRequestTimeout(c, CREATE_TIMEOUT_MS);
 		return c.json(
 			await service.remove(
-				serverRef(server),
+				serverRef(server, config),
 				c.req.param("databaseId"),
 				c.var.user.id
 			)
@@ -142,7 +148,7 @@ export function createDatabaseRoutes(
 		limitWrites(c.var.user.id);
 		extendRequestTimeout(c, CREATE_TIMEOUT_MS);
 		const rotated = await service.rotatePassword(
-			serverRef(server),
+			serverRef(server, config),
 			c.req.param("databaseId"),
 			c.var.user.id
 		);
@@ -158,7 +164,7 @@ export function createDatabaseRoutes(
 		extendRequestTimeout(c, LOAD_DUMP_TIMEOUT_MS);
 		return c.json(
 			await service.loadDump(
-				serverRef(server),
+				serverRef(server, config),
 				c.req.param("databaseId"),
 				input,
 				c.var.user.id

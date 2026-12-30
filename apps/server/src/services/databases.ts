@@ -112,6 +112,8 @@ export const OUTSIDE_ACCESS_NOT_BUILT: OutsideAccessPort = {
 /** The server a request is about (from the loaded server document). */
 export interface DatabaseServerRef {
 	id: string;
+	/** The local provisioner runs this server: its engines are simulated. */
+	simulated: boolean;
 	status: ServerStatus;
 	/** A trial server: add-ons are never offered on one. */
 	trial: boolean;
@@ -126,8 +128,6 @@ export interface DatabaseServiceDeps {
 	limits?: DatabaseLimits;
 	log: Logger;
 	outsideAccess?: OutsideAccessPort;
-	/** The platform runs the local provisioner: engines are simulated. */
-	simulated: boolean;
 	store: DatabaseRecordStore;
 }
 
@@ -316,14 +316,14 @@ export class DatabaseService {
 			outsideAccessAvailable: DATABASE_ENGINES.some((engine) =>
 				this.outside.available(engine)
 			),
-			simulated: this.deps.simulated,
+			simulated: server.simulated,
 		};
 	}
 
 	async get(server: DatabaseServerRef, id: string): Promise<DatabaseResponse> {
 		return {
 			database: toDto(await this.record(server, id)),
-			simulated: this.deps.simulated,
+			simulated: server.simulated,
 		};
 	}
 
@@ -347,7 +347,7 @@ export class DatabaseService {
 		}
 		// Nothing is charged without the payment port, so a real engine is
 		// never handed out then. A simulated preview starts nothing real.
-		if (!(billing.connected || this.deps.simulated)) {
+		if (!(billing.connected || server.simulated)) {
 			throw databaseRefusal(
 				"addon_unavailable",
 				"Databases are not offered on this platform"
@@ -598,7 +598,7 @@ export class DatabaseService {
 		});
 		return {
 			database: toDto({ ...record, outsideAccess }),
-			simulated: this.deps.simulated,
+			simulated: server.simulated,
 		};
 	}
 

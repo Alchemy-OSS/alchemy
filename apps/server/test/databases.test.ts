@@ -274,15 +274,13 @@ describe("billing seam", () => {
 	});
 
 	test("a simulated preview works end to end without the payment port", async () => {
-		const h = harness({
-			billing: () => DATABASES_BILLING_NOT_CONNECTED,
-			simulated: true,
-		});
-		const created = await h.service.create(SERVER, mysql("luckperms"), USER);
+		const h = harness({ billing: () => DATABASES_BILLING_NOT_CONNECTED });
+		const local = { ...SERVER, simulated: true };
+		const created = await h.service.create(local, mysql("luckperms"), USER);
 		expect(created.password.length).toBe(32);
-		expect((await h.service.list(SERVER)).simulated).toBe(true);
-		await h.service.rotatePassword(SERVER, created.database.id, USER);
-		await h.service.remove(SERVER, created.database.id, USER);
+		expect((await h.service.list(local)).simulated).toBe(true);
+		await h.service.rotatePassword(local, created.database.id, USER);
+		await h.service.remove(local, created.database.id, USER);
 		expect(h.rows).toEqual([]);
 	});
 

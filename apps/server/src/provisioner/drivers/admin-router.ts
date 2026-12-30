@@ -25,7 +25,7 @@ const providerOf = (
  * Servers the platform's driver never touches: complimentary ones (their
  * own cloud) and adopted ones (a machine Alchemy did not create).
  */
-const offPlatform = (
+export const offPlatform = (
 	server: Pick<DriverServer, "adopted" | "complimentary">
 ): boolean => Boolean(providerOf(server)) || isAdopted(server);
 
