@@ -23,7 +23,9 @@ import { DELETED_USER_NAME } from "@alchemy/shared/account-deletion";
 import mongoose from "mongoose";
 
 import {
+	isAlchemySubscription,
 	orderedElsewhere,
+	type RunningSubscription,
 	runningSubscriptions,
 } from "../billing/polar-customer-holdings";
 import {
@@ -51,17 +53,66 @@ function escapeRegExp(text: string): string {
 }
 
 /**
+ * The Alchemy subscriptions among `running` that are this account's to end.
+ * One that pays for a server of another account (#105) is not; one for a
+ * server that has since moved to another account is. Without configured
+ * products nothing can be told apart: none.
+ */
+async function subscriptionsOfAccount(
+	running: RunningSubscription[],
+	userId: string,
+	productIds: ReadonlySet<string>
+): Promise<RunningSubscription[]> {
+	if (productIds.size === 0) {
+		return [];
+	}
+	const own: RunningSubscription[] = [];
+	for (const sub of running) {
+		if (
+			isAlchemySubscription(sub, productIds) &&
+			!(await paysForAnotherAccount(sub, userId))
+		) {
+			own.push(sub);
+		}
+	}
+	return own;
+}
+
+/**
+ * Whether a server of another account is paid by the subscription: recorded
+ * on the server, or, before that, named by it on a partner's server.
+ */
+async function paysForAnotherAccount(
+	{ id, metadata: { serverId } }: RunningSubscription,
+	userId: string
+): Promise<boolean> {
+	const paid: Record<string, unknown>[] = [{ "billing.subscriptionId": id }];
+	if (typeof serverId === "string" && isObjectIdString(serverId)) {
+		paid.push({
+			_id: toObjectId(serverId),
+			"billing.subscriptionId": null,
+			partner: { $ne: null },
+		});
+	}
+	const found = await GameServer.exists({
+		$or: paid,
+		userId: { $ne: userId },
+	}).exec();
+	return found !== null;
+}
+
+/**
  * Delete (and anonymize) the user's Polar customer by its Polar id: Polar
  * cancels its subscriptions and revokes its benefits, covering any revoke
  * that failed during the teardown. No customer = nothing to do; a failure
  * aborts the purge before local data is touched, so the next sweep retries.
  *
  * Only a customer Alchemy created goes, and only when nothing on it is
- * another A Major product's: no running subscription and no order of a
- * product outside `POLAR_PRODUCTS` (#89 M7). Any other one stays: Alchemy's
- * own subscriptions on it end. A shared customer (#53) carries the other
- * product's id and is not found here: only the account's link to it goes
- * (`purgeAccount`).
+ * another A Major product's or pays for another account's server: no such
+ * running subscription and no order of a product outside `POLAR_PRODUCTS`
+ * (#89 M7). Any other one stays: the account's own subscriptions on it end.
+ * A shared customer (#53) carries the other product's id and is not found
+ * here: only the account's link to it goes (`purgeAccount`).
  */
 async function deletePolarCustomer(
 	polar: PolarClient | null,
@@ -86,7 +137,7 @@ async function deletePolarCustomer(
 	const running = await runningSubscriptions(polar, {
 		customerId: customer.id,
 	});
-	const own = running.filter((sub) => productIds.has(sub.productId));
+	const own = await subscriptionsOfAccount(running, userId, productIds);
 	if (
 		createdForAccount(customer, account) &&
 		own.length === running.length &&
@@ -98,7 +149,7 @@ async function deletePolarCustomer(
 	for (const { id } of own) {
 		await polar.subscriptions.revoke({ id });
 	}
-	log.warn("polar customer kept: it is not Alchemy's alone", {
+	log.warn("polar customer kept: it is not this account's alone", {
 		customerId: customer.id,
 		userId,
 	});

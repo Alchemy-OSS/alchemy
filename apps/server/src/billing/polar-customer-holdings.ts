@@ -67,9 +67,19 @@ export async function orderedElsewhere(
 }
 
 /**
- * Whether an Alchemy subscription still runs on the customer. One that names
- * a server counts too, so a product that has left `POLAR_PRODUCTS` still
- * holds. Without configured products nothing can be told apart: true.
+ * Whether a subscription is Alchemy's. One that names a server counts too,
+ * so a product that has left `POLAR_PRODUCTS` is still recognised.
+ */
+export function isAlchemySubscription(
+	{ metadata, productId }: Pick<RunningSubscription, "metadata" | "productId">,
+	productIds: ReadonlySet<string>
+): boolean {
+	return productIds.has(productId) || typeof metadata.serverId === "string";
+}
+
+/**
+ * Whether an Alchemy subscription still runs on the customer. Without
+ * configured products nothing can be told apart: true.
  */
 export async function alchemyRunsOn(
 	polar: Pick<PolarClient, "subscriptions">,
@@ -80,8 +90,5 @@ export async function alchemyRunsOn(
 		return true;
 	}
 	const running = await runningSubscriptions(polar, { customerId });
-	return running.some(
-		({ metadata, productId }) =>
-			productIds.has(productId) || typeof metadata.serverId === "string"
-	);
+	return running.some((sub) => isAlchemySubscription(sub, productIds));
 }

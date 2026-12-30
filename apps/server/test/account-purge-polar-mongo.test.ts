@@ -1,11 +1,12 @@
 import { describe, expect } from "bun:test";
 import { ALCHEMY_CUSTOMER_METADATA } from "@alchemy/auth/lib/payments";
 import { toObjectId } from "@alchemy/db/ids";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import { PolarCustomerLink } from "@alchemy/db/models/polar-customer-link.model";
 import mongoose from "mongoose";
 
 import { purgeAccount } from "../src/services/account-purge";
-import { createUser } from "./helpers/app";
+import { createGameServer, createUser } from "./helpers/app";
 import {
 	type FakeSubscription,
 	fakePurgePolar,
@@ -16,13 +17,17 @@ import { registerMongoSuite } from "./helpers/mongo-suite";
 
 const itMongo = registerMongoSuite({
 	collections: ["user"],
-	models: [PolarCustomerLink],
+	models: [GameServer, PolarCustomerLink],
 });
 
 const PRODUCTS = { ember: "prod_ember" };
 
-function subscription(id: string, productId: string): FakeSubscription {
-	return { id, metadata: {}, productId, status: "active" };
+function subscription(
+	id: string,
+	productId: string,
+	metadata: Record<string, unknown> = {}
+): FakeSubscription {
+	return { id, metadata, productId, status: "active" };
 }
 
 function userExists(id: string) {
@@ -108,6 +113,90 @@ describe("the Polar customer of a deleted account", () => {
 		);
 		await purgeAccount(polar, user.id, user.email, PRODUCTS);
 		expect(deleted).toEqual([]);
+	});
+
+	itMongo(
+		"goes when a subscription for its own server has a product no longer sold",
+		async () => {
+			const user = await createUser("ivy");
+			const server = await createGameServer(user.id);
+			const { deleted, polar, revoked } = fakePurgePolar(
+				[
+					{
+						createdAt: new Date(),
+						email: user.email,
+						externalId: user.id,
+						id: "p1",
+					},
+				],
+				[
+					subscription("s1", "prod_retired", {
+						serverId: server._id.toString(),
+					}),
+				]
+			);
+			await purgeAccount(polar, user.id, user.email, PRODUCTS);
+			expect(deleted).toEqual(["p1"]);
+			expect(revoked).toEqual([]);
+		}
+	);
+
+	itMongo(
+		"stays when it pays for another account's server; only its own end",
+		async () => {
+			const user = await createUser("jon");
+			const partner = await createUser("kim");
+			const own = await createGameServer(user.id);
+			const sold = await createGameServer(partner.id, {
+				billing: { subscriptionId: "s2" },
+			});
+			const unpaid = await createGameServer(partner.id, {
+				partner: { customerEmail: user.email },
+			});
+			const { deleted, polar, revoked } = fakePurgePolar(
+				[
+					{
+						createdAt: new Date(),
+						email: user.email,
+						externalId: user.id,
+						id: "p1",
+					},
+				],
+				[
+					subscription("s1", "prod_ember", { serverId: own._id.toString() }),
+					subscription("s2", "prod_ember", { serverId: sold._id.toString() }),
+					subscription("s3", "prod_ember", {
+						serverId: unpaid._id.toString(),
+					}),
+				]
+			);
+			await purgeAccount(polar, user.id, user.email, PRODUCTS);
+			expect(deleted).toEqual([]);
+			expect(revoked).toEqual(["s1"]);
+			expect(await userExists(user.id)).toBeNull();
+			expect(await userExists(partner.id)).not.toBeNull();
+		}
+	);
+
+	itMongo("goes when its server has moved to another account", async () => {
+		const user = await createUser("lou");
+		const next = await createUser("max");
+		const moved = await createGameServer(next.id, {
+			billing: { subscriptionId: "s9" },
+		});
+		const { deleted, polar } = fakePurgePolar(
+			[
+				{
+					createdAt: new Date(),
+					email: user.email,
+					externalId: user.id,
+					id: "p1",
+				},
+			],
+			[subscription("s1", "prod_ember", { serverId: moved._id.toString() })]
+		);
+		await purgeAccount(polar, user.id, user.email, PRODUCTS);
+		expect(deleted).toEqual(["p1"]);
 	});
 
 	itMongo("stays while something runs that is not known", async () => {
