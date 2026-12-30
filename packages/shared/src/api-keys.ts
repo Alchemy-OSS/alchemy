@@ -14,8 +14,9 @@ import {
  * Personal API keys (v4 F3), built on the Better Auth `apiKey` plugin
  * (`@better-auth/api-key`, same version as better-auth): keys are random,
  * prefixed {@link API_KEY_PREFIX}, stored hashed (the plugin's default
- * sha256), with an optional expiry and the plugin's per-key rate limit.
- * The scope below is stored in the key's `metadata`.
+ * sha256), with an optional expiry. The API server counts the requests of
+ * each key itself ({@link API_KEY_RATE_LIMIT_MAX_REQUESTS} a minute). The
+ * scope below is stored in the key's `metadata`.
  *
  * Requests authenticate with `Authorization: Bearer agc_…` (or the
  * {@link API_KEY_HEADER} header). The server's auth middleware sends any
@@ -55,7 +56,7 @@ export const API_KEY_START_CHARS = 10;
 export const MAX_API_KEYS_PER_USER = 25;
 export const API_KEY_NAME_MAX_CHARS = 64;
 export const API_KEY_MAX_EXPIRES_DAYS = 365;
-/** Per-key rate limit (plugin `rateLimit`): requests per window. */
+/** Requests one key may send in each window, counted by the API server. */
 export const API_KEY_RATE_LIMIT_MAX_REQUESTS = 600;
 export const API_KEY_RATE_LIMIT_WINDOW_MS = 60_000;
 /** Max servers listed in a key's scope (otherwise use "*"). */
@@ -248,11 +249,20 @@ export const CreateApiKeyResponseSchema = z.object({
 });
 export type CreateApiKeyResponse = z.infer<typeof CreateApiKeyResponseSchema>;
 
-export const UpdateApiKeyInputSchema = z.object({
-	enabled: z.boolean().optional(),
-	name: z.string().trim().min(1).max(API_KEY_NAME_MAX_CHARS).optional(),
-	scope: ApiKeyScopeInputSchema.optional(),
-});
+export const UpdateApiKeyInputSchema = z
+	.object({
+		enabled: z.boolean().optional(),
+		name: z.string().trim().min(1).max(API_KEY_NAME_MAX_CHARS).optional(),
+		scope: ApiKeyScopeInputSchema.optional(),
+	})
+	// #197: a change of nothing is a mistake of the caller, not a server error.
+	.refine(
+		(input) =>
+			input.enabled !== undefined ||
+			input.name !== undefined ||
+			input.scope !== undefined,
+		{ message: "Send at least one of name, enabled or scope" }
+	);
 export type UpdateApiKeyInput = z.input<typeof UpdateApiKeyInputSchema>;
 
 // ---------------------------------------------------------------------------

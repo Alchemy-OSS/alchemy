@@ -23,7 +23,7 @@ import type { ServerStatus } from "@alchemy/shared/api";
 import mongoose from "mongoose";
 
 import { ADOPTED_SERVER_CODE } from "../lib/adopted";
-import { ApiHttpError, conflict } from "../lib/errors";
+import { ApiHttpError, conflict, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { purgeAccount } from "./account-purge";
@@ -38,6 +38,9 @@ export const DELETION_BUSY_STATUSES: readonly ServerStatus[] = [
 	"hibernating",
 	"deleting",
 ];
+
+/** When to ask again after a clean-up that did not finish. */
+const CLEANUP_RETRY_SECONDS = 5;
 
 /** Due deletions purged per sweep. */
 const PURGE_BATCH = 20;
@@ -97,7 +100,13 @@ export async function accountDeletionStatus(
  * (destroy jobs, Polar subscriptions revoked), remove the account's
  * memberships, invites, notification channels, API keys and SFTP
  * credential, revoke its other sessions and schedule the purge after
- * `ACCOUNT_DELETION_GRACE_DAYS`. Idempotent while scheduled.
+ * `ACCOUNT_DELETION_GRACE_DAYS`.
+ *
+ * Asked again while scheduled, it keeps the first dates and removes the
+ * access again (#192): a first try that broke off after the date was set
+ * must not leave a key or a session behind. 503 when a step of that failed,
+ * so the person knows to try again. Servers that are left are the
+ * maintenance sweep's work (`retryStuckTeardowns`).
  *
  * 409 `adopted_server` while the account owns an adopted server (#88):
  * Alchemy never deletes a machine it did not create, so an operator
@@ -116,7 +125,9 @@ export async function requestAccountDeletion(
 			"Type the account's email address to confirm the deletion"
 		);
 	}
+	const keepSessionId = options.keepSessionId ?? null;
 	if (await scheduledFor(user.id)) {
+		await removeAccountAccess(deps, user, keepSessionId);
 		return await accountDeletionStatus(user.id);
 	}
 	const owned = await GameServer.find({
@@ -158,12 +169,13 @@ export async function requestAccountDeletion(
 		if ((error as { code?: number }).code !== 11_000) {
 			throw error;
 		}
+		await removeAccountAccess(deps, user, keepSessionId);
 		return await accountDeletionStatus(user.id);
 	}
 	for (const server of owned) {
 		await teardownServer(deps, server, user.id);
 	}
-	await removeAccountAccess(deps, user, options.keepSessionId ?? null);
+	await removeAccountAccess(deps, user, keepSessionId);
 	log.info("account deletion scheduled", {
 		servers: owned.length,
 		userId: user.id,
@@ -225,48 +237,99 @@ export async function revokeAccountCredentials(
 			await deps.apiKeys.remove(userId, key.id);
 			removed += 1;
 		} catch (error) {
-			failed("api_keys.remove")(error);
+			// Not found: a request at the same time removed it, which is fine.
+			if (!(error instanceof ApiHttpError && error.status === 404)) {
+				failed("api_keys.remove")(error);
+			}
 		}
 		deps.bus.publishKeyChange(key.id);
 	}
 	return { apiKeys: removed, complete };
 }
 
-/** Everything that lets the account act, apart from signing in. */
+/**
+ * Everything that lets the account act, apart from signing in. Every step
+ * can run again, and one that fails does not stop the others. Throws 503
+ * when a step failed.
+ */
 async function removeAccountAccess(
 	deps: AccountDeletionDeps,
 	user: DeletingUser,
 	keepSessionId: string | null
 ): Promise<void> {
-	const memberships = await ServerMember.find({ userId: user.id })
+	const failed: string[] = [];
+	const step = async (name: string, run: () => Promise<unknown>) => {
+		try {
+			await run();
+		} catch (error) {
+			failed.push(name);
+			log.warn("account clean-up step failed", {
+				error: errorMessage(error),
+				step: name,
+				userId: user.id,
+			});
+		}
+	};
+	await step("memberships", () => removeMemberships(deps, user.id));
+	await Promise.all([
+		step("client_errors", () =>
+			ClientError.deleteMany({ userId: user.id }).exec()
+		),
+		// Ends the consent to charge the saved payment method.
+		step("auto_top_up", () =>
+			CreditAutoTopUp.deleteOne({ _id: user.id }).exec()
+		),
+		step("invites", () =>
+			ServerInvite.deleteMany({
+				$or: [{ invitedBy: user.id }, { email: user.email.toLowerCase() }],
+				status: "pending",
+			}).exec()
+		),
+		step("notification_channels", () =>
+			NotificationChannel.deleteMany({
+				$or: [{ createdBy: user.id }, { ownerId: user.id }],
+			}).exec()
+		),
+	]);
+	const credentials = await revokeAccountCredentials(deps, user.id);
+	await step("sessions", () => removeSessions(user.id, keepSessionId));
+	if (failed.length > 0 || !credentials.complete) {
+		throw serviceUnavailable(
+			"Your account is scheduled for deletion, but not all of its access could be removed. Try again in a few seconds",
+			"unavailable",
+			{ retryAfterSeconds: CLEANUP_RETRY_SECONDS }
+		);
+	}
+}
+
+async function removeMemberships(
+	deps: Pick<AppDeps, "bus">,
+	userId: string
+): Promise<void> {
+	const memberships = await ServerMember.find({ userId })
 		.select({ serverId: 1 })
 		.lean()
 		.exec();
-	await ServerMember.deleteMany({ userId: user.id }).exec();
+	await ServerMember.deleteMany({ userId }).exec();
 	for (const membership of memberships) {
-		deps.bus.publishAccess(membership.serverId.toString(), user.id, null);
+		deps.bus.publishAccess(membership.serverId.toString(), userId, null);
 	}
-	await Promise.all([
-		ClientError.deleteMany({ userId: user.id }).exec(),
-		// Ends the consent to charge the saved payment method.
-		CreditAutoTopUp.deleteOne({ _id: user.id }).exec(),
-		ServerInvite.deleteMany({
-			$or: [{ invitedBy: user.id }, { email: user.email.toLowerCase() }],
-			status: "pending",
-		}).exec(),
-		NotificationChannel.deleteMany({
-			$or: [{ createdBy: user.id }, { ownerId: user.id }],
-		}).exec(),
-	]);
-	await revokeAccountCredentials(deps, user.id);
-	if (isObjectIdString(user.id)) {
-		await mongoose.connection.collection("session").deleteMany({
-			userId: toObjectId(user.id),
-			...(keepSessionId && isObjectIdString(keepSessionId)
-				? { _id: { $ne: toObjectId(keepSessionId) } }
-				: {}),
-		});
+}
+
+/** Sign the account out everywhere but in the session that asked. */
+async function removeSessions(
+	userId: string,
+	keepSessionId: string | null
+): Promise<void> {
+	if (!isObjectIdString(userId)) {
+		return;
 	}
+	await mongoose.connection.collection("session").deleteMany({
+		userId: toObjectId(userId),
+		...(keepSessionId && isObjectIdString(keepSessionId)
+			? { _id: { $ne: toObjectId(keepSessionId) } }
+			: {}),
+	});
 }
 
 /** `DELETE /api/account/deletion`: cancel within the grace period. */

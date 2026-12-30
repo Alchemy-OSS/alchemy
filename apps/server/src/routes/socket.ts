@@ -51,7 +51,7 @@ const MAX_INIT_BACKLOG = 1000;
 
 interface SocketContext {
 	access: ServerAccess;
-	/** v5: what the client parses (`?caps=`); none for pre-v5 clients. */
+	/** v5: what the client parses (`?caps=`); none for pre-v5 apps. */
 	capabilities: ReadonlySet<ClientCapability>;
 	/** v4 F3: the API key behind the socket (ticket or header); null for sessions. */
 	keyId: string | null;
@@ -63,7 +63,7 @@ interface SocketContext {
 
 /**
  * Who opens the socket: a single-use `?ticket=` (v4 F3), an API key
- * header, else the session. Null = 401.
+ * header, else the session. Null = 401; throws 429 and 503 for a key.
  */
 async function socketCaller(
 	deps: AppDeps,
@@ -93,8 +93,12 @@ async function socketCaller(
 				sessionId: null,
 				user,
 			};
-		} catch {
-			return null;
+		} catch (error) {
+			if (toApiHttpError(error).status === 401) {
+				return null;
+			}
+			// Too many requests or a failed check: not a wrong key.
+			throw error;
 		}
 	}
 	// #97: a broken API key never falls back to the browser session.
@@ -266,7 +270,8 @@ export function createSocketRoutes(deps: AppDeps) {
 					caller.scope
 				);
 				const capabilities = clientCapabilitiesFrom(
-					c.req.query(CLIENT_CAPABILITIES_QUERY)
+					c.req.query(CLIENT_CAPABILITIES_QUERY),
+					caller.keyId !== null
 				);
 				// More games: every frame of this socket carries the game id,
 				// so a client that cannot parse it gets no socket (404).

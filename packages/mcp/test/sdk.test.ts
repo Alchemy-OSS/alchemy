@@ -1,4 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import {
+	CLIENT_CAPABILITIES_HEADER,
+	CURRENT_VISIBLE_CAPABILITIES,
+	formatClientCapabilities,
+} from "@alchemy/shared/client-capabilities";
 import { Alchemy, API_KEY_ENV as SDK_API_KEY_ENV } from "@amajorai/alchemy-sdk";
 import type { AlchemyApi } from "../src/api";
 import { API_KEY_ENV } from "../src/config";
@@ -23,11 +28,14 @@ function setup(
 	options: { actionsEnabled?: boolean } = {}
 ) {
 	const calls: Call[] = [];
+	const capabilities: (string | null)[] = [];
 	const fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
 		const url = String(input);
 		const method = init?.method ?? "GET";
+		const headers = new Headers(init?.headers);
+		capabilities.push(headers.get(CLIENT_CAPABILITIES_HEADER));
 		calls.push({
-			authorization: new Headers(init?.headers).get("authorization"),
+			authorization: headers.get("authorization"),
 			body: typeof init?.body === "string" ? init.body : null,
 			method,
 			url,
@@ -55,7 +63,7 @@ function setup(
 		api,
 		secrets: [KEY],
 	});
-	return { box, calls };
+	return { box, calls, capabilities };
 }
 
 describe("over the real SDK client", () => {
@@ -79,6 +87,16 @@ describe("over the real SDK client", () => {
 			},
 		]);
 		expect(answer.text).not.toContain("agc_");
+	});
+
+	test("the API is told what the SDK reads, so no server is left out", async () => {
+		const { box, capabilities } = setup({
+			"GET /api/servers": { servers: [server()] },
+		});
+		await box.call("list_servers", {});
+		expect(capabilities).toEqual([
+			formatClientCapabilities(CURRENT_VISIBLE_CAPABILITIES),
+		]);
 	});
 
 	test("get_console asks for the capped number of lines", async () => {

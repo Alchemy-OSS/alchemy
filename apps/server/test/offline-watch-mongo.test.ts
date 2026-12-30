@@ -193,9 +193,7 @@ describe("after an API start", () => {
 		// A second, longer wait shows that the first one would have ended.
 		const other = await crashLeft();
 		const hub = { isConnected: (id: string) => id === idOf(server) };
-		stops.push(
-			await startReturnWatch({ ...api.watchDeps, hub }, GRACE_MS * 3)
-		);
+		stops.push(await startReturnWatch({ ...api.watchDeps, hub }, GRACE_MS * 3));
 		await waitFor(isUnreachable(other), { message: "the other server" });
 		expect(api.asked(server)).toBe(0);
 		expect((await reload(server)).status).toBe("active");

@@ -115,6 +115,10 @@ Rate limits are waited out for you (up to 30 seconds; a longer wait is thrown
 with `retryAfterSeconds`). Failed reads are retried twice. Writes are never
 retried, so a command or a power action is never sent twice.
 
+The client tells the API which games, plans and regions it can read
+([`X-Alchemy-Client-Capabilities`](/docs/api/api-keys#new-games-plans-and-regions)).
+Pass the header yourself in the `headers` of a request to send another list.
+
 ## Scale to demand
 
 There are two ways to follow your player count.

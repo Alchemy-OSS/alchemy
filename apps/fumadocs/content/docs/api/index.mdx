@@ -133,6 +133,10 @@ until the pause ends. Stop, hibernate, files and backups keep working.
 `agent_offline` means the VM isn't connected. That happens when the server is
 hibernated, provisioning or unreachable. Wake the server or wait, then retry.
 
+`unavailable` means that something the API needs did not answer just now. If the check of
+an API key failed, that is this answer and not `401`, with a `Retry-After` header: the
+key itself may be fine, so try again.
+
 `agent_outdated` means the server's agent predates a feature the route needs
 (players, streaming uploads, worlds, SFTP, offsite backups, …). `GameServerDto.agentOutdated`
 tells you in advance. **Redeploy** the server, or wait for its next
@@ -150,7 +154,7 @@ Token buckets per user:
 | Concurrent file uploads | 3 per user | `429 upload_limit` beyond that |
 | Invitations | 20 per owner per hour | |
 | Checkout reopen | 10 per user per hour | |
-| API key requests | 600 per key per minute | |
+| API key requests | 600 per key per minute | A new count [every minute](/docs/api/api-keys#rate-limit) |
 | Subdomain availability checks | 30 per user per minute | |
 | Public status, badge (no auth) | 60 per IP per minute | Public wake: 10 per IP per hour |
 

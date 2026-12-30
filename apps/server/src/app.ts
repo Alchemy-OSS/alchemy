@@ -197,7 +197,7 @@ export function createApp(deps: AppDeps) {
 				userAgent: c.req.header("user-agent")?.slice(0, 300),
 			});
 		}
-		if (http.status === 429) {
+		if (http.status === 429 || http.status === 503) {
 			const retry = (http.details as { retryAfterSeconds?: number } | undefined)
 				?.retryAfterSeconds;
 			if (retry) {
@@ -254,14 +254,14 @@ export function createApp(deps: AppDeps) {
 	);
 	app.use("*", compressJson());
 
-	// v5: REST responses are mapped for what the client parses. The panel
-	// sends the list as `?caps=` on reads: a custom header would make the
-	// browser ask permission (a CORS preflight) before every cross-origin GET.
+	// v5: REST answers are mapped for what the client parses. The panel sends
+	// `?caps=` on reads: a header would cost a CORS preflight on every GET.
 	app.use("*", (c, next) =>
 		runWithClientCapabilities(
 			clientCapabilitiesFrom(
 				c.req.header(CLIENT_CAPABILITIES_HEADER) ??
-					c.req.query(CLIENT_CAPABILITIES_QUERY)
+					c.req.query(CLIENT_CAPABILITIES_QUERY),
+				presentedApiKey(c.req.raw.headers) !== null
 			),
 			next
 		)

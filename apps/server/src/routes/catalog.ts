@@ -5,6 +5,7 @@ import {
 	CLIENT_CAPABILITIES_HEADER,
 	type ClientCapability,
 } from "@alchemy/shared/api";
+import { API_KEY_HEADER } from "@alchemy/shared/api-keys";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { locationVisibleToClient } from "@alchemy/shared/client-dto";
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
@@ -57,6 +58,12 @@ import type { AppDeps, AppEnv } from "../types";
 
 const log = createLogger("routes.catalog");
 const WAKER_LOCATIONS_TTL_MS = 30_000;
+/** What the answer depends on: a request with an API key sees more (#194). */
+const CATALOG_VARY = [
+	CLIENT_CAPABILITIES_HEADER,
+	"Authorization",
+	API_KEY_HEADER,
+].join(", ");
 
 /** Public billing vocabulary (matches `GameServerDto.billing.mode`). */
 export type PublicBillingMode = "subscription" | "usage" | "free";
@@ -234,7 +241,7 @@ export function createCatalogRoutes(deps: AppDeps) {
 			Effect.gen(function* () {
 				const c = yield* HonoContext;
 				c.header("Cache-Control", "public, max-age=60");
-				c.header("Vary", CLIENT_CAPABILITIES_HEADER);
+				c.header("Vary", CATALOG_VARY);
 				const catalog = currentCatalog();
 				// v5: pre-v5 clients parse plan ids strictly (no Colossus for them).
 				const capabilities = currentClientCapabilities();

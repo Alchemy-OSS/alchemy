@@ -57,6 +57,16 @@ export function clientCapabilitiesWith(
 export const CURRENT_CLIENT_CAPABILITIES: readonly ClientCapability[] =
 	clientCapabilitiesWith(PLANS_V9_ON_SALE);
 
+/**
+ * The capabilities that only decide what a client gets to see: which games,
+ * plans, regions and permissions. `long-tasks` is not one of them: it
+ * changes how an answer arrives, so a client must ask for it itself.
+ */
+export const CURRENT_VISIBLE_CAPABILITIES: readonly ClientCapability[] =
+	CURRENT_CLIENT_CAPABILITIES.filter(
+		(capability) => capability !== "long-tasks"
+	);
+
 /** `"plans-v5"` header / query value for {@link CURRENT_CLIENT_CAPABILITIES}. */
 export function formatClientCapabilities(
 	capabilities: readonly ClientCapability[] = CURRENT_CLIENT_CAPABILITIES

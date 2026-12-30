@@ -62,6 +62,7 @@ export const NEXT_BY_CODE: Record<string, string> = {
 		"Only a person signed in to the Alchemy panel can do this. Send the user there.",
 	[STARTS_PAUSED_CODE]:
 		"Do not try again now: tell the user that starting servers is paused. Stopping, hibernating, files and backups still work.",
+	unavailable: "Wait a moment, then try again.",
 	wallet_insufficient:
 		"Give the user the link in this answer to add credit or approve the payment.",
 };

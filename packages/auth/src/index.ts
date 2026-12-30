@@ -18,8 +18,6 @@ import {
 	API_KEY_MAX_EXPIRES_DAYS,
 	API_KEY_NAME_MAX_CHARS,
 	API_KEY_PREFIX,
-	API_KEY_RATE_LIMIT_MAX_REQUESTS,
-	API_KEY_RATE_LIMIT_WINDOW_MS,
 	API_KEY_START_CHARS,
 } from "@alchemy/shared/api-keys";
 import { apiKey } from "@better-auth/api-key";
@@ -270,11 +268,9 @@ export function apiKeyPlugin() {
 			minExpiresIn: 1,
 		},
 		maximumNameLength: API_KEY_NAME_MAX_CHARS,
-		rateLimit: {
-			enabled: true,
-			maxRequests: API_KEY_RATE_LIMIT_MAX_REQUESTS,
-			timeWindow: API_KEY_RATE_LIMIT_WINDOW_MS,
-		},
+		// The API server counts instead (`services/api-key-window.ts`, #195): the
+		// plugin starts its count again only after a minute without a request.
+		rateLimit: { enabled: false },
 		requireName: true,
 		startingCharactersConfig: {
 			charactersLength: API_KEY_START_CHARS,

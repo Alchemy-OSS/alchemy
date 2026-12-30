@@ -7,6 +7,7 @@ import {
 	type GameServerDto,
 	parseClientCapabilities,
 } from "@alchemy/shared/api";
+import { CURRENT_VISIBLE_CAPABILITIES } from "@alchemy/shared/client-capabilities";
 import { isLegacyPlanId, isV9PlanId } from "@alchemy/shared/plans";
 
 /**
@@ -35,11 +36,24 @@ export function currentClientCapabilities(): ReadonlySet<ClientCapability> {
 	return storage.getStore() ?? ALL_CLIENT_CAPABILITIES;
 }
 
-/** Parse a header / query value (absent = a pre-v5 client: none). */
+/**
+ * Parse a header / query value. Absent = an app from before v5: none.
+ *
+ * Not for a request with an API key (#194): no app signs in with one, so a
+ * missing list means a script that never heard of it, and it sees what a
+ * current client sees. The same for a list with only `long-tasks`, which
+ * says how answers arrive, not what the client can read. A key that names
+ * what it can read gets exactly that.
+ */
 export function clientCapabilitiesFrom(
-	raw: string | null | undefined
+	raw: string | null | undefined,
+	apiKey = false
 ): ReadonlySet<ClientCapability> {
-	return parseClientCapabilities(raw);
+	const listed = parseClientCapabilities(raw);
+	const saysWhatItReads = [...listed].some((name) => name !== "long-tasks");
+	return apiKey && !saysWhatItReads
+		? new Set([...CURRENT_VISIBLE_CAPABILITIES, ...listed])
+		: listed;
 }
 
 /** A server DTO as the current request's client can parse it. */

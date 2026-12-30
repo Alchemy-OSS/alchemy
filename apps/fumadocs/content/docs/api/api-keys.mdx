@@ -16,8 +16,13 @@ password. Create them in the web app under **Account → API keys**.
 4. Pick the **permissions** it carries, for example only **Power** and
    **View console** for a Discord bot.
 5. Copy the key. It starts with `agc_` and is shown **once**; the platform stores
-   only a hash. The list shows its first characters, when it was last used, and
-   lets you disable, edit or revoke it.
+   only a hash. The list shows its first characters and when it was last used.
+
+In the list you can switch a key off and on again, or revoke it for good. The web app
+can't change the name or the scope of a key: make a new key and revoke the old one.
+From a signed-in session, `PATCH /api/account/api-keys/:keyId` changes `name`,
+`enabled` or `scope`; send at least one of them, an empty change answers
+`400 bad_request`.
 
 An account can have up to 25 keys.
 
@@ -68,9 +73,7 @@ is intersected with your live access to the server:
   member, so they can't change plans, delete servers or manage members.
 
 Keys can't manage keys, SFTP passwords or your account: those routes need a
-signed-in session and answer `403 session_required` to a key. Each key is
-rate-limited to 600 requests per minute, on top of the usual
-[rate limits](/docs/api#rate-limits).
+signed-in session and answer `403 session_required` to a key.
 
 Actions taken with a key appear in the server's **Activity** log as done by you
 through that key (`actorType: "api_key"`, with the key id), so the owner can tell
@@ -81,6 +84,45 @@ a script from a person.
   browser page. If a key leaks, revoke it under **Account → API keys**; it stops
   working at once.
 </Callout>
+
+## Rate limit
+
+Each key may send 600 requests per minute, on top of the usual
+[rate limits](/docs/api#rate-limits). The minute starts with the first request after
+the last one ended, and then the count starts again from zero, so a script can run at
+that rate for as long as it likes. More answer `429 rate_limited` on every route that takes a
+key, with the seconds until the next minute in the `Retry-After` header.
+
+## When a key is refused
+
+| Answer | Meaning |
+| --- | --- |
+| `401 unauthorized` | The key is unknown, expired or switched off. Trying again does not help |
+| `429 rate_limited` | Too many requests with this key. Wait as long as `Retry-After` says |
+| `503 unavailable` | The key could not be checked just now. It says nothing about the key: try again after `Retry-After` seconds |
+
+## New games, plans and regions
+
+A request with an API key sees every game, plan, region and permission the web app
+sees. You don't have to send anything for that.
+
+The API also reads the header `X-Alchemy-Client-Capabilities`, a list of what a client
+can read. Installed apps use it, because an older version stops at an id it doesn't
+know. For a request with a key:
+
+| Header | What you get |
+| --- | --- |
+| none | Everything the web app sees |
+| `long-tasks` | The same, and long work answers `202` with a task instead of making you wait. See [Long work](/docs/api/files#long-work) |
+| a list such as `plans-v5,games-v8` | Exactly what the list names. Send this if your own code must not meet ids it doesn't know |
+
+The names are `plans-v5`, `games-v8`, `members-admin` (the "Manage members" permission)
+and `regions-azure`. On the WebSocket the same list goes in the address, as `?caps=`.
+`long-tasks` is never switched on by itself. The [SDK](/docs/api/sdk) and the
+[MCP server](/docs/ai-agents/mcp) send the header for you, without `long-tasks`.
+
+A request **without** a key and without the header, for example a plain
+`GET /api/catalog`, still leaves out what the oldest apps don't know.
 
 ## A key that creates servers
 

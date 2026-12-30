@@ -54,8 +54,12 @@ export const agentOutdated = (feature: string) =>
 		"Redeploy the server to update its agent",
 		{ feature }
 	);
-export const serviceUnavailable = (message: string, code = "unavailable") =>
-	new ApiHttpError(503, code, message);
+/** 503; `details.retryAfterSeconds` also becomes the `Retry-After` header. */
+export const serviceUnavailable = (
+	message: string,
+	code = "unavailable",
+	details?: { retryAfterSeconds: number }
+) => new ApiHttpError(503, code, message, details);
 
 const RPC_STATUS: Record<RpcErrorCode, ContentfulStatusCode> = {
 	agent_offline: 503,

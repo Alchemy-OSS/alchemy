@@ -3,8 +3,14 @@ import type { Context, MiddlewareHandler } from "hono";
 
 import { runAsActor, storedUserAgent } from "../lib/actor-context";
 import { clientIp } from "../lib/client-ip";
-import { ApiHttpError, tooManyRequests, unauthorized } from "../lib/errors";
+import {
+	ApiHttpError,
+	serviceUnavailable,
+	tooManyRequests,
+	unauthorized,
+} from "../lib/errors";
 import { timed } from "../lib/http-speed";
+import { createLogger, errorMessage } from "../lib/logger";
 import { setRequestUser } from "../lib/request-context";
 import { lookupSession } from "../lib/request-session";
 import { requiresSession } from "../lib/route-registry";
@@ -14,7 +20,10 @@ import type { ApiKeyService } from "./api-keys";
 import { findSessionUser } from "./users";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
-const API_KEY_RETRY_SECONDS = 60;
+/** When to try again after a key could not be checked (#196). */
+const KEY_CHECK_RETRY_SECONDS = 5;
+
+const log = createLogger("session");
 
 /** The API key a request presents (`Authorization: Bearer agc_…` or `x-api-key`), if any. */
 export function presentedApiKey(headers: Headers): string | null {
@@ -51,9 +60,17 @@ export const sessionRequired = () =>
 		"API keys cannot be used here; sign in instead"
 	);
 
+const keyCheckFailed = () =>
+	serviceUnavailable(
+		"The API key could not be checked right now. Try again in a few seconds",
+		"unavailable",
+		{ retryAfterSeconds: KEY_CHECK_RETRY_SECONDS }
+	);
+
 /**
  * Resolve an API key request (v4 F3) to its user and scope. Throws 401 for
- * unknown, disabled or expired keys and 429 when the key's rate limit hit.
+ * unknown, disabled or expired keys, 429 when the key's rate limit hit and
+ * 503 when the check itself failed, which says nothing about the key.
  */
 export async function authenticateApiKey(
 	apiKeys: Pick<ApiKeyService, "verify">,
@@ -62,11 +79,20 @@ export async function authenticateApiKey(
 	const verified = await apiKeys.verify(token);
 	if (!verified.ok) {
 		if (verified.reason === "rate_limited") {
-			throw tooManyRequests(API_KEY_RETRY_SECONDS);
+			throw tooManyRequests(verified.retryAfterSeconds);
 		}
-		throw unauthorized("Invalid API key");
+		throw verified.reason === "unavailable"
+			? keyCheckFailed()
+			: unauthorized("Invalid API key");
 	}
-	const user = await findSessionUser(verified.key.userId);
+	const user = await findSessionUser(verified.key.userId).catch(
+		(error: unknown): never => {
+			log.warn("reading the owner of an api key failed", {
+				error: errorMessage(error),
+			});
+			throw keyCheckFailed();
+		}
+	);
 	if (!user) {
 		throw unauthorized("Invalid API key");
 	}

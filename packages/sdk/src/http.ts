@@ -24,6 +24,15 @@ const DEFAULT_MAX_RETRIES = 2;
 /** A longer `Retry-After` than this is returned to the caller, not slept. */
 const MAX_RETRY_AFTER_SECONDS = 30;
 const BACKOFF_BASE_MS = 250;
+/**
+ * What this client can read, sent with every request: the API leaves out
+ * games, plans, regions and permissions for clients that do not say so. The
+ * same list as `CURRENT_VISIBLE_CAPABILITIES` of the API contract (a test
+ * compares them). `long-tasks` is not in it: it changes long requests into
+ * a `202` with a task, so only a caller that follows tasks may ask for it.
+ */
+export const CAPABILITIES_HEADER = "X-Alchemy-Client-Capabilities";
+export const CAPABILITIES = "plans-v5,games-v8,members-admin,regions-azure";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 /** 5xx codes that describe the server's state: a retry cannot fix them. */
 const NOT_TRANSIENT = new Set([
@@ -261,6 +270,9 @@ export class HttpClient {
 		const url = this.url(path, request.params, request.query);
 		const headers = new Headers(request.headers);
 		headers.set("User-Agent", this.#userAgent);
+		if (!headers.has(CAPABILITIES_HEADER)) {
+			headers.set(CAPABILITIES_HEADER, CAPABILITIES);
+		}
 		if (this.#apiKey !== undefined) {
 			headers.set("Authorization", `Bearer ${this.#apiKey}`);
 		}
@@ -385,5 +397,11 @@ function retryDelayMs(
 	}
 	const transient =
 		TRANSIENT_STATUS.has(failure.status) && !NOT_TRANSIENT.has(failure.code);
-	return transient && verb === "GET" ? backoffMs(attempt) : null;
+	if (!(transient && verb === "GET")) {
+		return null;
+	}
+	const asked = failure.retryAfterSeconds ?? 0;
+	return asked <= MAX_RETRY_AFTER_SECONDS
+		? Math.max(backoffMs(attempt), asked * 1000)
+		: null;
 }
