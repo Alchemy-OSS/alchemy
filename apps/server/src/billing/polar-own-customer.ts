@@ -35,6 +35,21 @@ export function isNotFound(error: unknown): boolean {
 }
 
 /**
+ * Whether the customer was made with the account: within a minute of it, on
+ * either side. Sign-ups from before 30 December 2026 left no other mark.
+ */
+function madeAtSignUp(
+	customer: Pick<PolarCustomer, "createdAt">,
+	account: CustomerAccount
+): boolean {
+	return (
+		account.createdAt instanceof Date &&
+		Math.abs(customer.createdAt.getTime() - account.createdAt.getTime()) <=
+			SIGN_UP_WINDOW_MS
+	);
+}
+
+/**
  * The customer that carries the account id, or the one sign-up made for the
  * account's email that never got it. Null when there is none; a customer
  * shared with another product is not found here.
@@ -56,7 +71,9 @@ export async function customerOfAccount(
 	const { result } = await customers.list({ email: account.email });
 	return (
 		result.items.find(
-			(customer) => !customer.externalId && isAlchemyCustomer(customer)
+			(customer) =>
+				!customer.externalId &&
+				(isAlchemyCustomer(customer) || madeAtSignUp(customer, account))
 		) ?? null
 	);
 }
