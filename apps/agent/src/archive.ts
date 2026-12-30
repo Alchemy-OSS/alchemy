@@ -33,7 +33,22 @@ export function archiveKind(name: string): ArchiveKind | null {
 	return null;
 }
 
-/** Create a .zip / .tar.gz / .tgz / .tar archive of root-relative sources (as the owner). */
+/** The deepest folder that holds every root-relative path ("" = the root). */
+export function commonParent(rels: readonly string[]): string {
+	const [first = [], ...others] = rels.map((rel) =>
+		rel.split("/").slice(0, -1)
+	);
+	const differs = first.findIndex((segment, index) =>
+		others.some((folder) => folder[index] !== segment)
+	);
+	return first.slice(0, differs === -1 ? first.length : differs).join("/");
+}
+
+/**
+ * Create a .zip / .tar.gz / .tgz / .tar archive of root-relative sources (as
+ * the owner). Names in it start at the folder that holds all the sources, so
+ * extracting into that folder puts every item back in its place.
+ */
 export async function compressPaths(
 	scope: OwnerScope,
 	sources: SafePath[],
@@ -51,7 +66,10 @@ export async function compressPaths(
 		);
 	}
 	// Relative names prefixed with ./ so none can be mistaken for an option.
-	const rels = sources.map((s) => `./${s.rel}`);
+	const parent = commonParent(sources.map((s) => s.rel));
+	const cut = parent === "" ? 0 : parent.length + 1;
+	const names = sources.map((s) => `./${s.rel.slice(cut)}`);
+	const base = join(root, parent);
 	const temp = join(
 		dirname(destAbs),
 		`.alchemy-tmp-${randomId()}${isZip ? ".zip" : ".tar"}`
@@ -66,11 +84,11 @@ export async function compressPaths(
 					"-y",
 					"-q",
 					temp,
-					...rels,
+					...names,
 					"-x",
 					...hiddenMarkers().map((marker) => `*${marker}*`),
 				],
-				{ ...identity, cwd: root, timeoutMs: ARCHIVE_TIMEOUT_MS }
+				{ ...identity, cwd: base, timeoutMs: ARCHIVE_TIMEOUT_MS }
 			);
 		} else {
 			result = await exec(
@@ -80,9 +98,9 @@ export async function compressPaths(
 					temp,
 					...hiddenMarkers().map((marker) => `--exclude=*${marker}*`),
 					"-C",
-					root,
+					base,
 					"--",
-					...rels,
+					...names,
 				],
 				{ ...identity, timeoutMs: ARCHIVE_TIMEOUT_MS }
 			);

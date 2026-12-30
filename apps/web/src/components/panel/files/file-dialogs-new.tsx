@@ -1,10 +1,13 @@
 "use client";
 
 import { Input } from "@alchemy/ui/components/input";
-import { useCallback, useId } from "react";
+import { useCallback, useId, useState } from "react";
+import { toast } from "sonner";
 
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
 import { joinPath, validateFileName } from "@/lib/panel/paths";
+import { findPullClash } from "@/lib/panel/upload-clashes";
 
 import {
 	type DialogProps,
@@ -84,32 +87,60 @@ function isHttpUrl(value: string): boolean {
 	}
 }
 
+function pullLabel(submitting: boolean, replaces: boolean): string {
+	if (submitting) {
+		return "Downloading…";
+	}
+	return replaces ? "Replace" : "Download";
+}
+
 export function PullDialog({ dir, serverId, onClose }: DialogProps) {
 	const urlId = useId();
 	const nameId = useId();
 	const url = useTextInput("");
 	const name = useTextInput("");
 	const { run } = useFileOps(serverId);
-	const urlValid = isHttpUrl(url.value.trim());
-	const nameError = name.value.trim() ? validateFileName(name.value) : null;
-	const action = useCallback(
-		() =>
-			run(
-				() =>
-					api.files.pull(
-						serverId,
-						url.value.trim(),
-						// A directory target makes the agent derive the file name from the URL.
-						name.value.trim() ? joinPath(dir, name.value.trim()) : dir
-					),
-				{
-					dirs: [dir],
-					error: "Download failed",
-					success: "Download finished on the server",
-				}
-			),
-		[dir, name.value, run, serverId, url.value]
+	const source = url.value.trim();
+	const fileName = name.value.trim();
+	const urlValid = isHttpUrl(source);
+	const nameError = fileName ? validateFileName(fileName) : null;
+	/** The file that this URL and name would replace, once that was asked. */
+	const [clash, setClash] = useState<{ asked: string; path: string } | null>(
+		null
 	);
+	const asked = `${source}\n${fileName}`;
+	const replaced = clash?.asked === asked ? clash.path : null;
+	const action = useCallback(async () => {
+		if (replaced === null) {
+			try {
+				const path = await findPullClash(
+					{ dir, name: fileName, url: source },
+					(folder) => api.files.list(serverId, folder)
+				);
+				if (path !== null) {
+					setClash({ asked, path });
+					return false;
+				}
+			} catch (error) {
+				toast.error(`Download failed: ${errorMessage(error)}`);
+				return false;
+			}
+		}
+		return run(
+			() =>
+				api.files.pull(
+					serverId,
+					source,
+					// A directory target makes the agent derive the file name from the URL.
+					fileName ? joinPath(dir, fileName) : dir
+				),
+			{
+				dirs: [dir],
+				error: "Download failed",
+				success: "Download finished on the server",
+			}
+		);
+	}, [asked, dir, fileName, replaced, run, serverId, source]);
 	const { submit, submitting } = useSubmit(action, onClose);
 	return (
 		<DialogShell
@@ -117,7 +148,7 @@ export function PullDialog({ dir, serverId, onClose }: DialogProps) {
 			disabled={!urlValid || Boolean(nameError)}
 			onClose={onClose}
 			onSubmit={submit}
-			submitLabel={submitting ? "Downloading…" : "Download"}
+			submitLabel={pullLabel(submitting, replaced !== null)}
 			submitting={submitting}
 			title="Pull from URL"
 		>
@@ -136,7 +167,11 @@ export function PullDialog({ dir, serverId, onClose }: DialogProps) {
 				/>
 			</Field>
 			<Field
-				error={nameError}
+				error={
+					replaced === null
+						? nameError
+						: `/${replaced} already exists. Replace it, or enter another name.`
+				}
 				hint={`Saved into /${dir}. Leave empty to use the name from the URL.`}
 				id={nameId}
 				label="File name (optional)"

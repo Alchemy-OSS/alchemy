@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { pushAddress } from "@/lib/panel/address";
+import { downloadFiles } from "@/lib/panel/download-file";
 import { filesFromInput } from "@/lib/panel/dropped-files";
 import {
 	editorReturnDir,
@@ -58,6 +59,7 @@ import {
 	parseLineParam,
 } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
+import { clipboardAfterPaste } from "@/lib/panel/transfer-run";
 import { useUploads } from "@/lib/panel/use-uploads";
 import { FILES_FRESH_MS } from "@/lib/query-client";
 import { shortcutStore } from "@/lib/shortcuts";
@@ -102,16 +104,7 @@ import {
 	useRecentFiles,
 	useStoredSort,
 } from "./use-files-prefs";
-
-/** Gap between the downloads that one "Download" click starts. */
-const DOWNLOAD_STAGGER_MS = 400;
-
-function triggerDownload(url: string) {
-	const a = document.createElement("a");
-	a.href = url;
-	a.rel = "noopener";
-	a.click();
-}
+import { useUploadGuard } from "./use-upload-guard";
 
 function emptyFolderText(canWrite: boolean): string {
 	return canWrite
@@ -245,6 +238,8 @@ function FileBrowser({
 		[dir, refresh]
 	);
 	const uploads = useUploads(server.id, onUploadsSettled);
+	const guard = useUploadGuard(server.id, uploads.enqueue);
+	const enqueueUploads = guard.enqueue;
 
 	// Warn before closing the tab mid-upload.
 	useEffect(() => {
@@ -268,7 +263,7 @@ function FileBrowser({
 			} else if (canWrite && isArchive(entry.name)) {
 				setDialog({ entry, kind: "extract" });
 			} else {
-				triggerDownload(api.files.downloadUrl(server.id, entry.path));
+				downloadFiles(server.id, [entry.path]);
 			}
 		},
 		[canWrite, navigate, onOpenFile, server.id]
@@ -296,7 +291,7 @@ function FileBrowser({
 	);
 	const transfer = useTransfer(server.id, onMoved);
 	const { dropTarget, endRows, listZone, rowZone, startRows, uploading } =
-		useFileDrag({ canWrite, dir, enqueue: uploads.enqueue, transfer });
+		useFileDrag({ canWrite, dir, enqueue: enqueueUploads, transfer });
 
 	const setClipboard = useCallback(
 		(mode: FileClipboard["mode"], paths: string[]) => {
@@ -316,10 +311,11 @@ function FileBrowser({
 			return;
 		}
 		setPasting(true);
-		const ok = await transfer(clip.paths, dir, clip.mode);
+		const outcome = await transfer(clip.paths, dir, clip.mode);
 		setPasting(false);
-		if (ok && clip.mode === "move") {
-			onClipboardChange(null);
+		// Something else may have been cut or copied meanwhile.
+		if (latest.current.clipboard === clip) {
+			onClipboardChange(clipboardAfterPaste(clip, outcome));
 		}
 	}, [canWrite, dir, latest, onClipboardChange, transfer]);
 
@@ -344,12 +340,10 @@ function FileBrowser({
 				);
 				return;
 			}
-			for (const [index, file] of files.entries()) {
-				window.setTimeout(
-					() => triggerDownload(api.files.downloadUrl(server.id, file.path)),
-					index * DOWNLOAD_STAGGER_MS
-				);
-			}
+			downloadFiles(
+				server.id,
+				files.map((file) => file.path)
+			);
 		},
 		[canWrite, latest, server.id]
 	);
@@ -390,7 +384,7 @@ function FileBrowser({
 					onOpenFile(entry.path);
 					return;
 				case "download":
-					triggerDownload(api.files.downloadUrl(server.id, entry.path));
+					downloadFiles(server.id, [entry.path]);
 					return;
 				case "rename":
 					select(setCursor(latest.current.selection, entry.path));
@@ -680,10 +674,10 @@ function FileBrowser({
 	);
 	const onInputChange = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) => {
-			uploads.enqueue(filesFromInput(event.target.files), dir);
+			enqueueUploads(filesFromInput(event.target.files), dir);
 			event.target.value = "";
 		},
-		[dir, uploads]
+		[dir, enqueueUploads]
 	);
 
 	const quick = useMemo(() => quickAccessFiles(game), [game]);
@@ -927,6 +921,7 @@ function FileBrowser({
 				serverId={server.id}
 				state={dialog}
 			/>
+			{guard.dialog}
 			<UploadQueue
 				items={uploads.items}
 				onClear={uploads.clearFinished}

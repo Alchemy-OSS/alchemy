@@ -119,7 +119,7 @@ export function ExtractDialog({
 			title="Extract archive"
 		>
 			<Field
-				hint="Use / to extract into the data root."
+				hint="To put items back where they were, enter the folder they were in, such as /plugins. Use / for the main folder of the server."
 				id={id}
 				label="Extract into"
 			>

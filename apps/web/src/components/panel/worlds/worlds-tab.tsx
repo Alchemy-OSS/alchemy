@@ -56,6 +56,7 @@ import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
+import { startDownload } from "@/lib/panel/download-file";
 import { formatAgo, formatBytes } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 import {
@@ -113,7 +114,7 @@ function WorldRow({
 		setDownloading(true);
 		try {
 			const { path } = await api.worlds.download(server.id, world.name);
-			window.location.assign(api.files.downloadUrl(server.id, path));
+			startDownload(api.files.downloadUrl(server.id, path));
 		} catch (error) {
 			toast.error(`Could not export ${world.name}: ${errorMessage(error)}`);
 		} finally {

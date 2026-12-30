@@ -35,6 +35,7 @@ import { LoadingPart, SKULLET_BLOCK } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
+import { downloadFiles } from "@/lib/panel/download-file";
 import { editorLine } from "@/lib/panel/file-search";
 import { basename, dirname, languageForPath } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
@@ -55,13 +56,6 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
 	loading: () => <SkeletonBox height="100%" radius={0} width="100%" />,
 	ssr: false,
 });
-
-function downloadFile(serverId: string, path: string) {
-	const a = document.createElement("a");
-	a.href = api.files.downloadUrl(serverId, path);
-	a.rel = "noopener";
-	a.click();
-}
 
 function EditorFrame({
 	path,
@@ -233,7 +227,7 @@ function TextEditor({
 	}, [onClose]);
 	const toggleWrap = useCallback(() => setWrap((w) => !w), []);
 	const onDownload = useCallback(
-		() => downloadFile(serverId, path),
+		() => downloadFiles(serverId, [path]),
 		[path, serverId]
 	);
 	const onSaveClick = useCallback(() => {
@@ -357,7 +351,7 @@ export function FileEditor({
 	});
 	const [creating, setCreating] = useState(false);
 	const onDownload = useCallback(
-		() => downloadFile(serverId, path),
+		() => downloadFiles(serverId, [path]),
 		[path, serverId]
 	);
 

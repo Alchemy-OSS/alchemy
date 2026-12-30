@@ -30,7 +30,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { api } from "@/lib/api";
+import { downloadFiles } from "@/lib/panel/download-file";
 import { basename, dirname, filesHref } from "@/lib/panel/paths";
 
 import { FileChangedDialog, useSaveFile } from "../files/use-save-file";
@@ -50,13 +50,6 @@ import {
 import { RawConfigEditor } from "./raw-config-editor";
 
 type View = "form" | "text";
-
-function downloadFile(serverId: string, path: string) {
-	const a = document.createElement("a");
-	a.href = api.files.downloadUrl(serverId, path);
-	a.rel = "noopener";
-	a.click();
-}
 
 /** Warning on a file the game writes again on every start (CS2 server.cfg). */
 function ReplacedOnStartNotice({
@@ -320,7 +313,7 @@ export function ConfigFormEditor({
 		onClose();
 	}, [onClose]);
 	const onDownload = useCallback(
-		() => downloadFile(serverId, path),
+		() => downloadFiles(serverId, [path]),
 		[path, serverId]
 	);
 	const onSaveClick = useCallback(() => {

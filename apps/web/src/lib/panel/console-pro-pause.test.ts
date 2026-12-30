@@ -78,6 +78,28 @@ describe("console pause gate", () => {
 		expect(seen.at(-1)).toEqual({ lines: ["x", "y"], type: "reset" });
 	});
 
+	test("a reset the user asked for shows at once and stays paused", () => {
+		const stream = source();
+		const gate = new ConsoleGate(stream.subscribe);
+		const seen: ConsoleStreamEvent[] = [];
+		const held: number[] = [];
+		gate.subscribe((event) => seen.push(event));
+		gate.onHeld((count) => held.push(count));
+		gate.setPaused(true);
+		stream.emit({ lines: ["b"], type: "append" });
+		stream.emit({ lines: [], now: true, type: "reset" });
+		expect(seen.at(-1)).toEqual({ lines: [], now: true, type: "reset" });
+		expect(gate.paused).toBe(true);
+		expect(gate.held).toBe(0);
+		expect(held).toEqual([1, 0]);
+		stream.emit({ lines: ["c"], type: "append" });
+		expect(gate.held).toBe(1);
+		expect(seen).toHaveLength(2);
+		gate.setPaused(false);
+		// Only what came after the clear is delivered.
+		expect(seen.slice(2)).toEqual([{ lines: ["c"], type: "append" }]);
+	});
+
 	test("a view that joins during a pause still gets the buffer first", () => {
 		const stream = source();
 		const gate = new ConsoleGate(stream.subscribe);

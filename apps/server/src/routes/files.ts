@@ -1,4 +1,5 @@
 import { MAX_CONCURRENT_UPLOADS_PER_USER } from "@alchemy/shared/api";
+import { FILE_ACTION_MAX_PATHS } from "@alchemy/shared/file-limits";
 import {
 	FileSearchQuerySchema,
 	type FsSearchParams,
@@ -39,6 +40,11 @@ const HTTP_URL = /^https?:\/\//i;
 const NON_PRINTABLE_OR_QUOTE = /[^\x20-\x7e]|["\\]/g;
 
 const PathSchema = z.string().max(4096);
+/** The paths of one delete or compress request. */
+const ActionPathsSchema = z
+	.array(PathSchema.min(1))
+	.min(1)
+	.max(FILE_ACTION_MAX_PATHS);
 const pathQuery = z.object({ path: PathSchema.default("") });
 const requiredPathQuery = z.object({ path: PathSchema.min(1) });
 
@@ -218,10 +224,7 @@ export function createFileRoutes(deps: AppDeps) {
 
 	app.post("/:id/files/delete", async (c) => {
 		const { serverId } = await writable(c);
-		const body = await readJson(
-			c,
-			z.object({ paths: z.array(PathSchema.min(1)).min(1).max(1000) })
-		);
+		const body = await readJson(c, z.object({ paths: ActionPathsSchema }));
 		limitWrites(c.var.user.id);
 		extendRequestTimeout(c, COPY_DELETE_TIMEOUT_MS);
 		await hub.call(serverId, "fs.delete", body, {
@@ -268,7 +271,7 @@ export function createFileRoutes(deps: AppDeps) {
 				c,
 				z.object({
 					destination: PathSchema.min(1),
-					paths: z.array(PathSchema.min(1)).min(1).max(1000),
+					paths: ActionPathsSchema,
 				})
 			);
 			limitWrites(c.var.user.id);

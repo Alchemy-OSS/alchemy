@@ -4,6 +4,7 @@ import {
 	addRecentFile,
 	childToward,
 	clipboardLabel,
+	downloadProblem,
 	dropRecentFiles,
 	isWithin,
 	parsePathInput,
@@ -18,6 +19,22 @@ import {
 	transferDoneLabel,
 	visibleRecentFiles,
 } from "./files-ops";
+
+describe("downloadProblem", () => {
+	const entries = [
+		{ path: "logs/latest.log", type: "file" as const },
+		{ path: "logs/old", type: "directory" as const },
+		{ path: "logs/link", type: "symlink" as const },
+	];
+	test("only a regular file that is still there can be downloaded", () => {
+		expect(downloadProblem(entries, "logs/latest.log")).toBeNull();
+		expect(downloadProblem(entries, "logs/old")).toContain("folder");
+		expect(downloadProblem(entries, "logs/link")).toContain("link");
+		expect(downloadProblem(entries, "logs/gone.log")).toBe(
+			"It is no longer there"
+		);
+	});
+});
 
 describe("planTransfer", () => {
 	test("moves each item into the folder under its own name", () => {

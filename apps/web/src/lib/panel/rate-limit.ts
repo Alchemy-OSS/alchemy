@@ -15,3 +15,31 @@ export function rateLimitWait(error: unknown): number | null {
 	}
 	return Math.max(1, retryAfterSeconds(error.details) ?? UNNAMED_WAIT_SECONDS);
 }
+
+/** Waits in a row for one request before giving up. */
+const MAX_WAITS = 10;
+
+function pause(ms: number): Promise<void> {
+	return new Promise((resolve) => {
+		setTimeout(resolve, ms);
+	});
+}
+
+/** Sends a request; on "too many requests" waits and sends it again. */
+export async function sendWithWaits<T>(
+	send: () => Promise<T>,
+	sleep: (ms: number) => Promise<void> = pause
+): Promise<T> {
+	for (let waits = 0; ; waits += 1) {
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: one try after another on purpose.
+			return await send();
+		} catch (error) {
+			const seconds = rateLimitWait(error);
+			if (seconds === null || waits >= MAX_WAITS) {
+				throw error;
+			}
+			await sleep(seconds * 1000);
+		}
+	}
+}

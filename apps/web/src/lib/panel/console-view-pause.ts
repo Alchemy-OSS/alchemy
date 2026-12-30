@@ -5,6 +5,8 @@
 
 export interface ConsoleStreamEvent {
 	lines: string[];
+	/** The user asked for this reset (clear, load history): never held back. */
+	now?: boolean;
 	type: "append" | "reset";
 }
 type StreamListener = (event: ConsoleStreamEvent) => void;
@@ -31,6 +33,7 @@ function mergePending(
  * Sits between the console stream and the views. While paused it holds new
  * lines back, so the log stands still to be read; resuming delivers them in
  * order. Nothing is lost: the socket's own buffer keeps filling meanwhile.
+ * What the user asks for (clear, load history) shows at once, still paused.
  */
 export class ConsoleGate {
 	#paused = false;
@@ -105,6 +108,14 @@ export class ConsoleGate {
 		if (!(this.#paused && entry.primed)) {
 			entry.primed = true;
 			listener(event);
+			return;
+		}
+		if (event.type === "reset" && event.now) {
+			// The new buffer holds the lines that were waiting (or cleared them).
+			entry.pending = null;
+			entry.held = 0;
+			listener(event);
+			this.#emitHeld();
 			return;
 		}
 		entry.pending = mergePending(entry.pending, event);

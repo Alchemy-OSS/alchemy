@@ -1,3 +1,5 @@
+import type { FileEntry } from "@alchemy/shared/protocol";
+
 import { basename, dirname, extension, joinPath, normalizePath } from "./paths";
 
 /**
@@ -264,3 +266,23 @@ export function restartAfterSave(
 
 /** Most files one "Download" click starts; more than this asks to compress. */
 export const BULK_DOWNLOAD_MAX = 10;
+
+/** The agent lists at most this many entries, so more may be there. */
+export const FULL_LISTING = 10_000;
+
+/** Why `path` cannot be downloaded, given its folder's list; null when it can. */
+export function downloadProblem(
+	entries: readonly Pick<FileEntry, "path" | "type">[],
+	path: string
+): string | null {
+	const entry = entries.find((item) => item.path === path);
+	if (!entry) {
+		return entries.length >= FULL_LISTING ? null : "It is no longer there";
+	}
+	if (entry.type === "directory") {
+		return "It is a folder. Compress it first";
+	}
+	return entry.type === "file"
+		? null
+		: "It is a link to another file. Download that file instead";
+}

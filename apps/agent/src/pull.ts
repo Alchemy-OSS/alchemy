@@ -1,11 +1,12 @@
 import type { LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
+import { stat } from "node:fs/promises";
 import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { AgentError } from "./errors";
 import { createOwnedFile } from "./owned";
-import type { OwnerScope } from "./owned-ops";
+import type { FsOp, OwnerScope } from "./owned-ops";
 import { randomId } from "./util";
 
 export const MAX_PULL_BYTES = 20 * 1024 * 1024 * 1024;
@@ -462,7 +463,13 @@ export async function pullUrl(
 		} finally {
 			await sink.close();
 		}
-		await scope.runOps([{ from: temp, op: "rename", to: destAbs }]);
+		const ops: FsOp[] = [{ from: temp, op: "rename", to: destAbs }];
+		const replaced = await stat(destAbs).catch(() => null);
+		if (replaced?.isFile()) {
+			// A replaced file keeps its permissions, as with an upload.
+			ops.unshift({ mode: replaced.mode & 0o777, op: "chmod", path: temp });
+		}
+		await scope.runOps(ops);
 	} catch (error) {
 		if (controller.signal.aborted) {
 			throw new AgentError("timeout", "Download stalled", { cause: error });

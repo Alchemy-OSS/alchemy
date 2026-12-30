@@ -8,6 +8,11 @@ describe("securityHeaders", () => {
 	const app = new Hono();
 	app.use("*", securityHeaders());
 	app.get("/ok", (c) => c.json({ ok: true }));
+	app.get("/file", (c) =>
+		c.body("data", 200, {
+			"Content-Disposition": 'attachment; filename="a.txt"',
+		})
+	);
 	app.get("/boom", () => {
 		throw new Error("boom");
 	});
@@ -27,6 +32,13 @@ describe("securityHeaders", () => {
 			expect(res.headers.get("referrer-policy")).toBe("no-referrer");
 		});
 	}
+
+	test("a download can start in a hidden frame of the panel", async () => {
+		const res = await app.request("/file");
+		expect(res.headers.get("x-frame-options")).toBeNull();
+		expect(res.headers.get("content-security-policy")).toBeNull();
+		expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+	});
 
 	test("leaves cross-origin isolation off (panel and docs call the API)", async () => {
 		const res = await app.request("/ok");

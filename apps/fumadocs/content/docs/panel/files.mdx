@@ -95,6 +95,11 @@ started twice while it runs.
 | **Extract** | `.zip`, `.tar`, `.tar.gz`/`.tgz`, `.tar.xz`/`.txz`, `.tar.bz2`/`.tbz2`, `.tar.zst` |
 | **Compress** | `.zip`, `.tar.gz`/`.tgz`, `.tar` |
 
+An archive starts at the folder its items were in. Extract it into that same
+folder to put everything back: an archive of `/plugins/Shop` goes back into
+`/plugins`. Archives made before 30 December 2026 hold the full path instead, so
+extract those into `/`.
+
 Archive members with absolute paths or `..` segments are rejected, so an archive
 can't write outside your data directory.
 

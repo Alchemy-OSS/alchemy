@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { ApiRequestError } from "@/lib/api-request";
-import { rateLimitWait, UNNAMED_WAIT_SECONDS } from "./rate-limit";
+import {
+	rateLimitWait,
+	sendWithWaits,
+	UNNAMED_WAIT_SECONDS,
+} from "./rate-limit";
 
 const refused = (status: number, details?: unknown) =>
 	new ApiRequestError(status, "refused", "Refused", details);
@@ -19,5 +23,24 @@ describe("rateLimitWait", () => {
 	test("other errors are not worth a wait", () => {
 		expect(rateLimitWait(refused(503, { retryAfterSeconds: 4 }))).toBeNull();
 		expect(rateLimitWait(new Error("offline"))).toBeNull();
+	});
+});
+
+describe("sendWithWaits", () => {
+	test("gives up when the API keeps refusing", async () => {
+		let sent = 0;
+		let waits = 0;
+		const error = await sendWithWaits(
+			() => {
+				sent += 1;
+				return Promise.reject(refused(429));
+			},
+			() => {
+				waits += 1;
+				return Promise.resolve();
+			}
+		).catch((caught: unknown) => caught);
+		expect(rateLimitWait(error)).toBe(UNNAMED_WAIT_SECONDS);
+		expect([sent, waits]).toEqual([11, 10]);
 	});
 });

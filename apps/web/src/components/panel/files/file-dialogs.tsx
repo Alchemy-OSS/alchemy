@@ -33,7 +33,7 @@ export function FileDialogs({
 	onClose: () => void;
 	onCreatedFile: (path: string) => void;
 	onDeleted: (paths: string[]) => void;
-	/** Moves or copies; resolves true when everything was done. */
+	/** Moves or copies; resolves with the paths that are left to do. */
 	onTransfer: TransferFn;
 }) {
 	if (!state) {

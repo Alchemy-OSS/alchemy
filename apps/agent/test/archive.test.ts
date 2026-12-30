@@ -5,10 +5,12 @@ import {
 	mkdir,
 	readdir,
 	readFile,
+	rm,
 	symlink,
 	writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
+import { commonParent } from "../src/archive";
 import { FileManager } from "../src/fs";
 import { exec } from "../src/util";
 import { tempDir } from "./helpers";
@@ -158,5 +160,52 @@ describe("extract", () => {
 			.compress(["world"], "backup.zip")
 			.catch((e: unknown) => e);
 		expect((error as { code: string }).code).toBe("already_exists");
+	});
+
+	test("extracting into the folder the items were in puts them back", async () => {
+		await mkdir(join(root, "plugins", "Shop"), { recursive: true });
+		await mkdir(join(root, "plugins", "Maps"));
+		await writeFile(join(root, "plugins", "Shop", "config.yml"), "shop");
+		await writeFile(join(root, "plugins", "Maps", "config.yml"), "maps");
+		await writeFile(join(root, "plugins", "Shop.jar"), "jar");
+		for (const ext of ["tar.gz", "zip"]) {
+			const several = `plugins/several.${ext}`;
+			await files.compress(["plugins/Shop", "plugins/Shop.jar"], several);
+			await rm(join(root, "plugins", "Shop"), { recursive: true });
+			await files.extract(several, "plugins");
+			expect(
+				await readFile(join(root, "plugins", "Shop", "config.yml"), "utf8")
+			).toBe("shop");
+			expect(existsSync(join(root, "plugins", "plugins"))).toBe(false);
+
+			// One item, saved somewhere else.
+			await files.compress(["plugins/Shop.jar"], `one.${ext}`);
+			await files.extract(`one.${ext}`, `one-${ext}`);
+			expect(await readdir(join(root, `one-${ext}`))).toEqual(["Shop.jar"]);
+
+			// Items from two folders keep the folders that tell them apart.
+			await files.compress(
+				["plugins/Shop/config.yml", "plugins/Maps/config.yml"],
+				`two.${ext}`
+			);
+			await files.extract(`two.${ext}`, `two-${ext}`);
+			expect(
+				await readFile(join(root, `two-${ext}`, "Shop", "config.yml"), "utf8")
+			).toBe("shop");
+			expect(
+				await readFile(join(root, `two-${ext}`, "Maps", "config.yml"), "utf8")
+			).toBe("maps");
+		}
+	});
+});
+
+describe("commonParent", () => {
+	test("is the deepest folder that holds every source", () => {
+		expect(commonParent(["world"])).toBe("");
+		expect(commonParent(["world", "plugins/a.jar"])).toBe("");
+		expect(commonParent(["plugins/a.jar", "plugins/b.jar"])).toBe("plugins");
+		expect(commonParent(["a/b/c.txt", "a/b2/c.txt"])).toBe("a");
+		expect(commonParent(["a/b/c.txt", "a/b"])).toBe("a");
+		expect(commonParent(["a/b/c.txt"])).toBe("a/b");
 	});
 });

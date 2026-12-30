@@ -8,7 +8,8 @@ import { formatLocalEcho, mergeConsoleHistory } from "./console";
 export const CONSOLE_BUFFER_LINES = 5000;
 
 export type ConsoleEvent =
-	| { type: "reset"; lines: string[] }
+	/** `now`: the user asked for it, so a paused console shows it too. */
+	| { type: "reset"; lines: string[]; now?: boolean }
 	| { type: "append"; lines: string[] };
 export type ConsoleListener = (event: ConsoleEvent) => void;
 
@@ -44,9 +45,9 @@ export function useConsoleBuffer(): ConsoleBuffer {
 	}, []);
 
 	const reset = useCallback(
-		(lines: string[]) => {
+		(lines: string[], now = false) => {
 			linesRef.current = lines;
-			emit({ lines, type: "reset" });
+			emit({ lines, now, type: "reset" });
 		},
 		[emit]
 	);
@@ -74,12 +75,13 @@ export function useConsoleBuffer(): ConsoleBuffer {
 	const loadHistory = useCallback(
 		(history: string[]) =>
 			reset(
-				mergeConsoleHistory(history, linesRef.current, CONSOLE_BUFFER_LINES)
+				mergeConsoleHistory(history, linesRef.current, CONSOLE_BUFFER_LINES),
+				true
 			),
 		[reset]
 	);
 
-	const clear = useCallback(() => reset([]), [reset]);
+	const clear = useCallback(() => reset([], true), [reset]);
 
 	const echo = useCallback(
 		(command: string) => append([formatLocalEcho(command)]),

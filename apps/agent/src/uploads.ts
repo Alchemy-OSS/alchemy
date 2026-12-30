@@ -8,6 +8,7 @@ import { AgentError, isErrno, toAgentError } from "./errors";
 import type { FileManager } from "./fs";
 import { createLogger } from "./log";
 import { createOwnedFile } from "./owned";
+import type { FsOp } from "./owned-ops";
 import { assertNotRoot } from "./paths";
 import { randomId } from "./util";
 
@@ -267,6 +268,7 @@ export class UploadManager {
 			await upload.handle.sync().catch(() => undefined);
 			await upload.handle.close();
 			this.uploads.delete(id);
+			const ops: FsOp[] = [];
 			try {
 				const st = await stat(upload.temp);
 				if (st.size !== expected) {
@@ -280,14 +282,21 @@ export class UploadManager {
 							"A directory exists at the target path"
 						);
 					}
+					if (existing.isFile()) {
+						// A replaced file keeps its permissions (a start script stays one).
+						ops.push({
+							mode: existing.mode & 0o777,
+							op: "chmod",
+							path: upload.temp,
+						});
+					}
 				} catch (error) {
 					if (!isErrno(error, "ENOENT")) {
 						throw error;
 					}
 				}
-				await this.files.runOps([
-					{ from: upload.temp, op: "rename", to: upload.target },
-				]);
+				ops.push({ from: upload.temp, op: "rename", to: upload.target });
+				await this.files.runOps(ops);
 			} catch (error) {
 				await this.removeTemp(upload.temp);
 				throw error;

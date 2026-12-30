@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import {
+	chmod,
 	mkdir,
 	readdir,
 	readFile,
+	stat,
 	symlink,
 	utimes,
 	writeFile,
@@ -50,6 +52,38 @@ describe("uploads", () => {
 			"hello world"
 		);
 		expect(await readdir(root)).toEqual(["plugin.jar"]);
+	});
+
+	test("a replaced file keeps its permissions", async () => {
+		const target = join(root, "start.sh");
+		await writeFile(target, "old");
+		await chmod(target, 0o750);
+		const { uploadId } = await uploads.begin("start.sh", 3);
+		await uploads.chunk(uploadId, 0, b64("new"));
+		await uploads.end(uploadId);
+		expect(await readFile(target, "utf8")).toBe("new");
+		expect((await stat(target)).mode & 0o777).toBe(0o750);
+	});
+
+	test("a file replaced from a URL keeps its permissions too", async () => {
+		const target = join(root, "start.sh");
+		await writeFile(target, "old");
+		await chmod(target, 0o750);
+		const web = Bun.serve({
+			fetch: () => new Response("new"),
+			hostname: "127.0.0.1",
+			port: 0,
+		});
+		try {
+			const files = new FileManager(root, () => null, {
+				pullGuard: { isReserved: () => false },
+			});
+			await files.pull("start.sh", `http://127.0.0.1:${web.port}/start.sh`);
+		} finally {
+			web.stop(true);
+		}
+		expect(await readFile(target, "utf8")).toBe("new");
+		expect((await stat(target)).mode & 0o777).toBe(0o750);
 	});
 
 	test("incomplete upload is rejected, oversize chunk refused", async () => {

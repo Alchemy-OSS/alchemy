@@ -1,3 +1,4 @@
+import type { MiddlewareHandler } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 
 /**
@@ -9,9 +10,13 @@ import { secureHeaders } from "hono/secure-headers";
  * the API from other titan.tf hosts and sign-in returns through it, which
  * `Cross-Origin-Resource-Policy: same-origin` or `Cross-Origin-Opener-Policy`
  * would break.
+ *
+ * An attachment goes without the framing headers: the panel starts downloads
+ * in a hidden frame, which some browsers refuse otherwise, and a file that is
+ * saved is never shown in a frame.
  */
-export const securityHeaders = () =>
-	secureHeaders({
+export function securityHeaders(): MiddlewareHandler {
+	const setHeaders = secureHeaders({
 		contentSecurityPolicy: { frameAncestors: ["'none'"] },
 		crossOriginEmbedderPolicy: false,
 		crossOriginOpenerPolicy: false,
@@ -21,3 +26,12 @@ export const securityHeaders = () =>
 		xContentTypeOptions: true,
 		xFrameOptions: "DENY",
 	});
+	return async (c, next) => {
+		await setHeaders(c, next);
+		const { headers } = c.res;
+		if (headers.get("Content-Disposition")?.startsWith("attachment")) {
+			headers.delete("Content-Security-Policy");
+			headers.delete("X-Frame-Options");
+		}
+	};
+}

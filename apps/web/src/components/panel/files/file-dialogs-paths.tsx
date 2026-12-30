@@ -1,5 +1,6 @@
 "use client";
 
+import { FILE_ACTION_MAX_PATHS } from "@alchemy/shared/file-limits";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -20,8 +21,11 @@ import {
 } from "@alchemy/ui/components/select";
 import { Loader2 } from "lucide-react";
 import { useCallback, useId, useState } from "react";
+import { toast } from "sonner";
 
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { deleteInGroups } from "@/lib/panel/delete-groups";
 import {
 	parsePathInput,
 	planTransfer,
@@ -57,17 +61,22 @@ export function MoveCopyDialog({
 	const id = useId();
 	const target = useTextInput(dir ? `/${dir}` : "/");
 	const destination = parsePathInput(target.value);
-	const plan = planTransfer(paths, destination, kind);
+	/** What is still to do: after a problem only the items that did not work. */
+	const [left, setLeft] = useState(paths);
+	const plan = planTransfer(left, destination, kind);
 	const error = plan.ok ? null : plan.error;
 	const verb = kind === "move" ? "Move" : "Copy";
-	const action = useCallback(
-		() => onTransfer(paths, destination, kind),
-		[destination, kind, onTransfer, paths]
-	);
+	const action = useCallback(async () => {
+		const outcome = await onTransfer(left, destination, kind);
+		if (!outcome.ok) {
+			setLeft(outcome.left);
+		}
+		return outcome.ok;
+	}, [destination, kind, left, onTransfer]);
 	const { submit, submitting } = useSubmit(action, onClose);
 	return (
 		<DialogShell
-			description={`${verb} ${paths.length} item${paths.length === 1 ? "" : "s"} to another folder. Missing folders are created.`}
+			description={`${verb} ${left.length} item${left.length === 1 ? "" : "s"} to another folder. Missing folders are created.`}
 			disabled={Boolean(error)}
 			onClose={onClose}
 			onSubmit={submit}
@@ -98,6 +107,8 @@ const ARCHIVE_FORMATS = [
 ] as const;
 type ArchiveFormat = (typeof ARCHIVE_FORMATS)[number]["value"];
 
+const TOO_MANY_TO_COMPRESS = `You can compress at most ${FILE_ACTION_MAX_PATHS} items at once. Select fewer, or go up one folder and compress the whole folder.`;
+
 export function CompressDialog({
 	paths,
 	dir,
@@ -116,7 +127,9 @@ export function CompressDialog({
 	}, []);
 	const { run } = useFileOps(serverId);
 	const fileName = `${name.value.trim()}.${format}`;
-	const error = validateFileName(fileName);
+	const nameError = name.value.trim() ? validateFileName(fileName) : null;
+	const error =
+		paths.length > FILE_ACTION_MAX_PATHS ? TOO_MANY_TO_COMPRESS : nameError;
 	const action = useCallback(
 		() =>
 			run(() => api.files.compress(serverId, paths, joinPath(dir, fileName)), {
@@ -137,11 +150,7 @@ export function CompressDialog({
 			submitting={submitting}
 			title="Compress"
 		>
-			<Field
-				error={name.value.trim() ? error : null}
-				id={id}
-				label="Archive name"
-			>
+			<Field error={error} id={id} label="Archive name">
 				<div className="flex gap-2">
 					<Input
 						autoFocus
@@ -179,21 +188,34 @@ export function DeleteDialog({
 	onClose,
 	onDeleted,
 }: DialogProps & { paths: string[]; onDeleted: (paths: string[]) => void }) {
-	const { run } = useFileOps(serverId);
+	const { refresh } = useFileOps(serverId);
 	const [submitting, setSubmitting] = useState(false);
+	/** What is still to delete: less than `paths` after a problem halfway. */
+	const [left, setLeft] = useState(paths);
 	const onConfirm = useCallback(async () => {
 		setSubmitting(true);
-		const ok = await run(() => api.files.delete(serverId, paths), {
-			dirs: [dir, ...paths.map(dirname)],
-			error: "Delete failed",
-			success: `Deleted ${paths.length} item${paths.length === 1 ? "" : "s"}`,
-		});
+		const result = await deleteInGroups(left, (group) =>
+			api.files.delete(serverId, group)
+		);
 		setSubmitting(false);
-		if (ok) {
-			onDeleted(paths);
-			onClose();
+		refresh([dir, ...left.map(dirname)]);
+		const count = result.done.length;
+		if (count > 0) {
+			onDeleted(result.done);
 		}
-	}, [dir, onClose, onDeleted, paths, run, serverId]);
+		if (result.left.length === 0) {
+			toast.success(`Deleted ${count} item${count === 1 ? "" : "s"}`);
+			onClose();
+			return;
+		}
+		setLeft(result.left);
+		const reason = errorMessage(result.error);
+		toast.error(
+			count === 0
+				? `Delete failed: ${reason}`
+				: `Deleted ${count} items, ${result.left.length} are left: ${reason}`
+		);
+	}, [dir, left, onClose, onDeleted, refresh, serverId]);
 	const onOpenChange = useCallback(
 		(open: boolean) => {
 			if (!(open || submitting)) {
@@ -202,16 +224,16 @@ export function DeleteDialog({
 		},
 		[onClose, submitting]
 	);
-	const preview = paths.slice(0, 5);
+	const preview = left.slice(0, 5);
 	return (
 		<AlertDialog onOpenChange={onOpenChange} open>
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>
 						Delete{" "}
-						{paths.length === 1
-							? basename(paths[0] ?? "")
-							: `${paths.length} items`}
+						{left.length === 1
+							? basename(left[0] ?? "")
+							: `${left.length} items`}
 						?
 					</AlertDialogTitle>
 					<AlertDialogDescription>
@@ -219,15 +241,15 @@ export function DeleteDialog({
 						everything inside folders). Make a backup first if unsure.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
-				{paths.length > 1 ? (
+				{left.length > 1 ? (
 					<ul className="max-h-32 overflow-auto text-muted-foreground text-xs">
 						{preview.map((p) => (
 							<li className="truncate" key={p}>
 								/{p}
 							</li>
 						))}
-						{paths.length > preview.length ? (
-							<li>…and {paths.length - preview.length} more</li>
+						{left.length > preview.length ? (
+							<li>…and {left.length - preview.length} more</li>
 						) : null}
 					</ul>
 				) : null}
