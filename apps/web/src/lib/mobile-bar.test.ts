@@ -39,15 +39,20 @@ describe("mobileBarMode", () => {
 		}
 	});
 
-	test("deploy and support belong to the app only once signed in", () => {
-		expect(mobileBarMode("/deploy", true)).toBe("app");
+	test("support belongs to the app only once signed in", () => {
 		expect(mobileBarMode("/support", true)).toBe("app");
-		expect(mobileBarMode("/deploy", false)).toBe("public");
 		expect(mobileBarMode("/support", false)).toBe("public");
 	});
 
 	test("pages that need an account keep their bar without a session (#130)", () => {
-		for (const path of ["/dashboard", BASE, `${BASE}/console`, "/account"]) {
+		for (const path of [
+			"/dashboard",
+			BASE,
+			`${BASE}/console`,
+			"/account",
+			"/deploy",
+		]) {
+			expect(mobileBarMode(path, true)).toBe("app");
 			expect(mobileBarMode(path, false)).toBe("app");
 		}
 	});

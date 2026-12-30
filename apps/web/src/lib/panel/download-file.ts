@@ -12,14 +12,27 @@ const STAGGER_MS = 400;
 const FRAME_LIFETIME_MS = 2 * 60_000;
 
 /**
- * Starts a download without leaving the page. Each one gets its own hidden
- * frame: an error answer stays in there, and downloads that start together
- * do not cancel each other.
+ * Whether the frame shows a page. A file that downloads never does; an
+ * error answer does, and it may be one that the browser hides from us.
  */
-export function startDownload(url: string): void {
+function showsPage(frame: HTMLIFrameElement): boolean {
+	return frame.contentDocument?.URL !== "about:blank";
+}
+
+/**
+ * Starts a download without leaving the page. Each one gets its own hidden
+ * frame: an error answer stays in there and becomes a message, and
+ * downloads that start together do not cancel each other.
+ */
+export function startDownload(url: string, name: string): void {
 	const frame = document.createElement("iframe");
 	frame.hidden = true;
 	frame.src = url;
+	frame.addEventListener("load", () => {
+		if (showsPage(frame)) {
+			toast.error(`Could not download ${name}. Try again in a moment.`);
+		}
+	});
 	document.body.append(frame);
 	window.setTimeout(() => frame.remove(), FRAME_LIFETIME_MS);
 }
@@ -50,7 +63,8 @@ export async function downloadFiles(
 	}
 	for (const [index, path] of ready.entries()) {
 		window.setTimeout(
-			() => startDownload(api.files.downloadUrl(serverId, path)),
+			() =>
+				startDownload(api.files.downloadUrl(serverId, path), basename(path)),
 			index * STAGGER_MS
 		);
 	}

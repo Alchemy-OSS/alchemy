@@ -114,7 +114,7 @@ function WorldRow({
 		setDownloading(true);
 		try {
 			const { path } = await api.worlds.download(server.id, world.name);
-			startDownload(api.files.downloadUrl(server.id, path));
+			startDownload(api.files.downloadUrl(server.id, path), world.name);
 		} catch (error) {
 			toast.error(`Could not export ${world.name}: ${errorMessage(error)}`);
 		} finally {

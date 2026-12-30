@@ -345,16 +345,21 @@ export class FileManager {
 		});
 	}
 
+	/** What is already gone counts as deleted, unless none of it exists. */
 	delete(paths: string[]): Promise<{ ok: true }> {
 		return this.wrap(async () => {
 			const targets: SafePath[] = [];
 			for (const rel of paths) {
 				const target = await this.resolve(rel, false);
 				assertNotRoot(target, "delete");
-				targets.push(target);
+				if (await pathExists(target.abs)) {
+					targets.push(target);
+				}
+			}
+			if (targets.length === 0) {
+				throw new AgentError("not_found", "File or directory not found");
 			}
 			for (const target of targets) {
-				await lstat(target.abs);
 				await this.assertHoldsNoHidden(target, "delete");
 			}
 			await this.runOps(

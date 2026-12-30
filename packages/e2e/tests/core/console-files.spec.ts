@@ -112,6 +112,19 @@ test("file manager: folder, editor save, upload, rename, download, delete", asyn
 		await rowAction(page, "renamed.txt", "Download");
 		const path = await (await download).path();
 		expect(await readFile(path, "utf8")).toContain("uploaded by playwright");
+		await expect(page.getByText(/^Could not download/)).toHaveCount(0);
+	});
+
+	await test.step("a refused download says so", async () => {
+		await page.route(
+			"**/files/download?*",
+			(route) => route.fulfill({ json: {}, status: 503 }),
+			{ times: 1 }
+		);
+		await rowAction(page, "renamed.txt", "Download");
+		await expect(
+			page.getByText(/^Could not download renamed\.txt/)
+		).toBeVisible();
 	});
 
 	await test.step("delete", async () => {

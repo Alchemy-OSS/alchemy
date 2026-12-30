@@ -41,6 +41,7 @@ export interface MobileBarItem {
 const APP_PREFIXES = [
 	"/dashboard",
 	"/servers",
+	"/deploy",
 	"/account",
 	"/settings",
 	"/admin",
@@ -48,7 +49,7 @@ const APP_PREFIXES = [
 ] as const;
 
 /** Pages that are open to everyone and part of the app once signed in. */
-const SHARED_PREFIXES = ["/deploy", "/support"] as const;
+const SHARED_PREFIXES = ["/support"] as const;
 
 const AUTH_PREFIXES = [
 	"/login",
