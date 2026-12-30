@@ -58,6 +58,9 @@ const RUNNING = new Set(["active", "installing", "unreachable", "error"]);
 
 export const PLAN_CHANGE_REASON = "plan_change";
 
+/** #277: a paid trial upgrade whose plan the owner replaced meanwhile. */
+export const UPGRADE_REPLACED = "upgrade_replaced";
+
 export interface PlanChangeResult {
 	apply: ChangePlanResponse["apply"];
 	billingUpdated: boolean;
@@ -295,8 +298,24 @@ export function changeServerPlan(
 interface PlanChangeOptions {
 	/** `ChangePlanInput.extraStorageGb`: the extra storage the owner accepted. */
 	extraStorageGb?: number;
-	/** The subscription is already on the target (a paid trial upgrade). */
+	/**
+	 * The subscription is already on the target: a paid trial upgrade, which
+	 * applies only while it is the server's `pendingUpgradePlanId` (#277).
+	 */
 	skipBilling?: boolean;
+}
+
+/** #277: a paid trial upgrade applies only while it is the waiting one. */
+function assertUpgradeWaiting(
+	server: Pick<GameServerDoc, "billing">,
+	targetPlanId: string
+): void {
+	if (server.billing?.pendingUpgradePlanId !== targetPlanId) {
+		throw conflict(
+			"Another plan was chosen after this upgrade was paid",
+			UPGRADE_REPLACED
+		);
+	}
 }
 
 /** The plan fields a change stores on the server. */
@@ -304,9 +323,14 @@ function changedPlanSet(
 	server: GameServerDoc,
 	target: Plan,
 	needsJobs: boolean,
-	billedMore: boolean
+	billedMore: boolean,
+	isPaidUpgrade: boolean
 ) {
+	const replacesUpgrade =
+		!isPaidUpgrade && Boolean(server.billing?.pendingUpgradePlanId);
 	return {
+		// #277: the owner chose again, so the waiting trial upgrade is off.
+		...(replacesUpgrade ? { "billing.pendingUpgradePlanId": null } : {}),
 		// #218: the difference of a larger plan goes on the next invoice.
 		...(billedMore ? planDifferenceFields(server.billing) : {}),
 		pendingPlanId: needsJobs ? target.id : null,
@@ -327,6 +351,9 @@ async function applyPlanChange(
 	assertNotAdopted(server, "change plans");
 	assertNotPartnerSold(server, PARTNER_PLAN_FIXED);
 	const serverId = server._id.toString();
+	if (options.skipBilling) {
+		assertUpgradeWaiting(server, targetPlanId);
+	}
 	if (
 		server.desiredState === "deleted" ||
 		!PLAN_CHANGEABLE.has(server.status)
@@ -380,7 +407,13 @@ async function applyPlanChange(
 	const saved =
 		(await deps.store.update(serverId, {
 			$set: {
-				...changedPlanSet(server, target, needsJobs, raises && billingUpdated),
+				...changedPlanSet(
+					server,
+					target,
+					needsJobs,
+					raises && billingUpdated,
+					options.skipBilling === true
+				),
 				...keptVolumeSet(server, dataDiskGb, keepsLargerVolume),
 				...(extraStorageGb === currentExtraGb
 					? {}

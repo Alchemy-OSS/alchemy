@@ -2,6 +2,7 @@ import type { PolarClient } from "@alchemy/auth/lib/payments";
 import {
 	GameServer,
 	type GameServerDoc,
+	GONE_SERVER_STATUSES,
 } from "@alchemy/db/models/game-server.model";
 
 import { createLogger } from "../lib/logger";
@@ -78,43 +79,64 @@ export function trialUpgradePlan(
 }
 
 /**
- * Record the Polar ids of a verified payment on the server. A listed
- * upgrade checkout binds only while no other subscription is bound (two
- * paid checkouts racing): it leaves the list and, during the trial, sets
- * the plan it paid for. Returns false when it lost; the loser is handled
- * by `endDuplicateUpgrade`.
+ * How a payment was recorded: `bound`, `lost` (another subscription already
+ * pays for the server) or `gone` (the server was deleted meanwhile).
+ */
+export type BindResult = "bound" | "gone" | "lost";
+
+/**
+ * Record the Polar ids of a verified payment on the server, unless it was
+ * deleted since it was read (#265). A listed upgrade checkout binds only
+ * while no other subscription is bound (two paid checkouts racing): it
+ * leaves the list and, during the trial, sets the plan it paid for. One
+ * that lost is handled by `endDuplicateUpgrade`.
  */
 export async function bindPayment(
 	polar: PolarClient | null,
 	server: GameServerDoc,
 	input: PaymentEvent
-): Promise<boolean> {
+): Promise<BindResult> {
 	const set = paymentBindingFields(input);
+	const { subscriptionId } = input;
+	const paidBy = subscriptionId
+		? { $addToSet: { "billing.paidSubscriptionIds": subscriptionId } }
+		: {};
+	const filter: Record<string, unknown> = {
+		_id: server._id,
+		status: { $nin: GONE_SERVER_STATUSES },
+	};
 	const listed = listedUpgradeCheckout(server, input.checkoutId);
 	if (!listed) {
-		if (Object.keys(set).length > 0) {
-			await GameServer.updateOne({ _id: server._id }, { $set: set }).exec();
+		if (Object.keys(set).length === 0) {
+			return "bound";
 		}
-		return true;
+		const saved = await GameServer.updateOne(filter, {
+			...paidBy,
+			$set: set,
+		}).exec();
+		return saved.matchedCount > 0 ? "bound" : "gone";
 	}
-	const filter: Record<string, unknown> = { _id: server._id };
-	if (input.subscriptionId) {
-		filter["billing.subscriptionId"] = { $in: [null, input.subscriptionId] };
+	if (subscriptionId) {
+		filter["billing.subscriptionId"] = { $in: [null, subscriptionId] };
 	}
 	if (server.trial?.active) {
 		filter["trial.active"] = true;
 		set["trial.upgradePlanId"] = listed.planId;
 	}
 	const result = await GameServer.updateOne(filter, {
+		...paidBy,
 		$pull: { "billing.upgradeCheckouts": { checkoutId: listed.checkoutId } },
 		$set: set,
 	}).exec();
 	if (result.matchedCount > 0) {
-		return true;
+		return "bound";
 	}
 	const fresh = await GameServer.findById(server._id).exec();
+	if (fresh && GONE_SERVER_STATUSES.includes(fresh.status)) {
+		return "gone";
+	}
 	await endDuplicateUpgrade(polar, fresh ?? server, input);
-	return false;
+	return "lost";
 }
 
 /**

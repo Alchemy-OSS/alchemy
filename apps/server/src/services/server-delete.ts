@@ -221,7 +221,8 @@ export async function requestServerDeletion(
 		return await claimMissed(serverId, server);
 	}
 	try {
-		await billing.cancel(server);
+		// #265: as claimed, with a payment bound since the server was read.
+		await billing.cancel(claimed);
 		await endPlanAddons(deps, server, extras, meterOptions);
 		deps.bus.publishPublicStatusChange([server.subdomain]);
 		await queue.cancelQueued(serverId, "Server deleted");

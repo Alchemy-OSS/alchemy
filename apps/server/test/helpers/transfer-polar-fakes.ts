@@ -59,9 +59,11 @@ export const SPARK_CENTS = planInLocation(
 export interface FakeOrder {
 	/** The checkout of a subscription's first order; null on renewals. */
 	checkoutId: string | null;
+	createdAt?: Date;
 	id: string;
 	netAmount: number;
 	refundedAmount: number;
+	status?: string;
 	subscriptionId: string;
 }
 

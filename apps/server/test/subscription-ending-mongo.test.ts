@@ -12,6 +12,7 @@ import {
 	billedApp,
 	paid,
 	paidOrder,
+	polarState,
 	resetPolar,
 	stored,
 	type TestApp,
@@ -118,6 +119,52 @@ describe("a subscription canceled at the end of its period", () => {
 				"cancelAtPeriodEnd"
 			);
 		}
+	});
+
+	itMongo("a late event does not undo the end (#268)", async () => {
+		const { owner, server, t } = await subscribed();
+		await send(t, server, "onSubscriptionCanceled", {
+			cancelAtPeriodEnd: true,
+		});
+		// Sent before the cancellation, delivered after it.
+		polarState.subscription = { cancelAtPeriodEnd: true };
+		for (const event of [
+			"onSubscriptionUncanceled",
+			"onSubscriptionUpdated",
+			"onSubscriptionActive",
+		] as const) {
+			await send(t, server, event);
+			expect((await billingOf(t, owner, server)).cancelAtPeriodEnd).toBe(true);
+		}
+		expect(
+			await ActivityLog.countDocuments({ type: "billing.uncanceled" })
+		).toBe(0);
+	});
+
+	itMongo("a late cancellation does not undo a resume (#268)", async () => {
+		const { owner, server, t } = await subscribed();
+		polarState.subscription = { cancelAtPeriodEnd: false };
+		await send(t, server, "onSubscriptionCanceled", {
+			cancelAtPeriodEnd: true,
+		});
+		expect(await billingOf(t, owner, server)).not.toHaveProperty(
+			"cancelAtPeriodEnd"
+		);
+		expect(await ActivityLog.countDocuments({ type: "billing.canceled" })).toBe(
+			0
+		);
+	});
+
+	itMongo("an unanswered lookup changes nothing and is retried", async () => {
+		const { owner, server, t } = await subscribed();
+		await send(t, server, "onSubscriptionCanceled", {
+			cancelAtPeriodEnd: true,
+		});
+		polarState.lookupFails = true;
+		await expect(send(t, server, "onSubscriptionUncanceled")).rejects.toThrow(
+			"polar is down"
+		);
+		expect((await billingOf(t, owner, server)).cancelAtPeriodEnd).toBe(true);
 	});
 
 	itMongo("a new subscription does not inherit the end", async () => {

@@ -10,6 +10,11 @@ import { createLogger } from "../lib/logger";
 import { waitWithLease } from "../lib/server-action-lock";
 import { logActivity } from "../services/activity";
 import type { AppDeps } from "../types";
+import {
+	type CheckoutOrder,
+	checkoutOrder,
+	refundRest,
+} from "./checkout-refund";
 import { TRANSFER_METADATA_KIND } from "./transfer-checkout";
 import {
 	revokeSubscription,
@@ -30,19 +35,10 @@ export interface TransferPaymentEvent {
 	customerId: string | null;
 	externalCustomerId: string | null;
 	/** The paid order of an `order.paid` event (refunded if it is the orphan's first). */
-	order?: TransferOrder | null;
+	order?: CheckoutOrder | null;
 	serverId: string | null;
 	subscriptionId: string | null;
 	transferId: string | null;
-}
-
-/** What an orphan refund reads of a Polar order. */
-interface TransferOrder {
-	/** Set on the first order of a checkout only (null on renewals). */
-	checkoutId?: string | null;
-	id: string;
-	netAmount: number;
-	refundedAmount?: number;
 }
 
 function stringOf(key: string, ...sources: Metadata[]): string | null {
@@ -108,28 +104,6 @@ export function transferPaymentAction(input: {
 }
 
 /**
- * The first order of the checkout that opened the subscription (the one
- * payment an orphan refund gives back), as Polar shows it now.
- */
-async function checkoutOrder(
-	polar: PolarClient,
-	event: TransferPaymentEvent
-): Promise<TransferOrder | null> {
-	const { checkoutId, subscriptionId } = event;
-	if (!(checkoutId && subscriptionId)) {
-		return null;
-	}
-	const page = await polar.orders.list({ limit: 10, subscriptionId });
-	const listed = page.result.items.find(
-		(order) => order.checkoutId === checkoutId
-	);
-	if (listed) {
-		return listed;
-	}
-	return event.order?.checkoutId === checkoutId ? event.order : null;
-}
-
-/**
  * Refund a transfer subscription that never paid for a server, then
  * revoke it. Security HIGH: only its checkout's own first order is
  * refunded, never a later one (a renewal or a usage invoice). Safe to
@@ -151,18 +125,13 @@ export async function refundTransferPayment(
 		60_000,
 		async () => {
 			const order = await checkoutOrder(polar, event);
-			const left = order ? order.netAmount - (order.refundedAmount ?? 0) : 0;
-			if (order && left > 0) {
-				await polar.refunds.create({
-					amount: left,
-					comment: "Payment for a server handover that did not happen",
-					orderId: order.id,
-					reason: "customer_request",
-					revokeBenefits: false,
-				});
-			}
+			const refunded = await refundRest(
+				polar,
+				order,
+				"Payment for a server handover that did not happen"
+			);
 			await revokeSubscription(polar, subscriptionId);
-			return Math.max(0, left);
+			return refunded;
 		}
 	);
 }

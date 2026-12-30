@@ -96,6 +96,12 @@ export interface GameServerBillingReview {
 	endingSubscriptionId?: string | null;
 	/** #117: the hours of a Flex server paid from credit; null / absent otherwise. */
 	flex?: GameServerFlex | null;
+	/**
+	 * #265: every subscription that ever paid for the server's plan. It stays
+	 * when `subscriptionId` is cleared, so a late event of one is never taken
+	 * for a payment that bought nothing (which is refunded).
+	 */
+	paidSubscriptionIds?: string[];
 	/** #218: a plan change that is not invoiced yet; null / absent: none. */
 	planDifference?: PlanDifference | null;
 	/** Issue #107: refunded Polar orders the account webhook was told about. */
@@ -185,6 +191,7 @@ export const gameServerBillingReviewPaths = {
 	canceledSubscriptionId: { type: String },
 	endingSubscriptionId: { type: String },
 	flex: { default: null, type: Schema.Types.Mixed },
+	paidSubscriptionIds: { default: undefined, type: [String] },
 	planDifference: { type: Schema.Types.Mixed },
 	refundedOrderIds: { default: undefined, type: [String] },
 	rejectedSubscriptionIds: { default: undefined, type: [String] },

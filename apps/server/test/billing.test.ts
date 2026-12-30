@@ -309,34 +309,6 @@ describe("billing (mongo)", () => {
 		}
 	);
 
-	itMongo(
-		"payment for a server deleted before checkout completed revokes it",
-		async () => {
-			calls.length = 0;
-			const { billing } = makeBilling();
-			const handlers = billing.webhookHandlers();
-			const server = await pendingServer({
-				billing: { checkoutId: "chk_1", mode: "subscription" },
-				deletedAt: new Date(),
-				status: "deleted",
-			});
-			await handlers.onOrderPaid?.({
-				data: {
-					checkoutId: "chk_1",
-					customer: { externalId: "user-9" },
-					customerId: "cus_1",
-					metadata: { serverId: server._id.toString() },
-					productId: "prod_ember",
-					subscriptionId: "sub_late",
-				},
-			} as never);
-			expect(calls).toContainEqual({
-				args: { id: "sub_late" },
-				method: "subscriptions.revoke",
-			});
-		}
-	);
-
 	itMongo("delete revokes the subscription", async () => {
 		calls.length = 0;
 		const { billing } = makeBilling();

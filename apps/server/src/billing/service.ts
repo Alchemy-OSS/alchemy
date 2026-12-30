@@ -33,13 +33,10 @@ import {
 import { withServerId } from "./checkout-url";
 import { type FirstPaymentDeps, queueFirstDeploy } from "./first-payment";
 import { lapseIsStale } from "./lapse-order";
+import { revokeOrphan, settleGonePayment } from "./orphan-payment";
 import { assertCheckoutReplaceable, partnerCheckout } from "./partner-checkout";
 import { type PaymentEvent, verifyBinding } from "./payment-binding";
-import {
-	endPlanSubscription,
-	notePlanDifference,
-	planDifferenceWaits,
-} from "./plan-difference";
+import { endPlanSubscription, notePlanDifference } from "./plan-difference";
 import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
@@ -593,22 +590,18 @@ export class BillingService {
 			await handleRejectedPayment(this.options, server, input);
 			return;
 		}
-		if (server.status === "deleted" || server.status === "deleting") {
-			// Money review #4: a usage subscription the deleted server was
-			// bound to ends at the period end (its final usage is invoiced),
-			// like one whose plan change waits for its invoice (#218); only a
-			// checkout paid after the delete is an orphan.
-			const boundBefore =
-				(server.billing?.mode === "usage" ||
-					planDifferenceWaits(server.billing)) &&
-				Boolean(input.subscriptionId) &&
-				server.billing.subscriptionId === input.subscriptionId;
-			if (!boundBefore) {
-				await this.revokeOrphan(server, input.subscriptionId ?? null);
-			}
+		if (await settleGonePayment(this.options, server, input)) {
 			return;
 		}
-		if (!(await bindPayment(this.options.polar, server, input))) {
+		const bound = await bindPayment(this.options.polar, server, input);
+		if (bound === "gone") {
+			// #265: deleted while this payment was being handled.
+			const gone = await this.options.store.findById(server._id.toString());
+			if (gone) {
+				await settleGonePayment(this.options, gone, input);
+			}
+		}
+		if (bound !== "bound") {
 			return;
 		}
 		if (await this.completeTrialUpgrade(server, input)) {
@@ -716,7 +709,7 @@ export class BillingService {
 			server.status === "deleting" ||
 			server.trial?.active
 		) {
-			await this.revokeOrphan(server, input.subscriptionId ?? null);
+			await revokeOrphan(this.options.polar, server, input.subscriptionId);
 			return;
 		}
 		const alreadyOn =
@@ -900,7 +893,7 @@ export class BillingService {
 					serverId: metadataServerId(sub.metadata),
 					subscriptionId: sub.id,
 				});
-				await recordEnding(sub);
+				await recordEnding(this.options.polar, sub);
 				await settleRecoveredSubscription(this.unpaid, sub.id);
 			},
 			onSubscriptionCanceled: async (payload) => {
@@ -910,9 +903,12 @@ export class BillingService {
 					return;
 				}
 				// Every server bound to it (money review #4: shared in usage billing).
-				await recordEnding(sub, {
+				const ends = await recordEnding(this.options.polar, sub, {
 					"billing.currentPeriodEnd": sub.currentPeriodEnd,
 				});
+				if (sub.cancelAtPeriodEnd && !ends) {
+					return; // #268: a late event, the plan was resumed since.
+				}
 				if (sub.cancelAtPeriodEnd) {
 					await this.options.hostRenews?.(server, false);
 				}
@@ -936,8 +932,8 @@ export class BillingService {
 			onSubscriptionUncanceled: async (payload) => {
 				const sub = payload.data;
 				const server = await boundServer(sub.id);
-				if (server) {
-					await recordEnding(sub);
+				// #268: a late event of a plan that was canceled again is no resume.
+				if (server && !(await recordEnding(this.options.polar, sub))) {
 					await this.options.hostRenews?.(server, true);
 					await logActivity({
 						message: "Subscription renewed",
@@ -972,7 +968,7 @@ export class BillingService {
 						serverId,
 						subscriptionId: sub.id,
 					});
-					await recordEnding(sub);
+					await recordEnding(this.options.polar, sub);
 					// Active again = its open orders are paid (Polar re-checked).
 					await settleRecoveredSubscription(this.unpaid, sub.id);
 				}
@@ -1206,36 +1202,6 @@ export class BillingService {
 				subscriptionId,
 			});
 			throw error;
-		}
-	}
-
-	/** A paid checkout for a server deleted before payment: revoke the orphan subscription. */
-	private async revokeOrphan(
-		server: GameServerDoc,
-		subscriptionId: string | null
-	): Promise<void> {
-		log.warn("payment for deleted server", {
-			serverId: server._id.toString(),
-			subscriptionId,
-		});
-		const { polar } = this.options;
-		if (!(polar && subscriptionId)) {
-			return;
-		}
-		try {
-			await polar.subscriptions.revoke({ id: subscriptionId });
-			await logActivity({
-				message: "Subscription revoked: server was deleted before payment",
-				metadata: { subscriptionId },
-				serverId: server._id.toString(),
-				type: "billing.revoked",
-			});
-		} catch (error) {
-			// Duplicate webhooks revoke again; Polar answers 4xx (the retry
-			// queue then finds it ended).
-			const serverId = server._id.toString();
-			const what = "orphan subscription revoke failed";
-			await revokeLater(what, { error, serverId, subscriptionId });
 		}
 	}
 

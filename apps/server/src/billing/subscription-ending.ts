@@ -1,3 +1,4 @@
+import type { PolarClient } from "@alchemy/auth/lib/payments";
 import {
 	GameServer,
 	type GameServerDoc,
@@ -12,27 +13,55 @@ interface EndingSubscription {
 }
 
 /**
+ * Whether the subscription ends with its period. Polar's events come late
+ * and out of order (#268), so one that disagrees with what is stored is
+ * checked with Polar, whose answer counts. A failed lookup throws: Polar
+ * sends the event again.
+ */
+async function endsWithPeriod(
+	polar: PolarClient | null,
+	subscription: EndingSubscription
+): Promise<{ changed: boolean; ends: boolean }> {
+	const { id } = subscription;
+	const said = Boolean(subscription.cancelAtPeriodEnd);
+	const changed = Boolean(
+		await GameServer.exists({
+			"billing.endingSubscriptionId": said ? { $ne: id } : id,
+			"billing.subscriptionId": id,
+		}).exec()
+	);
+	if (!(changed && polar)) {
+		return { changed, ends: said };
+	}
+	const live = await polar.subscriptions.get({ id });
+	return { changed, ends: live.cancelAtPeriodEnd ?? said };
+}
+
+/**
  * Issue #165: remembers on every server bound to the subscription whether
  * it ends with the current period, so the panel says "ends" and not
- * "renews". Taken from the event itself: Polar also sends
- * `subscription.updated` with status "active" for a cancellation, so an
- * active subscription alone does not mean that it renews. `fields` are
- * saved in the same write.
+ * "renews", and returns it. Polar also sends `subscription.updated` with
+ * status "active" for a cancellation, so an active subscription alone does
+ * not mean that it renews. `fields` are saved in the same write. An event
+ * that changes nothing leaves the end alone: another one may be setting it.
  */
 export async function recordEnding(
+	polar: PolarClient | null,
 	subscription: EndingSubscription,
 	fields: Record<string, unknown> = {}
-): Promise<void> {
-	const set: Record<string, unknown> = {
-		...fields,
-		"billing.endingSubscriptionId": subscription.cancelAtPeriodEnd
-			? subscription.id
-			: null,
-	};
-	await GameServer.updateMany(
-		{ "billing.subscriptionId": subscription.id },
-		{ $set: set }
-	).exec();
+): Promise<boolean> {
+	const { changed, ends } = await endsWithPeriod(polar, subscription);
+	const set: Record<string, unknown> = { ...fields };
+	if (changed) {
+		set["billing.endingSubscriptionId"] = ends ? subscription.id : null;
+	}
+	if (Object.keys(set).length > 0) {
+		await GameServer.updateMany(
+			{ "billing.subscriptionId": subscription.id },
+			{ $set: set }
+		).exec();
+	}
+	return ends;
 }
 
 /**

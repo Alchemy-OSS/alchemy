@@ -7,7 +7,7 @@ import { ApiHttpError } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
-import { changeServerPlan } from "./plan-change";
+import { changeServerPlan, UPGRADE_REPLACED } from "./plan-change";
 
 /**
  * Paid trial upgrades: end the trial and move the server to the paid
@@ -34,18 +34,26 @@ async function applyUpgradePlan(
 	planId: string
 ): Promise<boolean> {
 	const serverId = server._id.toString();
+	// #277: never clears the upgrade of another plan.
+	const finish = () =>
+		deps.store.update(
+			serverId,
+			{ $set: { "billing.pendingUpgradePlanId": null } },
+			{ "billing.pendingUpgradePlanId": planId }
+		);
 	try {
 		if (server.planId !== planId) {
 			await changeServerPlan(deps, server, planId, server.userId, {
 				skipBilling: true,
 			});
 		}
-		await deps.store.update(serverId, {
-			$set: { "billing.pendingUpgradePlanId": null },
-		});
+		await finish();
 		return true;
 	} catch (error) {
 		const code = error instanceof ApiHttpError ? error.code : null;
+		if (code === UPGRADE_REPLACED) {
+			return true;
+		}
 		const permanent = code !== null && PERMANENT_UPGRADE_ERRORS.has(code);
 		log.warn("paid trial upgrade: plan change failed", {
 			error: errorMessage(error),
@@ -53,10 +61,8 @@ async function applyUpgradePlan(
 			planId,
 			serverId,
 		});
-		await deps.store.update(serverId, {
-			$set: { "billing.pendingUpgradePlanId": permanent ? null : planId },
-		});
-		if (permanent) {
+		// Else it stays recorded (`applyPaidTrialUpgrade`) for the next sweep.
+		if (permanent && (await finish())) {
 			await logActivity({
 				message: `The paid upgrade could not move the server to the ${getPlan(planId)?.name ?? planId} plan: ${errorMessage(error)}. Change the plan from the server settings.`,
 				metadata: { code, planId },
