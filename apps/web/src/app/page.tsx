@@ -149,10 +149,12 @@ export default async function Home() {
 						className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
 					/>
 				</a>
+				{/* Sizes in em, not ch: the headline then breaks into the same number
+				    of lines before and after its font arrives, and nothing below jumps. */}
 				<h1
 					className={cn(
 						DISPLAY_H1,
-						"max-w-[13ch] xl:text-[length:clamp(48px,4.4vw,64px)]"
+						"max-w-[9.2em] max-sm:text-[length:min(40px,calc((100vw-2rem)/9))] xl:text-[length:clamp(48px,4.4vw,62px)]"
 					)}
 				>
 					{/* Hyphenated words stay whole: never "Open-" / "source". */}
