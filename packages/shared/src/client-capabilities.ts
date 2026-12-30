@@ -34,6 +34,11 @@ export const CLIENT_CAPABILITIES = [
 	"regions-azure",
 	/** Parses the v9 plan ids (`small`, `medium-plus`, ...). */
 	"plans-v9",
+	/**
+	 * Follows long work: a `202` with a task is read until the task ends
+	 * (`./long-tasks`).
+	 */
+	"long-tasks",
 ] as const;
 export type ClientCapability = (typeof CLIENT_CAPABILITIES)[number];
 

@@ -17,7 +17,6 @@
   "apps/server/src/notifications/notifier.ts": 595,
   "apps/server/src/provisioner/drivers/alchemy.ts": 572,
   "apps/server/src/provisioner/worker.ts": 1194,
-  "apps/server/src/routes/game-content.ts": 797,
   "apps/server/src/routes/servers.ts": 1183,
   "apps/server/src/routes/waker.ts": 632,
   "apps/server/src/scheduler/scheduler.ts": 571,

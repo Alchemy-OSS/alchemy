@@ -22,6 +22,12 @@ import {
 } from "@alchemy/shared/client-errors";
 import { GAMES } from "@alchemy/shared/games";
 import {
+	followLongTask,
+	type LongTask,
+	longTasksPath,
+	startedLongTask,
+} from "@alchemy/shared/long-tasks";
+import {
 	hasPermission,
 	type Permission,
 	serverAccess,
@@ -127,7 +133,49 @@ async function apiRequest(
 	if (!response.ok) {
 		throw apiErrorFrom(response.status, text);
 	}
-	return text;
+	return response.status === 202
+		? await longTaskAnswer(response.status, text, init.signal)
+		: text;
+}
+
+/** Answers that no later reading can change: signed out, no access, gone. */
+const FINAL_STATUSES = new Set([401, 403, 404]);
+
+/**
+ * The end of work the API goes on with after a `202` (#150): what the
+ * request would have answered. Any other `202` answers with its own text.
+ */
+async function longTaskAnswer(
+	status: number,
+	text: string,
+	signal?: AbortSignal
+): Promise<string> {
+	const task = startedLongTask(status, parseJson(text));
+	if (!task) {
+		return text;
+	}
+	const answer = await followLongTask({
+		isFinal: (error) =>
+			error instanceof ApiRequestError && FINAL_STATUSES.has(error.status),
+		read: async () =>
+			JSON.parse(
+				await apiRequest(`/api${longTasksPath(task.serverId, task.id)}`)
+			) as { tasks: LongTask[] },
+		signal,
+		taskId: task.id,
+	});
+	if (answer.status >= 400) {
+		throw apiErrorFrom(answer.status, answer.body);
+	}
+	return answer.body;
+}
+
+function parseJson(text: string): unknown {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
 }
 
 /** The `ApiRequestError` for a non-2xx response with body `text`. */

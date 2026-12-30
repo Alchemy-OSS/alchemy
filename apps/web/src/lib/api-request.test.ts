@@ -211,3 +211,51 @@ describe("what a call sends", () => {
 		expect(key).not.toBe(newIdempotencyKey());
 	});
 });
+
+describe("long work (#150)", () => {
+	const TASK_ID = "a".repeat(24);
+
+	/** A 202 for the change, then the task with `answer`. */
+	const longWork = (status: number, body: unknown): Sent[] => {
+		let calls = 0;
+		return answer(() => {
+			calls += 1;
+			return calls === 1
+				? Response.json(
+						{ longTask: { id: TASK_ID, serverId: "s1" } },
+						{ status: 202 }
+					)
+				: Response.json({
+						tasks: [
+							{
+								answer: { body: JSON.stringify(body), status },
+								error: null,
+								finishedAt: null,
+								id: TASK_ID,
+								startedAt: "2026-12-30T00:00:00.000Z",
+								status: status < 400 ? "done" : "failed",
+								title: "Extracting world.zip",
+							},
+						],
+					});
+		});
+	};
+
+	test("a 202 is followed until the work ends", async () => {
+		const sent = longWork(200, { ok: true });
+		expect(await api.files.extract("s1", "world.zip", "")).toEqual({
+			ok: true,
+		});
+		expect(sent).toHaveLength(2);
+		expect(sent[1]?.url).toContain(`/api/servers/s1/tasks?task=${TASK_ID}`);
+	}, 10_000);
+
+	test("work that fails later fails like the request would have", async () => {
+		longWork(413, {
+			error: { code: "too_large", message: "The archive is too large" },
+		});
+		const error = await failure(api.files.extract("s1", "world.zip", ""));
+		expect(error.status).toBe(413);
+		expect(error.code).toBe("too_large");
+	}, 10_000);
+});

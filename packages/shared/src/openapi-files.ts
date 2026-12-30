@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { FileListResponseSchema } from "./api";
+import { LongTasksQuerySchema, LongTasksResponseSchema } from "./long-tasks-dto";
 import {
 	type ApiRoute,
 	Ok,
@@ -12,6 +13,20 @@ import { SftpServerInfoDtoSchema } from "./sftp";
 
 /** File manager routes and the SFTP details of a server, in table order. */
 export const FILE_ROUTES: readonly ApiRoute[] = [
+	route({
+		access: "member",
+		agent: {
+			deny: "Follows a request that answered 202 to the panel; an agent's own request answers with the result.",
+		},
+		auth: "user",
+		method: "GET",
+		path: `${S}/tasks`,
+		query: LongTasksQuerySchema,
+		response: LongTasksResponseSchema,
+		since: "v7",
+		summary: "Long jobs that run or just ended",
+		tag: "Files",
+	}),
 	route({
 		access: "files.read",
 		auth: "user",

@@ -30,6 +30,7 @@ import { TRANSITIONAL_STATUSES } from "@/lib/server-status";
 import { isSigningOut, useSignOutEnded } from "@/lib/sign-out";
 import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { EulaBanner } from "./eula-banner";
+import { LongTasksBanner } from "./long-tasks-banner";
 import { PanelNavigationProvider } from "./navigation-guard";
 import { PanelCommands } from "./panel-commands";
 import { buildPanelValue, PanelContext } from "./panel-context";
@@ -226,6 +227,7 @@ export function ServerPanelShell({
 				<div className="space-y-4">
 					<PanelHeader />
 					<ConnectionBanner />
+					<LongTasksBanner />
 					<TrialBanner />
 					<EulaBanner />
 					<DiskBanner />

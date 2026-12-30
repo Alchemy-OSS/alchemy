@@ -25,8 +25,30 @@ route needs `files.write`.
 | POST | `/api/servers/:id/files/compress` | `{ paths, destination }` | `{ ok: true }` |
 | POST | `/api/servers/:id/files/extract` | `{ path, destination }` | `{ ok: true }` |
 | POST | `/api/servers/:id/files/pull` | `{ url, path }` | `{ ok: true }` |
+| GET | `/api/servers/:id/tasks` | | `{ tasks: LongTask[] }`, see [Long work](#long-work) |
 | POST | `/api/servers/:id/files/upload?path=<dir>` | `multipart/form-data`, field `files` (repeatable) | `{ ok: true, uploaded: string[] }` |
 | GET | `/api/servers/:id/files/download?path=` | | raw stream, `Content-Disposition: attachment` |
+
+## Long work
+
+Copying, compressing, extracting and pulling can take minutes, and so can a version,
+world or modpack change. The work runs on the server, so it finishes even when your
+connection ends.
+
+- **While it runs**, `GET /api/servers/:id/tasks` lists it, with everything that ended
+  in the last 15 minutes: `{ tasks: [{ id, title, status, startedAt, finishedAt, error }] }`.
+  `status` is `running`, `done` or `failed`.
+- **The same work twice** answers `409 task_running` until the first one ends. A server
+  has one version, world or modpack change at a time.
+- **A short answer instead of a long wait**: send the header
+  `X-Alchemy-Client-Capabilities: long-tasks`. Work that takes longer than about 15
+  seconds then answers `202` with `{ longTask: { id, serverId } }`. Read
+  `GET /api/servers/:id/tasks?task=<id>` until the status changes; `answer` holds the
+  `status` and `body` the request would have had, for the person who started it.
+
+Without that header the request waits for the result, and a proxy in between can end a
+request that takes longer than about 100 seconds. The work goes on, so look at the task
+list before you try again.
 
 ## FileEntry
 

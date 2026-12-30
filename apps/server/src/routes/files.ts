@@ -3,6 +3,7 @@ import {
 	FileSearchQuerySchema,
 	type FsSearchParams,
 } from "@alchemy/shared/file-search";
+import { LongTasksQuerySchema } from "@alchemy/shared/long-tasks-dto";
 import { FILE_CHUNK_BYTES } from "@alchemy/shared/protocol";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -14,11 +15,13 @@ import {
 	rpcErrorToHttp,
 	tooManyRequests,
 } from "../lib/errors";
+import { beginTask, longTask } from "../lib/long-task";
 import { urlForLog } from "../lib/redact";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { readJson, readQuery } from "../lib/validate";
 import { serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
+import { listServerTasks, workKey } from "../services/server-tasks";
 import { requireUser } from "../services/session";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
@@ -86,6 +89,18 @@ export function createFileRoutes(deps: AppDeps) {
 		deps.fastDl?.filesChanged(serverId);
 		return logActivity({ message, metadata, serverId, type, userId });
 	};
+
+	/** #150: long jobs that run or just ended, such as an extraction. */
+	app.get("/:id/tasks", async (c) => {
+		const { serverId } = await serverFor(c, null);
+		const { task } = readQuery(c, LongTasksQuerySchema);
+		return c.json({
+			tasks: await listServerTasks(serverId, {
+				taskId: task,
+				userId: c.var.user.id,
+			}),
+		});
+	});
 
 	app.get("/:id/files", async (c) => {
 		const { serverId } = await readable(c);
@@ -168,26 +183,35 @@ export function createFileRoutes(deps: AppDeps) {
 		return c.json({ ok: true });
 	});
 
-	app.post("/:id/files/copy", async (c) => {
-		const { serverId } = await writable(c);
-		const body = await readJson(
-			c,
-			z.object({ from: PathSchema.min(1), to: PathSchema.min(1) })
-		);
-		limitWrites(c.var.user.id);
-		extendRequestTimeout(c, COPY_DELETE_TIMEOUT_MS);
-		await hub.call(serverId, "fs.copy", body, {
-			timeoutMs: COPY_DELETE_TIMEOUT_MS,
-		});
-		await activity(
-			serverId,
-			c.var.user.id,
-			"files.copy",
-			`Copied ${body.from} to ${body.to}`,
-			body
-		);
-		return c.json({ ok: true });
-	});
+	app.post(
+		"/:id/files/copy",
+		longTask(async (c) => {
+			const { serverId } = await writable(c);
+			const body = await readJson(
+				c,
+				z.object({ from: PathSchema.min(1), to: PathSchema.min(1) })
+			);
+			limitWrites(c.var.user.id);
+			await beginTask(c, {
+				key: workKey(serverId, "copy", body.to),
+				serverId,
+				title: `Copying ${body.from}`,
+				userId: c.var.user.id,
+			});
+			extendRequestTimeout(c, COPY_DELETE_TIMEOUT_MS);
+			await hub.call(serverId, "fs.copy", body, {
+				timeoutMs: COPY_DELETE_TIMEOUT_MS,
+			});
+			await activity(
+				serverId,
+				c.var.user.id,
+				"files.copy",
+				`Copied ${body.from} to ${body.to}`,
+				body
+			);
+			return c.json({ ok: true });
+		})
+	);
 
 	app.post("/:id/files/delete", async (c) => {
 		const { serverId } = await writable(c);
@@ -233,75 +257,102 @@ export function createFileRoutes(deps: AppDeps) {
 		return c.json({ ok: true });
 	});
 
-	app.post("/:id/files/compress", async (c) => {
-		const { serverId } = await writable(c);
-		const body = await readJson(
-			c,
-			z.object({
-				destination: PathSchema.min(1),
-				paths: z.array(PathSchema.min(1)).min(1).max(1000),
-			})
-		);
-		limitWrites(c.var.user.id);
-		extendRequestTimeout(c, rpcTimeoutFor("fs.compress"));
-		await hub.call(serverId, "fs.compress", body);
-		await activity(
-			serverId,
-			c.var.user.id,
-			"files.compress",
-			`Compressed ${body.paths.length} item(s) into ${body.destination}`,
-			{
-				destination: body.destination,
-			}
-		);
-		return c.json({ ok: true });
-	});
+	app.post(
+		"/:id/files/compress",
+		longTask(async (c) => {
+			const { serverId } = await writable(c);
+			const body = await readJson(
+				c,
+				z.object({
+					destination: PathSchema.min(1),
+					paths: z.array(PathSchema.min(1)).min(1).max(1000),
+				})
+			);
+			limitWrites(c.var.user.id);
+			await beginTask(c, {
+				key: workKey(serverId, "compress", body.destination),
+				serverId,
+				title: `Compressing into ${body.destination}`,
+				userId: c.var.user.id,
+			});
+			extendRequestTimeout(c, rpcTimeoutFor("fs.compress"));
+			await hub.call(serverId, "fs.compress", body);
+			await activity(
+				serverId,
+				c.var.user.id,
+				"files.compress",
+				`Compressed ${body.paths.length} item(s) into ${body.destination}`,
+				{
+					destination: body.destination,
+				}
+			);
+			return c.json({ ok: true });
+		})
+	);
 
-	app.post("/:id/files/extract", async (c) => {
-		const { serverId } = await writable(c);
-		const body = await readJson(
-			c,
-			z.object({ destination: PathSchema, path: PathSchema.min(1) })
-		);
-		limitWrites(c.var.user.id);
-		extendRequestTimeout(c, rpcTimeoutFor("fs.extract"));
-		await hub.call(serverId, "fs.extract", body);
-		await activity(
-			serverId,
-			c.var.user.id,
-			"files.extract",
-			`Extracted ${body.path} into ${body.destination || "/"}`,
-			body
-		);
-		return c.json({ ok: true });
-	});
+	app.post(
+		"/:id/files/extract",
+		longTask(async (c) => {
+			const { serverId } = await writable(c);
+			const body = await readJson(
+				c,
+				z.object({ destination: PathSchema, path: PathSchema.min(1) })
+			);
+			limitWrites(c.var.user.id);
+			await beginTask(c, {
+				key: workKey(serverId, "extract", body.path, body.destination),
+				serverId,
+				title: `Extracting ${body.path}`,
+				userId: c.var.user.id,
+			});
+			extendRequestTimeout(c, rpcTimeoutFor("fs.extract"));
+			await hub.call(serverId, "fs.extract", body);
+			await activity(
+				serverId,
+				c.var.user.id,
+				"files.extract",
+				`Extracted ${body.path} into ${body.destination || "/"}`,
+				body
+			);
+			return c.json({ ok: true });
+		})
+	);
 
-	app.post("/:id/files/pull", async (c) => {
-		const { serverId } = await writable(c);
-		const body = await readJson(
-			c,
-			z.object({
-				path: PathSchema.min(1),
-				url: z
-					.string()
-					.url()
-					.refine((u) => HTTP_URL.test(u), "Only http(s) URLs are allowed"),
-			})
-		);
-		limitWrites(c.var.user.id);
-		extendRequestTimeout(c, rpcTimeoutFor("fs.pull"));
-		await hub.call(serverId, "fs.pull", body);
-		// #70: every member reads the log; a login or signature stays out.
-		const source = urlForLog(body.url);
-		await activity(
-			serverId,
-			c.var.user.id,
-			"files.pull",
-			`Downloaded ${source} to ${body.path}`,
-			{ path: body.path, url: source }
-		);
-		return c.json({ ok: true });
-	});
+	app.post(
+		"/:id/files/pull",
+		longTask(async (c) => {
+			const { serverId } = await writable(c);
+			const body = await readJson(
+				c,
+				z.object({
+					path: PathSchema.min(1),
+					url: z
+						.string()
+						.url()
+						.refine((u) => HTTP_URL.test(u), "Only http(s) URLs are allowed"),
+				})
+			);
+			limitWrites(c.var.user.id);
+			await beginTask(c, {
+				key: workKey(serverId, "pull", body.path, body.url),
+				serverId,
+				title: `Downloading ${urlForLog(body.url)}`,
+				userId: c.var.user.id,
+			});
+			extendRequestTimeout(c, rpcTimeoutFor("fs.pull"));
+			await hub.call(serverId, "fs.pull", body);
+			// #70: every member reads the log; a login or signature stays out.
+			const source = urlForLog(body.url);
+			await activity(
+				serverId,
+				c.var.user.id,
+				"files.pull",
+				`Downloaded ${source} to ${body.path}`,
+				{ path: body.path, url: source }
+			);
+			return c.json({ ok: true });
+		})
+	);
 
 	app.post("/:id/files/upload", async (c) => {
 		const { serverId } = await writable(c);

@@ -8,11 +8,19 @@ import {
 	NETWORK_ERROR_CODE,
 	NETWORK_ERROR_TEXT,
 } from "@alchemy/shared/client-errors";
+import {
+	followLongTask,
+	type LongTask,
+	type LongTaskStarted,
+	longTasksPath,
+	startedLongTask,
+} from "@alchemy/shared/long-tasks";
 import { REQUEST_ID_HEADER } from "@alchemy/shared/tracing";
 
 import { confirmedAfter } from "./confirm-identity";
 import { dropEarlyResponses, takeEarlyResponse } from "./early-responses";
 import { recordApiFailure } from "./error-report";
+import { noteFollowedTask } from "./followed-tasks";
 
 export const SERVER_URL =
 	process.env.NEXT_PUBLIC_SERVER_URL ?? "http://localhost:3000";
@@ -94,6 +102,32 @@ export function apiRequestTarget(
 	};
 }
 
+/** Answers that no later reading can change: signed out, no access, gone. */
+const FINAL_STATUSES = new Set([401, 403, 404]);
+
+/**
+ * The end of work the API goes on with after a `202` (#150): what the
+ * request would have answered, however long it takes.
+ */
+async function longTaskAnswer<T>(
+	{ id, serverId }: LongTaskStarted["longTask"],
+	signal?: AbortSignal | null
+): Promise<T> {
+	noteFollowedTask(id);
+	const { body, status } = await followLongTask({
+		isFinal: (error) =>
+			error instanceof ApiRequestError && FINAL_STATUSES.has(error.status),
+		read: () =>
+			send<{ tasks: LongTask[] }>("GET", longTasksPath(serverId, id)),
+		signal,
+		taskId: id,
+	});
+	if (status >= 400) {
+		throw apiErrorFromBody(status, body);
+	}
+	return (body ? JSON.parse(body) : undefined) as T;
+}
+
 async function send<T>(
 	method: string,
 	path: string,
@@ -149,7 +183,9 @@ async function send<T>(
 	if (res.status === 204) {
 		return undefined as T;
 	}
-	return (await res.json()) as T;
+	const answer = await res.json();
+	const task = startedLongTask(res.status, answer);
+	return task ? await longTaskAnswer<T>(task, init?.signal) : (answer as T);
 }
 
 /**
