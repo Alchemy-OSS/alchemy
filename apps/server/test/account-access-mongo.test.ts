@@ -179,11 +179,7 @@ describe("a canceled deletion takes no access away (#224)", () => {
 		const app = createTestApp();
 		const { asking, user } = await accountWithAccess(app, "changed-mind");
 		await askWithFailures(app, user, asking);
-		const canceled = await app.request(
-			user,
-			"DELETE",
-			"/api/account/deletion"
-		);
+		const canceled = await app.request(user, "DELETE", "/api/account/deletion");
 		expect(canceled.status).toBe(200);
 		const before = await accessLeft(user);
 		expect(before).toMatchObject({ keys: 1, sftp: 1 });
