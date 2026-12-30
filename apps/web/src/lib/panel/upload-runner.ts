@@ -53,7 +53,6 @@ export class UploadRunner {
 	#cancelResume: (() => void) | null = null;
 	#items: UploadItem[] = [];
 	readonly #options: UploadRunnerOptions;
-	#paused = false;
 	#running = 0;
 	readonly #touchedDirs = new Set<string>();
 
@@ -128,7 +127,7 @@ export class UploadRunner {
 	}
 
 	#pump(): void {
-		while (!this.#paused && this.#running < CONCURRENCY) {
+		while (this.#cancelResume === null && this.#running < CONCURRENCY) {
 			const next = this.#items.find((item) => item.status === "queued");
 			if (!next) {
 				break;
@@ -168,7 +167,6 @@ export class UploadRunner {
 
 	/** The newest answer decides: it knows best how long the wait still is. */
 	#pause(seconds: number): void {
-		this.#paused = true;
 		this.#cancelResume?.();
 		this.#cancelResume = this.#options.later(
 			() => this.#resume(),
@@ -179,7 +177,6 @@ export class UploadRunner {
 	#resume(): void {
 		this.#cancelResume?.();
 		this.#cancelResume = null;
-		this.#paused = false;
 		this.#pump();
 	}
 

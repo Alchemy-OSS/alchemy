@@ -73,7 +73,6 @@ describe("writeTextFile", () => {
 	test("refuses when the file was changed or deleted since", async () => {
 		for (const now of ["changed by the game", null]) {
 			const { file, hub, written } = fakeServer(now);
-			// biome-ignore lint/performance/noAwaitInLoops: one case after another.
 			const code = await codeOf(
 				writeTextFile(hub, "s1", {
 					content: "mine",

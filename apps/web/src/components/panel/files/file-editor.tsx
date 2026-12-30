@@ -133,12 +133,12 @@ function TextEditor({
 	const file = useSaveFile(serverId, path, revision);
 	const { save: saveFile } = file;
 	const save = useCallback(
-		async (overwrite = false) => {
+		async (replace = false) => {
 			if (saving || !canWrite) {
 				return;
 			}
 			setSaving(true);
-			if (await saveFile(content, { overwrite })) {
+			if (await saveFile(content, { overwrite: replace })) {
 				setOriginal(content);
 			}
 			setSaving(false);

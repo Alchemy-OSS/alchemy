@@ -68,7 +68,7 @@
   "apps/web/src/components/panel/console/console-tab.tsx": 731,
   "apps/web/src/components/panel/files/file-manager.tsx": 1017,
   "apps/web/src/components/panel/players/players-tab.tsx": 963,
-  "apps/web/src/components/panel/schedules/schedule-editor.tsx": 614,
+  "apps/web/src/components/panel/schedules/schedule-editor.tsx": 527,
   "apps/web/src/components/panel/schedules/schedules-tab.tsx": 638,
   "apps/web/src/components/panel/settings/members-card.tsx": 531,
   "apps/web/src/components/panel/settings/notifications-card.tsx": 716,

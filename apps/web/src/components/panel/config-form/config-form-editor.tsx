@@ -246,7 +246,7 @@ export function ConfigFormEditor({
 	const file = useSaveFile(serverId, path, revision);
 	const { save: saveFile } = file;
 	const save = useCallback(
-		async (overwrite = false) => {
+		async (replace = false) => {
 			if (saving || !canWrite || working === saved) {
 				return;
 			}
@@ -262,7 +262,7 @@ export function ConfigFormEditor({
 				return;
 			}
 			setSaving(true);
-			if (await saveFile(working, { overwrite })) {
+			if (await saveFile(working, { overwrite: replace })) {
 				const needRestart = keysNeedingRestart(schema, saved, working);
 				setSaved(working);
 				// What was typed while the save ran stays, as an unsaved change.
