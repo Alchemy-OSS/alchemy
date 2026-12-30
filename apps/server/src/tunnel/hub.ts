@@ -170,14 +170,13 @@ export class TunnelHub implements StartsSwitch {
 		}
 	}
 
-	stop(): void {
-		if (this.heartbeat) {
-			clearInterval(this.heartbeat);
-			this.heartbeat = null;
-		}
-		for (const conn of [...this.connections.values()]) {
-			this.drop(conn, "control plane shutting down", 1001);
-		}
+	async stop(): Promise<void> {
+		clearInterval(this.heartbeat ?? undefined);
+		this.heartbeat = null;
+		const open = [...this.connections.values()];
+		await Promise.all(
+			open.map((conn) => this.drop(conn, "control plane shutting down", 1001))
+		);
 	}
 
 	connectedServerIds(): string[] {
@@ -691,13 +690,14 @@ export class TunnelHub implements StartsSwitch {
 		}
 	}
 
-	private drop(conn: AgentConnection, reason: string, code: number): void {
+	private drop(conn: AgentConnection, reason: string, code: number) {
+		// First: the close event may come at once, or (in Bun) not at all.
+		const handled = this.handleClose(conn, reason).catch(() => undefined);
 		try {
 			conn.socket.close(code, reason);
 		} catch {
 			// Ignore.
 		}
-		// Bun may not deliver a close event for sockets we close ourselves in all cases.
-		this.handleClose(conn, reason).catch(() => undefined);
+		return handled;
 	}
 }

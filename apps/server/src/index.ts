@@ -441,7 +441,7 @@ const runtime: Runtime = {
 		await deps.scheduler.stop();
 		await worker.stop();
 		await deps.notifier?.stop();
-		deps.hub.stop();
+		await deps.hub.stop();
 		deps.nodes?.stopSweeper();
 		await deps.nodes?.settle();
 		await driver.shutdown?.();

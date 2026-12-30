@@ -271,6 +271,35 @@ describe("TunnelHub", () => {
 		expect(events.some((e) => e.startsWith("disconnect:s4"))).toBe(true);
 	});
 
+	test("stop waits until every disconnect is saved", async () => {
+		const saved: string[] = [];
+		const save = Promise.withResolvers<void>();
+		const hub = new TunnelHub({
+			onDisconnect: async (id, reason) => {
+				await save.promise;
+				saved.push(`${id}: ${reason}`);
+			},
+			onEvent: () => undefined,
+			onHello: () => Promise.resolve(CONFIG),
+		});
+		const socket = new FakeSocket();
+		const conn = hub.attach("s7", socket, { usedNextToken: false });
+		await hub.handleMessage(conn, hello("s7"));
+		// A socket can report its close while it is being closed.
+		socket.close = () => {
+			hub.handleClose(conn, "socket closed").catch(() => undefined);
+		};
+		let stopped = false;
+		const stopping = hub.stop().then(() => {
+			stopped = true;
+		});
+		await Promise.resolve();
+		expect(stopped).toBe(false);
+		save.resolve();
+		await stopping;
+		expect(saved).toEqual(["s7: control plane shutting down"]);
+	});
+
 	test("pongs keep the tunnel alive", async () => {
 		const { hub } = makeHub();
 		const socket = new FakeSocket();
