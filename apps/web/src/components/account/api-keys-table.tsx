@@ -61,6 +61,7 @@ function KeyRow({
 	const lastUsed = apiKey.lastUsedAt
 		? formatAgo(apiKey.lastUsedAt)
 		: "Never used";
+	const lastUsedLine = apiKey.lastUsedAt ? `Last used ${lastUsed}` : lastUsed;
 	const expiry = apiKey.expiresAt
 		? `Expires ${formatDateTime(apiKey.expiresAt)}`
 		: "No expiry";
@@ -85,7 +86,7 @@ function KeyRow({
 					{summary.servers}, {summary.permissions}
 				</div>
 				<div className="whitespace-normal text-muted-foreground text-xs sm:hidden">
-					{apiKey.lastUsedAt ? `Last used ${lastUsed}` : lastUsed}, {expiry}
+					{lastUsedLine}, {expiry}
 				</div>
 			</TableCell>
 			<TableCell className="hidden text-xs md:table-cell">
