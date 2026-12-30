@@ -133,6 +133,7 @@ function makeFake(
 		},
 		isConnected: () => options.connected ?? false,
 		offsiteRetentionDays: () => options.retentionDays ?? 0,
+		paidAfterAll: () => Promise.resolve(false),
 		recordBackup: (id, backup) => {
 			fake.backups.push(`offsite ${id}:${backup.id}`);
 			return Promise.resolve();
@@ -222,6 +223,26 @@ describe("unpaid grace sweep (money review #2)", () => {
 		};
 		await runUnpaidGrace(fake.deps, day(UNPAID_GRACE_DAYS));
 		expect(fake.deleted).toEqual([]);
+	});
+
+	test("a server Polar says is paid is not deleted or backed up (#208)", async () => {
+		const fake = makeFake({ retentionDays: 14 });
+		fake.servers.set("s1", fakeServer("s1"));
+		fake.deps.paidAfterAll = () => Promise.resolve(true);
+		await runUnpaidGrace(fake.deps, day(UNPAID_GRACE_DAYS));
+		expect(fake.wakes).toEqual([]);
+		expect(fake.deleted).toEqual([]);
+	});
+
+	test("nothing is deleted until Polar answers (#208)", async () => {
+		const fake = makeFake();
+		fake.servers.set("s1", fakeServer("s1"));
+		fake.deps.paidAfterAll = () => Promise.reject(new Error("polar is down"));
+		await runUnpaidGrace(fake.deps, day(UNPAID_GRACE_DAYS));
+		expect(fake.deleted).toEqual([]);
+		fake.deps.paidAfterAll = () => Promise.resolve(false);
+		await runUnpaidGrace(fake.deps, day(UNPAID_GRACE_DAYS, 600_000));
+		expect(fake.deleted).toEqual(["s1"]);
 	});
 
 	test("a server already deleted is skipped", async () => {

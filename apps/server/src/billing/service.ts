@@ -52,6 +52,7 @@ import {
 	billingAllowsRun,
 	releaseEndedPlan,
 } from "./unpaid-plan";
+import { recoverPaidServer } from "./unpaid-recheck";
 import {
 	boundServer,
 	endUsageSubscription,
@@ -425,7 +426,9 @@ export class BillingService {
 		if (!(this.enabled && polar)) {
 			throw conflict("Billing is disabled", "billing_disabled");
 		}
-		await releaseEndedPlan(polar, server);
+		await releaseEndedPlan(polar, server, () =>
+			recoverPaidServer(this, server)
+		);
 		// Also before reusing an open checkout (`createCheckout` checks too).
 		await assertAccountPaid(this.unpaid.invoices, user.id);
 		const checkoutId = server.billing?.checkoutId;

@@ -23,13 +23,18 @@ export const PERIOD_START = new Date("2029-12-01T00:00:00.000Z");
 /** What the fake Polar was asked, and how it answers. */
 export const polarState = {
 	calls: [] as string[],
+	lookupFails: false,
 	revokeFails: false,
+	/** More fields of every subscription than its id and status. */
+	subscription: {} as Record<string, unknown>,
 	subscriptionStatus: "active",
 };
 
 export function resetPolar() {
 	polarState.calls.length = 0;
+	polarState.lookupFails = false;
 	polarState.revokeFails = false;
+	polarState.subscription = {};
 	polarState.subscriptionStatus = "active";
 }
 
@@ -47,7 +52,13 @@ const fakePolar = {
 	},
 	subscriptions: {
 		get: ({ id }: { id: string }) =>
-			Promise.resolve({ id, status: polarState.subscriptionStatus }),
+			polarState.lookupFails
+				? Promise.reject(new Error("polar is down"))
+				: Promise.resolve({
+						id,
+						status: polarState.subscriptionStatus,
+						...polarState.subscription,
+					}),
 		revoke: () => {
 			polarState.calls.push("subscriptions.revoke");
 			return polarState.revokeFails

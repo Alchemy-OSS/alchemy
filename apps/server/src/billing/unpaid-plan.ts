@@ -14,6 +14,7 @@ import { conflict, paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ServerStore } from "../services/server-store";
 import { assertNotPartnerSold, PARTNER_PLAN_FIXED } from "./partner-checkout";
+import { providerSilent } from "./provider-error";
 import { type SuspensionDeps, suspendServer } from "./suspension";
 
 /**
@@ -199,18 +200,35 @@ const ENDED_STATUSES = new Set(["canceled", "incomplete_expired"]);
  * Before a new checkout of a suspended server: lets go of a plan
  * subscription that has ended, so the new one can bind to the server. One
  * that is still open (a failed payment Polar retries) is paid there, never
- * with a second subscription (409).
+ * with a second subscription (409). One that is paid after all needs no
+ * checkout: `recover` lifts the suspension (`recoverPaidServer`, #208).
  */
 export async function releaseEndedPlan(
 	polar: PolarClient,
-	server: GameServerDoc
+	server: GameServerDoc,
+	recover: () => Promise<boolean>
 ): Promise<void> {
 	const subscriptionId = server.billing?.subscriptionId;
 	if (!(server.suspendedAt && subscriptionId)) {
 		return;
 	}
-	const live = await polar.subscriptions.get({ id: subscriptionId });
+	const live = await polar.subscriptions
+		.get({ id: subscriptionId })
+		.catch((error: unknown) => {
+			log.error("subscription lookup failed", {
+				error: errorMessage(error),
+				serverId: server._id.toString(),
+				subscriptionId,
+			});
+			throw providerSilent();
+		});
 	if (!ENDED_STATUSES.has(live.status)) {
+		if (await recover()) {
+			throw conflict(
+				"This server is paid already. It starts again now, no second payment is needed",
+				"payment_processing"
+			);
+		}
 		throw conflict(
 			"The last payment of this server failed. Update your payment method under Account, Manage billing, and the server starts again once it is paid",
 			"payment_failed"

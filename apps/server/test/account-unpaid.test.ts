@@ -176,15 +176,17 @@ describe("account unpaid flag (security review)", () => {
 		expect(invoices.rows).toEqual([]);
 	});
 
-	test("a failed Polar lookup flags (fail closed)", async () => {
+	test("a failed Polar lookup throws, so the event comes again (#208)", async () => {
 		const invoices = memoryUnpaidInvoices();
 		const polar = {
 			subscriptions: { get: () => Promise.reject(new Error("down")) },
 		} as unknown as PolarClient;
-		await flagPastDueSubscription(
-			{ invoices, polar },
-			{ reason: "past due", subscriptionId: "sub_1", userId: "u1" }
-		);
-		expect(await invoices.hasOpen("u1")).toBe(true);
+		await expect(
+			flagPastDueSubscription(
+				{ invoices, polar },
+				{ reason: "past due", subscriptionId: "sub_1", userId: "u1" }
+			)
+		).rejects.toThrow("down");
+		expect(invoices.rows).toEqual([]);
 	});
 });

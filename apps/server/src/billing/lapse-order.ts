@@ -9,8 +9,8 @@ type SubscriptionReader = Pick<PolarClient, "subscriptions">;
  * #64 out-of-order webhooks: a `past_due` / `unpaid` update delivered (or
  * retried) after the payment that settled it would suspend a paid server.
  * True when Polar says the subscription is active right now, so the stale
- * lapse is skipped. A failed lookup returns false: the lapse goes ahead as
- * before, and a later `active` update lifts it again.
+ * lapse is skipped. A failed lookup throws, so Polar retries the webhook:
+ * after a stale event no later `active` update would lift the suspension.
  */
 export async function lapseIsStale(
 	polar: SubscriptionReader | null,
@@ -30,10 +30,10 @@ export async function lapseIsStale(
 		}
 		return false;
 	} catch (error) {
-		log.warn("lapse check lookup failed; suspending", {
+		log.error("lapse check lookup failed", {
 			error: errorMessage(error),
 			subscriptionId,
 		});
-		return false;
+		throw error;
 	}
 }

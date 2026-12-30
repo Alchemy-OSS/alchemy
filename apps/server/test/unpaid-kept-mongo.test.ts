@@ -17,6 +17,7 @@ import {
 	billedApp,
 	paid,
 	paidOrder,
+	polarState,
 	resetPolar,
 	stored,
 	type TestApp,
@@ -135,6 +136,7 @@ describe("a server stopped with the promise to keep its files", () => {
 
 describe("a server whose payment stopped", () => {
 	itMongo("is still deleted after the grace period", async () => {
+		polarState.subscriptionStatus = "past_due";
 		const t = billedApp();
 		const owner = await createUser("owner");
 		const server = await createGameServer(owner.id, paid());

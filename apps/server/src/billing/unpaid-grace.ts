@@ -90,6 +90,12 @@ export interface UnpaidGraceDeps {
 	isConnected: (serverId: string) => boolean;
 	/** Offsite retention of the server's plan; 0 = no final backup. */
 	offsiteRetentionDays: (server: UnpaidServer) => number;
+	/**
+	 * #208: asks Polar once more; true when the server is paid after all and
+	 * runs again. Throws when Polar does not answer: nothing is deleted then
+	 * and the next sweep asks again.
+	 */
+	paidAfterAll: (serverId: string) => Promise<boolean>;
 	/** Records the agent backup and copies it offsite once it is ready. */
 	recordBackup: (serverId: string, backup: Backup) => Promise<void>;
 	store: UnpaidGraceStore;
@@ -150,6 +156,9 @@ async function stepServer(
 			await warn(deps, server, since, day);
 			result.warned += 1;
 		}
+		return;
+	}
+	if (await deps.paidAfterAll(server.id)) {
 		return;
 	}
 	const retentionDays = deps.offsiteRetentionDays(server);

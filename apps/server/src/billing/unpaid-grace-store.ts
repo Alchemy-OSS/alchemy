@@ -19,6 +19,7 @@ import {
 	type UnpaidServer,
 } from "./unpaid-grace";
 import { settleKeptServers } from "./unpaid-kept";
+import { recoverPaidServer } from "./unpaid-recheck";
 
 type ServerLean = Pick<
 	GameServerFields,
@@ -167,6 +168,10 @@ export function unpaidGraceDeps(
 			}
 			const limits = serverLimits(plan, Boolean(server.trial?.active));
 			return limits.backupSlots > 0 ? limits.backupRetentionDays : 0;
+		},
+		paidAfterAll: async (serverId) => {
+			const server = await deps.store.findById(serverId);
+			return server ? await recoverPaidServer(deps.billing, server) : false;
 		},
 		recordBackup: async (serverId, backup) => {
 			await deps.offsite.recordCreated(serverId, backup, null, true);

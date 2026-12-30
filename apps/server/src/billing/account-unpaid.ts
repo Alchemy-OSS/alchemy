@@ -28,7 +28,7 @@ export const UNPAID_ACCOUNT_MESSAGE =
 	"Pay your open invoice first. Open Billing from the account menu to pay it, then try again. If it can no longer be paid there, contact support.";
 
 /** Polar subscription statuses that mean its open orders are paid. */
-const RECOVERED_STATUSES = new Set(["active", "trialing"]);
+export const RECOVERED_STATUSES = new Set(["active", "trialing"]);
 
 /** One unpaid usage invoice of an account. */
 export interface UnpaidInvoiceInput {
@@ -139,8 +139,8 @@ export async function assertOwnerPaid(
 /**
  * A subscription's payment failed (past due / unpaid): flag the account.
  * A late event of a subscription Polar already reports active again
- * (webhooks arrive out of order) does not; a failed lookup flags (fail
- * closed: the next active event clears it).
+ * (webhooks arrive out of order) does not. A failed lookup throws, so Polar
+ * retries the webhook: after a late event no active event would clear it.
  */
 export async function flagPastDueSubscription(
 	deps: AccountUnpaidDeps,
@@ -154,10 +154,11 @@ export async function flagPastDueSubscription(
 				return;
 			}
 		} catch (error) {
-			log.warn("subscription lookup failed; flagging the account", {
+			log.error("subscription lookup failed", {
 				error: errorMessage(error),
 				subscriptionId: input.subscriptionId,
 			});
+			throw error;
 		}
 	}
 	await deps.invoices.open({ ...input, orderId: null });

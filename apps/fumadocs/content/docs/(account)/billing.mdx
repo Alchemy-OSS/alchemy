@@ -205,7 +205,9 @@ retention; contact support in that time to get it back. For that backup the serv
 is woken once without starting the game; in usage billing that time is billed at
 the running rate. A suspended server's port, firewall and DNS changes are saved and apply at
 its next wake. Paying at any point stops
-the clock and nothing is deleted.
+the clock and nothing is deleted. Before the deletion Alchemy asks the payment
+provider once more: a server that is paid after all starts again, and without an
+answer it is kept until there is one.
 </Step>
 <Step>
 **Delete.** Deleting a server destroys its infrastructure. With subscription
