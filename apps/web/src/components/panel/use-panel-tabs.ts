@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { type SyntheticEvent, useEffect, useMemo, useRef } from "react";
 
-import { canSeeTab, gameHasTab } from "@/lib/panel/access";
+import { showsTab } from "@/lib/panel/access";
 import {
 	createHoverIntent,
 	panelTabSegment,
@@ -27,10 +27,7 @@ export function usePanelSectionTabs(): SectionTab[] {
 	const { access, basePath, game } = usePanel();
 	const pathname = usePathname();
 	const allowed = useMemo(
-		() =>
-			PANEL_SECTIONS.filter(
-				(tab) => canSeeTab(access, tab.segment) && gameHasTab(game, tab.segment)
-			),
+		() => PANEL_SECTIONS.filter((tab) => showsTab(access, game, tab.segment)),
 		[access, game]
 	);
 	return useMemo(

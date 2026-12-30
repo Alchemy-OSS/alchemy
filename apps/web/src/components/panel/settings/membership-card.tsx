@@ -28,6 +28,7 @@ import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { endLeaving, startLeaving } from "@/lib/panel/leaving";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
@@ -43,7 +44,11 @@ export function MembershipCard() {
 	const [open, setOpen] = useState(false);
 	const leave = useMutation({
 		mutationFn: () => api.members.remove(server.id, SELF_MEMBER_ID),
-		onError: (error) => toast.error(`Could not leave: ${errorMessage(error)}`),
+		onError: (error) => {
+			endLeaving(server.id);
+			toast.error(`Could not leave: ${errorMessage(error)}`);
+		},
+		onMutate: () => startLeaving(server.id),
 		onSuccess: () => {
 			queryClient.removeQueries({ queryKey: queryKeys.server(server.id) });
 			queryClient.invalidateQueries({

@@ -6,7 +6,7 @@ import type {
 	PowerAction,
 	ServerSocketMessage,
 } from "@alchemy/shared/api";
-import type { ServerAccess } from "@alchemy/shared/permissions";
+import { type ServerAccess, serverAccess } from "@alchemy/shared/permissions";
 import type { PowerState, Stats } from "@alchemy/shared/protocol";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -24,7 +24,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useEarlyConsole } from "@/lib/early-view";
 import { routes } from "@/lib/routes";
+import { gainsConsole } from "./access";
 import type { JobFrame } from "./jobs";
+import { endLeaving } from "./leaving";
 import type { DiskAlert } from "./live-state";
 import {
 	FALLBACK_CONSOLE_LINES,
@@ -184,6 +186,8 @@ export function useServerSocketConnection(
 	const [polling, setPolling] = useState(false);
 	const socketRef = useRef<PanelSocket | null>(null);
 	const lastStatsRef = useRef<Stats | null>(null);
+	/** What the open connection may show, as the API last said. */
+	const accessRef = useRef<ServerAccess | null>(null);
 
 	const pushStats = useCallback((sample: Stats) => {
 		setStats(sample);
@@ -211,11 +215,18 @@ export function useServerSocketConnection(
 	const applyAccess = useCallback(
 		(access: ServerAccess | null) => {
 			if (access) {
+				const needsHistory = gainsConsole(accessRef.current, access);
+				accessRef.current = access;
 				cacheAccess(queryClient, id, access);
+				if (needsHistory) {
+					setReconnectNonce((n) => n + 1);
+				}
 				return;
 			}
 			revokedRef.current = true;
-			toast.error("Your access was removed");
+			if (!endLeaving(id)) {
+				toast.error("Your access was removed");
+			}
 			dropServer(queryClient, id);
 			router.replace(routes.dashboard);
 		},
@@ -226,6 +237,8 @@ export function useServerSocketConnection(
 		(frame: ServerSocketMessage) => {
 			switch (frame.type) {
 				case "init":
+					accessRef.current = serverAccess(frame.server);
+					endLeaving(id);
 					consoleBuffer.replace(frame.consoleLines);
 					applyServer(frame.server);
 					if (frame.stats) {

@@ -228,6 +228,15 @@ describe("visibleTabs", () => {
 		expect(tabs).not.toContain("Worlds");
 	});
 
+	test("#264: games without mods or a player list have neither tab", () => {
+		const tabs = visibleTabs(makeServer({ gameId: "terraria" })).map(
+			(t) => t.label
+		);
+		expect(tabs).not.toContain("Mods");
+		expect(tabs).not.toContain("Players");
+		expect(tabs).toContain("Console");
+	});
+
 	test("members only see tabs their permissions allow", () => {
 		const tabs = visibleTabs(
 			makeServer({ access: { permissions: ["console.read"], role: "member" } })

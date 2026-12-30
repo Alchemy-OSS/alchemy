@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	canRedeploy,
+	deployRetry,
+	FAILED_START_ADVICE,
 	PROVISION_STEPS,
 	provisionStepIndex,
 	unreachableAdvice,
@@ -34,10 +36,33 @@ describe("canRedeploy", () => {
 	});
 });
 
+describe("who may retry a deployment (#258)", () => {
+	test("only someone with the Power permission gets the button", () => {
+		expect(deployRetry({}, true)).toBe("you");
+		expect(deployRetry({}, false)).toBe("others");
+		expect(deployRetry({ adopted: true }, true)).toBe("nobody");
+		expect(deployRetry({ adopted: true }, false)).toBe("nobody");
+	});
+
+	test("others read whom to ask, on both screens", () => {
+		const silent = { adopted: false, lastSeenAt: null };
+		for (const text of [
+			FAILED_START_ADVICE.others,
+			unreachableAdvice(silent, false),
+		]) {
+			expect(text).toContain("ask the server owner");
+		}
+		expect(FAILED_START_ADVICE.you).not.toContain("ask the server owner");
+		expect(unreachableAdvice(silent, true)).not.toContain(
+			"ask the server owner"
+		);
+	});
+});
+
 describe("unreachableAdvice (#133)", () => {
 	const now = Date.parse("2026-12-30T12:00:00.000Z");
 	const seen = (lastSeenAt: string | null, adopted = false) =>
-		unreachableAdvice({ adopted, lastSeenAt }, now);
+		unreachableAdvice({ adopted, lastSeenAt }, true, now);
 
 	test("a short silence usually ends by itself", () => {
 		expect(seen("2026-12-30T11:55:00.000Z")).toContain("within a few minutes");

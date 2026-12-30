@@ -12,10 +12,12 @@ import type { ScheduleDto } from "@alchemy/shared/schedules";
 import { inviteViewState } from "../invite";
 import {
 	canSeeTab,
+	gainsConsole,
 	INVITE_PRESETS,
 	matchingPreset,
 	permissionStates,
 	permissionsChanged,
+	showsTab,
 	togglePermission,
 } from "./access";
 import { CRON_PRESETS, describeCron, presetFor, timeZoneOptions } from "./cron";
@@ -144,6 +146,29 @@ describe("access helpers", () => {
 		expect(canSeeTab(viewer, "settings")).toBe(true);
 		expect(canSeeTab(viewer, "")).toBe(true);
 		expect(canSeeTab(OWNER_ACCESS, "mods")).toBe(true);
+	});
+	test("#264: a tab needs the permission and a game that has it", () => {
+		const { terraria } = GAMES;
+		expect(showsTab(OWNER_ACCESS, terraria, "mods")).toBe(false);
+		expect(showsTab(OWNER_ACCESS, terraria, "players")).toBe(false);
+		expect(showsTab(OWNER_ACCESS, terraria, "console")).toBe(true);
+		const viewer = accessFor("member", ["console.read"]);
+		expect(showsTab(viewer, GAMES["minecraft-java"], "mods")).toBe(false);
+		expect(showsTab(OWNER_ACCESS, GAMES["minecraft-java"], "mods")).toBe(true);
+	});
+	test("#263: only a new console permission asks for the earlier lines", () => {
+		const none = accessFor("member", ["power"]);
+		const reader = accessFor("member", ["console.read", "power"]);
+		expect(gainsConsole(none, reader)).toBe(true);
+		// Run commands includes it.
+		expect(gainsConsole(none, accessFor("member", ["console.write"]))).toBe(
+			true
+		);
+		expect(gainsConsole(reader, OWNER_ACCESS)).toBe(false);
+		expect(gainsConsole(reader, none)).toBe(false);
+		expect(gainsConsole(none, accessFor("member", ["backups"]))).toBe(false);
+		// Nothing arrived yet: the first message brings the lines.
+		expect(gainsConsole(null, reader)).toBe(false);
 	});
 	test("presets are normalized and matched", () => {
 		for (const preset of INVITE_PRESETS) {

@@ -60,6 +60,30 @@ export function canRedeploy(server: Pick<GameServerDto, "adopted">): boolean {
 	);
 }
 
+/** Who can use "Retry deployment": the person looking, others on the team, or nobody. */
+export type DeployRetry = "nobody" | "others" | "you";
+
+/** The API only takes a retry from someone with the Power permission (#258). */
+export function deployRetry(
+	server: Parameters<typeof canRedeploy>[0],
+	canPower: boolean
+): DeployRetry {
+	if (!canRedeploy(server)) {
+		return "nobody";
+	}
+	return canPower ? "you" : "others";
+}
+
+const ASK_FOR_RETRY =
+	"ask the server owner, or a member with the Power permission, to retry the deployment.";
+
+/** What to do about a server that could not finish starting up. */
+export const FAILED_START_ADVICE: Record<DeployRetry, string> = {
+	nobody: "Contact support and send them the technical details below.",
+	others: `To get it going again, ${ASK_FOR_RETRY}`,
+	you: "Retry the deployment first. If it fails again, contact support and send them the technical details below.",
+};
+
 /** Statuses where infra work is in flight; UIs should poll faster and disable actions. */
 export const TRANSITIONAL_STATUSES: ReadonlySet<ServerStatus> = new Set([
 	"queued",
@@ -150,11 +174,13 @@ const LONG_SILENCE_MS = 60 * 60 * 1000;
 /** What to do about a server that stopped answering, by how long it is silent (#133). */
 export function unreachableAdvice(
 	server: Pick<GameServerDto, "adopted" | "lastSeenAt">,
+	canPower: boolean,
 	now = Date.now()
 ): string {
+	const retry = canPower ? "retry the deployment." : ASK_FOR_RETRY;
 	const action = server.adopted
 		? "check that the machine is on, or contact support."
-		: "retry the deployment.";
+		: retry;
 	const silentSince = server.lastSeenAt ? Date.parse(server.lastSeenAt) : now;
 	return now - silentSince > LONG_SILENCE_MS
 		? `It has been silent for too long to come back by itself: ${action}`

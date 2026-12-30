@@ -58,6 +58,30 @@ export function gameHasTab(game: GameDefinition, segment: string): boolean {
 	}
 }
 
+/** Whether the panel offers a tab: the visitor may open it and the game has it. */
+export function showsTab(
+	access: ServerAccess,
+	game: GameDefinition,
+	segment: string
+): boolean {
+	return canSeeTab(access, segment) && gameHasTab(game, segment);
+}
+
+/**
+ * Whether a change of access lets an open panel read the console for the
+ * first time. The earlier lines only come with a new connection (#263).
+ */
+export function gainsConsole(
+	before: ServerAccess | null,
+	after: ServerAccess
+): boolean {
+	return (
+		before !== null &&
+		!hasPermission(before, "console.read") &&
+		hasPermission(after, "console.read")
+	);
+}
+
 export interface InvitePreset {
 	description: string;
 	label: string;

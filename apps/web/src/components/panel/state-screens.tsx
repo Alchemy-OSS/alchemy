@@ -36,7 +36,8 @@ import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { pendingServerPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import {
-	canRedeploy,
+	deployRetry,
+	FAILED_START_ADVICE,
 	PROVISION_STEPS,
 	provisionStepIndex,
 	unreachableAdvice,
@@ -204,13 +205,13 @@ function RetryDeployButton({
 }
 
 export function ErrorScreen() {
-	const { server, basePath } = usePanel();
-	const retry = canRedeploy(server);
+	const { server, basePath, can } = usePanel();
+	const retry = deployRetry(server, can("power"));
 	return (
 		<ScreenFrame
 			actions={
 				<>
-					{retry ? <RetryDeployButton /> : null}
+					{retry === "you" ? <RetryDeployButton /> : null}
 					<Button
 						nativeButton={false}
 						render={<Link href={`${basePath}/settings` as Route} />}
@@ -228,10 +229,7 @@ export function ErrorScreen() {
 		>
 			<p>
 				Your server could not finish starting up, so players can't join right
-				now.{" "}
-				{retry
-					? "Retry the deployment first. If it fails again, contact support and send them the technical details below."
-					: "Contact support and send them the technical details below."}
+				now. {FAILED_START_ADVICE[retry]}
 			</p>
 			<TechnicalDetails
 				lines={[
@@ -295,9 +293,11 @@ export function DeletedScreen() {
 }
 
 export function UnreachableScreen() {
-	const { server } = usePanel();
+	const { server, can } = usePanel();
+	const canPower = can("power");
 	const socket = useServerSocket();
-	const retry = server.status === "unreachable" && canRedeploy(server);
+	const retry =
+		server.status === "unreachable" && deployRetry(server, canPower) === "you";
 	return (
 		<ScreenFrame
 			actions={
@@ -321,7 +321,8 @@ export function UnreachableScreen() {
 		>
 			<p>
 				Your server stopped answering, so the console, files and stats are
-				paused and players may not be able to join. {unreachableAdvice(server)}
+				paused and players may not be able to join.{" "}
+				{unreachableAdvice(server, canPower)}
 			</p>
 			<TechnicalDetails
 				lines={[

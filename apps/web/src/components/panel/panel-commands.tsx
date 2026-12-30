@@ -1,6 +1,5 @@
 "use client";
 
-import { supportsWorlds } from "@alchemy/shared/worlds";
 import {
 	Copy,
 	Gauge,
@@ -16,7 +15,7 @@ import { toast } from "sonner";
 
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
 import { errorMessage } from "@/lib/errors";
-import { canSeeTab } from "@/lib/panel/access";
+import { showsTab } from "@/lib/panel/access";
 import { ADDRESS_COPIED_EVENT } from "@/lib/panel/getting-started";
 import { visiblePowerActions } from "@/lib/panel/live-state";
 import {
@@ -60,12 +59,10 @@ export function PanelCommands() {
 
 	const sections = useMemo(
 		() =>
-			PANEL_SECTIONS.filter(
-				(section) =>
-					canSeeTab(access, section.segment) &&
-					(section.segment !== "worlds" || supportsWorlds(game.id))
+			PANEL_SECTIONS.filter((section) =>
+				showsTab(access, game, section.segment)
 			),
-		[access, game.id]
+		[access, game]
 	);
 	const current = segmentOf(pathname, basePath);
 	const currentLabel =

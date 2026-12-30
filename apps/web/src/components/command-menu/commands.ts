@@ -5,9 +5,8 @@ import {
 	type ServerAccess,
 	serverAccess,
 } from "@alchemy/shared/permissions";
-import { supportsWorlds } from "@alchemy/shared/worlds";
 import { BRAND } from "@/lib/branding";
-import { canSeeTab } from "@/lib/panel/access";
+import { canSeeTab, showsTab } from "@/lib/panel/access";
 import { canForceKill, visiblePowerActions } from "@/lib/panel/live-state";
 import { routes } from "@/lib/routes";
 import { getStatusView } from "@/lib/server-status";
@@ -248,11 +247,8 @@ export function availableServerActions(server: GameServerDto): ServerAction[] {
 /** Panel tabs the user may open on `server`, in the panel's order. */
 export function visibleTabs(server: GameServerDto) {
 	const access = serverAccess(server);
-	return TABS.filter(
-		(tab) =>
-			canSeeTab(access, tab.segment) &&
-			(tab.segment !== "worlds" || supportsWorlds(server.gameId))
-	);
+	const game = GAMES[server.gameId];
+	return TABS.filter((tab) => showsTab(access, game, tab.segment));
 }
 
 function serverKeywords(server: GameServerDto): string[] {
