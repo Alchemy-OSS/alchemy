@@ -11,6 +11,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import { SKULLET_BLOCK, SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
+import { useEndEarlyView } from "@/lib/early-view";
 import { errorMessage } from "@/lib/errors";
 import { panelSocketEnabled } from "@/lib/panel/live-socket";
 import {
@@ -141,6 +142,7 @@ export function ServerPanelShell({
 				socketConnectedRef.current
 			),
 	});
+	useEndEarlyView(!query.isPending);
 	const server = query.data;
 	const fatal = fatalStatus(query.error);
 	const socket = useServerSocketConnection(

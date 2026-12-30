@@ -10,7 +10,7 @@ export interface StatusView {
 	tone: StatusTone;
 }
 
-const STATUS_VIEWS: Record<ServerStatus, StatusView> = {
+export const STATUS_VIEWS: Record<ServerStatus, StatusView> = {
 	active: { label: "Online", pulse: false, tone: "success" },
 	deleted: { label: "Deleted", pulse: false, tone: "muted" },
 	deleting: { label: "Deleting", pulse: true, tone: "danger" },
@@ -26,7 +26,7 @@ const STATUS_VIEWS: Record<ServerStatus, StatusView> = {
 	waking: { label: "Waking", pulse: true, tone: "warning" },
 };
 
-const POWER_VIEWS: Record<PowerState, StatusView> = {
+export const POWER_VIEWS: Record<PowerState, StatusView> = {
 	crashed: { label: "Crashed", pulse: false, tone: "danger" },
 	installing: { label: "Installing", pulse: true, tone: "warning" },
 	running: { label: "Running", pulse: false, tone: "success" },

@@ -186,7 +186,10 @@ async function measureTap(chrome, path) {
 				}
 			}).observe({ buffered: true, durationThreshold: 16, type: "event" });
 		});
-		await page.goto(`${SITE}${path}`, { waitUntil: "networkidle2" });
+		await page.goto(`${SITE}${path}`, {
+			timeout: 90_000,
+			waitUntil: "networkidle2",
+		});
 		const more = "[data-mobile-bar] button[aria-haspopup=dialog]";
 		if (!(await page.$(more))) {
 			return null;

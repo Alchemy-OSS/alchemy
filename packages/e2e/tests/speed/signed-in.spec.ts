@@ -67,6 +67,10 @@ const TAP_MS = 200;
 const DASHBOARD = "Dashboard, new visit: the server is on screen";
 const SERVER = "Server page, new visit: name and address";
 const CONSOLE = "Console, new visit: first line";
+/** The same, without the early view that the page's HTML draws (#130). */
+const FULL_DASHBOARD = "Dashboard, new visit: the full page is ready";
+const FULL_SERVER = "Server page, new visit: the full page is ready";
+const FULL_CONSOLE = "Console, new visit: the full page is ready";
 const TO_SERVER = "Dashboard, click the server: name and address";
 const TO_CONSOLE = "Server page, open the console: first line";
 const TAP = "Slowest click on the way there, until the next paint";
@@ -81,6 +85,9 @@ const MEASURES: SpeedMeasure[] = [
 	{ format: inSeconds, limit: VIEW_MS, name: DASHBOARD },
 	{ format: inSeconds, limit: VIEW_MS, name: SERVER },
 	{ format: inSeconds, limit: VIEW_MS, name: CONSOLE },
+	{ format: inSeconds, name: FULL_DASHBOARD },
+	{ format: inSeconds, name: FULL_SERVER },
+	{ format: inSeconds, name: FULL_CONSOLE },
 	{ format: inSeconds, limit: VIEW_MS, name: TO_SERVER },
 	{ format: inSeconds, limit: VIEW_MS, name: TO_CONSOLE },
 	{ format: inMs, limit: TAP_MS, name: TAP },
@@ -91,6 +98,18 @@ const MEASURES: SpeedMeasure[] = [
 	{ format: inKb, name: DASHBOARD_JS },
 	{ format: inKb, name: SERVER_JS },
 ];
+
+/** `view` in the page itself, not in the early view over it. */
+function fullView(view: SpeedView): SpeedView {
+	return {
+		...view,
+		name: `${view.name}-full`,
+		needs: view.needs.map(({ selector, text }) => ({
+			selector: `:is(${selector}):not(#early-view *)`,
+			text,
+		})),
+	};
+}
 
 /** Opens a page as a returning, signed-in visitor with an empty cache. */
 async function withPage(
@@ -112,7 +131,7 @@ async function withPage(
 			uploadThroughput: device.network.upload,
 		});
 		await cdp.send("Emulation.setCPUThrottlingRate", { rate: device.cpu });
-		await watchSpeed(page, views);
+		await watchSpeed(page, [...views, ...views.map(fullView)]);
 		await use(page);
 	} finally {
 		await context.close();
@@ -180,17 +199,27 @@ test("speed of the signed-in pages", async ({
 		page: Page,
 		device: Device,
 		run: number,
-		target: { measure: string; url: string; view: string }
+		target: { full: string; measure: string; url: string; view: string }
 	) => {
 		const start = Date.now();
 		await page.goto(target.url, { waitUntil: "commit" });
 		const time = await timeToView(page, target.view, start);
+		const fullTime = await timeToView(page, `${target.view}-full`, start);
 		await waitForQuiet(page);
 		const details = await loadDetails(page, start);
 		add(target.measure, device, time);
+		add(target.full, device, fullTime);
 		await writeFile(
 			`${REPORTS}/${device.name}-${target.view}-${run + 1}.json`,
-			JSON.stringify({ time: Math.round(time), ...details }, null, "\t")
+			JSON.stringify(
+				{
+					fullTime: Math.round(fullTime),
+					time: Math.round(time),
+					...details,
+				},
+				null,
+				"\t"
+			)
 		);
 		return details;
 	};
@@ -198,6 +227,7 @@ test("speed of the signed-in pages", async ({
 	const measureRun = async (device: Device, run: number): Promise<void> => {
 		await withPage(browser, device, storageState, views, async (page) => {
 			const details = await visit(page, device, run, {
+				full: FULL_DASHBOARD,
 				measure: DASHBOARD,
 				url: `${WEB_URL}/dashboard`,
 				view: "dashboard",
@@ -230,6 +260,7 @@ test("speed of the signed-in pages", async ({
 		});
 		await withPage(browser, device, storageState, views, async (page) => {
 			const details = await visit(page, device, run, {
+				full: FULL_SERVER,
 				measure: SERVER,
 				url: serverUrl,
 				view: "server",
@@ -239,6 +270,7 @@ test("speed of the signed-in pages", async ({
 		});
 		await withPage(browser, device, storageState, views, async (page) => {
 			await visit(page, device, run, {
+				full: FULL_CONSOLE,
 				measure: CONSOLE,
 				url: `${serverUrl}/console`,
 				view: "console",

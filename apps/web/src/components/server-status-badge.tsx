@@ -17,29 +17,30 @@ const STATUS_HINTS: Partial<Record<ServerStatus, string>> = {
 	waking: "Turning the machine back on",
 };
 
-const TONE_CLASSES: Record<StatusTone, { badge: string; dot: string }> = {
-	danger: {
-		badge: "text-destructive",
-		dot: "bg-destructive",
-	},
-	// Asleep / going to sleep: neutral, like stopped (color only for meaning).
-	info: {
-		badge: "text-muted-foreground",
-		dot: "bg-neutral-400",
-	},
-	muted: {
-		badge: "text-muted-foreground",
-		dot: "bg-neutral-500",
-	},
-	success: {
-		badge: "text-foreground",
-		dot: "bg-success",
-	},
-	warning: {
-		badge: "text-foreground",
-		dot: "bg-warning",
-	},
-};
+export const TONE_CLASSES: Record<StatusTone, { badge: string; dot: string }> =
+	{
+		danger: {
+			badge: "text-destructive",
+			dot: "bg-destructive",
+		},
+		// Asleep / going to sleep: neutral, like stopped (color only for meaning).
+		info: {
+			badge: "text-muted-foreground",
+			dot: "bg-neutral-400",
+		},
+		muted: {
+			badge: "text-muted-foreground",
+			dot: "bg-neutral-500",
+		},
+		success: {
+			badge: "text-foreground",
+			dot: "bg-success",
+		},
+		warning: {
+			badge: "text-foreground",
+			dot: "bg-warning",
+		},
+	};
 
 export function ServerStatusBadge({
 	status,

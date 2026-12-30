@@ -2,7 +2,7 @@ const ESC = String.fromCharCode(27);
 const BEL = String.fromCharCode(7);
 
 /** CSI sequences (colors, cursor), OSC sequences (titles, links) and 2-byte escapes. */
-const ANSI_PATTERN = new RegExp(
+export const ANSI_PATTERN = new RegExp(
 	[
 		`${ESC}\\[[0-?]*[ -/]*[@-~]`,
 		`${ESC}\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)`,

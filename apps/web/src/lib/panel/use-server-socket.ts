@@ -22,6 +22,7 @@ import {
 import { toast } from "sonner";
 
 import { api } from "@/lib/api";
+import { useEarlyConsole } from "@/lib/early-view";
 import { routes } from "@/lib/routes";
 import type { JobFrame } from "./jobs";
 import type { DiskAlert } from "./live-state";
@@ -165,6 +166,7 @@ export function useServerSocketConnection(
 	const queryClient = useQueryClient();
 	const router = useRouter();
 	const consoleBuffer = useConsoleBuffer();
+	useEarlyConsole(id, consoleBuffer.replace);
 	const power = usePowerWaiters();
 	const [status, setStatus] = useState<SocketStatus>("connecting");
 	/** Set once the membership was removed; stops reconnecting. */

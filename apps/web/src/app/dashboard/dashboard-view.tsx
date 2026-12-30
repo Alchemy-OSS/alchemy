@@ -37,6 +37,7 @@ import {
 	visibleRowIds,
 } from "@/lib/dashboard-fleet";
 import { FLEET_SHORTCUTS, type FleetCommand } from "@/lib/dashboard-keys";
+import { useEndEarlyView } from "@/lib/early-view";
 import { canSeeTab } from "@/lib/panel/access";
 import { sectionHref } from "@/lib/panel/sections";
 import { queryKeys } from "@/lib/query-keys";
@@ -82,6 +83,7 @@ export function DashboardView() {
 		refetchIntervalInBackground: false,
 		select: selectVisibleServers,
 	});
+	useEndEarlyView(!servers.isPending);
 	const billingEnabled = useBillingEnabled();
 	const { refetch } = servers;
 	const retry = useCallback(() => refetch(), [refetch]);
