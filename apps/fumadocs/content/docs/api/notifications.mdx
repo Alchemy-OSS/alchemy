@@ -18,7 +18,9 @@ All routes need the **Settings** permission (owners always have it). See
 ```ts
 type NotificationEvent =
   | "server.crashed" | "server.crash_loop" | "server.woke" | "server.hibernated"
-  | "backup.failed" | "schedule.failed" | "disk.low" | "billing.payment_failed";
+  | "server.wake_failed_capacity" | "server.deletion_scheduled"
+  | "backup.failed" | "schedule.failed" | "disk.low" | "metrics.memory_high"
+  | "billing.payment_failed" | "trial.hours_low";
 
 interface NotificationChannelInput {
   kind: "discord" | "slack" | "webhook" | "email";

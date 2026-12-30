@@ -38,18 +38,18 @@ Small and 30 days on the other plans.
 
 Two cards appear when the history supports them:
 
-- **Upgrade suggestion**: memory was above 90% of the limit for at least three
+- **Running out of memory**: memory was above 90% of the limit for at least three
   hours in the last day. Running that close to the limit causes lag and crashes;
   the card names the next plan with more memory in your region.
-- **Sleep schedule**: over the last week (at least five days of data) there is
-  a daily window of six hours or more when nobody played. The card offers a
+- **Nobody plays** (with the hours): over the last week (at least five days of data) there is
+  a daily window of six hours or more when nobody played. **Create schedule** adds a
   [schedule](/docs/panel/schedules) pair that puts the server to sleep at the start
   of that window and wakes it at the end, in your time zone. With
   [auto-sleep](/docs/hibernation#auto-sleep) on, this mostly helps
   servers that never sit idle long enough on their own.
 
 You also get a `metrics.memory_high` [notification](/docs/panel/notifications), at
-most once a day, when the upgrade suggestion first appears.
+most once a day, when the memory card first appears.
 
 See the [Console API reference](/docs/api/reference/console) for
 `GET /api/servers/:id/metrics`.

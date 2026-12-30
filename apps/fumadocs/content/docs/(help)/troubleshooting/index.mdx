@@ -80,8 +80,8 @@ query port) needs an extra port, and you must configure the plugin to use it.
 
 ## The server keeps crashing (crash loop)
 
-When the game process exits unexpectedly, the agent restarts it after 5 seconds. After
-**3 crashes within 10 minutes** it stops trying, the power state stays
+When the game process exits unexpectedly, the agent restarts it after 5 seconds, up to
+3 times. At the **4th crash within 10 minutes** it stops trying, the power state stays
 **Crashed**, and you get a `server.crash_loop` notification. Then:
 
 1. Open the **Console**. The last lines before the exit almost always name the

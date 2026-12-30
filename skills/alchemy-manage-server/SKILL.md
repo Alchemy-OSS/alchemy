@@ -51,8 +51,10 @@ Add `--json` to any CLI command for output you can parse.
   config files or changing mods.
 - `write_file` replaces the whole file. Read it in full first, and never write
   back a file whose secret values were hidden (shown as redacted).
-- The MCP server cannot delete servers or backups, restore backups, change
-  plans or manage members. The SDK can with an owner key; ask the user to
-  confirm each such step, or send them to the panel.
+- Deleting a server, files, a backup or a world, resetting a world and restoring
+  a backup cannot be undone. With actions on, the MCP server has tools for them.
+  Say what will be lost and ask the user to confirm each such step.
+- API keys, sign-in sessions, SFTP passwords and the account have no tool. Send
+  the user to the panel.
 - If a call answers `agent_offline`, the server is asleep or still starting.
   Wake it or wait.

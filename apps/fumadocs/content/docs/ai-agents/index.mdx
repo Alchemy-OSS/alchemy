@@ -17,8 +17,12 @@ create, and that key can never do more than you allow.
 - **Look.** List your servers, read the console and logs, see who is online,
   list files, backups and schedules, read the activity log and the plans.
 - **Act, when you turn it on.** Start, stop and restart the game, put a server
-  to sleep and wake it, run a console command, create a backup, write a text
-  file.
+  to sleep and wake it, run a console command, edit and delete files, create,
+  restore and delete backups, manage worlds, mods, schedules and members, and
+  change settings. What it may do depends on the key: see
+  [Action tools](/docs/ai-agents/mcp#action-tools).
+- **Buy, when you allow that too.** Create a server or change a plan, with a link
+  for you when a payment or an approval is needed.
 
 ## Three ways to connect
 
@@ -66,8 +70,8 @@ for (const server of await client.servers.list()) {
 }
 ```
 
-The same package has a command line tool. Add `--json` for output a script or
-an agent can read.
+The same package has a command line tool. It prints JSON when a script or an agent
+reads its output; add `--json` to get that everywhere.
 
 ```bash
 export ALCHEMY_API_URL=%API_URL%

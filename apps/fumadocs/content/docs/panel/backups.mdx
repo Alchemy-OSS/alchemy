@@ -48,7 +48,8 @@ archive is ready it shows _Uploading_ and then the **Both** badge.
 - You can back up while the game is running. For **Minecraft**, the agent sends
   `save-off` and `save-all flush` first, so the world on disk is consistent, and
   then turns saving back on.
-- Temporary upload and extract files are excluded.
+- Temporary upload and extract files are excluded. You can
+  [leave out more](#what-to-leave-out).
 - Each server keeps up to **20 local backups**. Delete old ones to make room, or
   let a [schedule](/docs/panel/schedules#steps) rotate its backups with **Keep last**.
 - Local backups count towards your Volume size. Check the **Disk** stat.
@@ -59,6 +60,22 @@ archive is ready it shows _Uploading_ and then the **Both** badge.
 - Backup archives don't keep extended attributes, ACLs, device files or FIFOs, and
   restores don't bring back stored owners or setuid bits. See
   [Security](/docs/security#file-manager-and-backups).
+
+## What to leave out
+
+Smaller backups are made faster and use less space. The **What to leave out** card
+on the Backups tab lists what new backups skip:
+
+- **Logs**, **Crash reports**, **Map tiles (Dynmap, BlueMap)** and **Caches** can be
+  ticked. They hold no world data. A new server starts with the first two on.
+- **Your own list** takes up to 50 files or folders, one per line. A name alone
+  matches in every folder, a line that starts with `/` only in the main folder. `*`
+  stands for any characters in a name, `**` for any number of folders.
+
+The card warns when your list also leaves out world files: a backup made that way
+can't bring them back. The card needs the **Backups** permission and shows only
+while the server is awake. Restoring a backup keeps the files on the server that the
+backup left out.
 
 ## Offsite copies
 

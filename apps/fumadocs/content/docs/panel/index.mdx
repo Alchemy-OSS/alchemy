@@ -70,7 +70,7 @@ server has now.
 | Asleep | The machine is off and your data is kept. Wake it to play |
 | Waking up | The machine is starting again with your data |
 | Unreachable | The VM should be up but the agent has missed heartbeats (30 s) |
-| Suspended | The subscription lapsed; the server is asleep and locked |
+| Suspended | The subscription lapsed; the server is asleep and locked. It wakes up once it is paid, and is [deleted after 14 days](/docs/hibernation#suspension) if it is not |
 | Error | A provisioning job failed. The job log shows why. Retry from the panel |
 
 <Mermaid
@@ -92,6 +92,7 @@ stateDiagram-v2
   Provisioning --> Error: a job failed
   Online --> Unreachable: missed heartbeats
   Asleep --> Suspended: unpaid
+  Suspended --> WakingUp: paid again
 `}
 />
 

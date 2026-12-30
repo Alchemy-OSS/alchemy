@@ -19,7 +19,11 @@ Slack channel, a webhook URL or an email address) plus the events it should rece
 | `backup.failed` | A manual or scheduled backup could not be created | warning |
 | `schedule.failed` | A [scheduled task](/docs/panel/schedules) failed, or was disabled because its creator lost a permission | warning |
 | `disk.low` | Disk usage reached 85%, 95% or 98% (critical at 98%, when uploads and backups stop) | warning |
+| `metrics.memory_high` | Memory use stayed [above 90% for hours](/docs/panel/metrics#suggestions); a bigger plan may help | warning |
+| `server.wake_failed_capacity` | The server could not wake because the data center is [out of room](/docs/regions#waking-when-capacity-is-short); Alchemy keeps trying | critical |
 | `billing.payment_failed` | A payment for the server failed | critical |
+| `server.deletion_scheduled` | The server will be deleted soon, for example because it is [unpaid](/docs/hibernation#suspension) | critical |
+| `trial.hours_low` | Trial hours are running out. Only on self-hosted platforms that offer them | warning |
 
 `disk.low` needs an up-to-date agent. Servers created or woken after the platform
 update have one; otherwise **Redeploy** the server.

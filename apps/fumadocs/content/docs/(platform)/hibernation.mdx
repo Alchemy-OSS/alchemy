@@ -14,7 +14,7 @@ when someone needs it.
 A server is always in one of these states:
 
 <Mermaid
-  alt="A server runs, goes to sleep when it is empty, and wakes up on a click or a schedule. A lapsed subscription suspends it until payment is back."
+  alt="A server runs, goes to sleep when it is empty, and wakes up on a click or a schedule. An unpaid subscription suspends it; once it is paid, it wakes up again."
   chart={`
 stateDiagram-v2
   direction LR
@@ -24,7 +24,7 @@ stateDiagram-v2
   Asleep --> WakingUp: Wake or schedule
   WakingUp --> Running: a few minutes
   Asleep --> Suspended: unpaid
-  Suspended --> Asleep: paid again
+  Suspended --> WakingUp: paid again
 `}
 />
 
@@ -52,7 +52,8 @@ kept, and so is the server's address. The status becomes **Asleep**.
 | The machine and the game | On | Off |
 | World, settings, mods and backups | Kept | Kept |
 | Address | Kept | Kept, but nothing answers on it |
-| Console, files, backups and stats in the panel | Available | Wake the server first |
+| Console, files and live stats in the panel | Available | Wake the server first |
+| Backups tab | Available | [Offsite copies only](/docs/panel/backups#while-the-server-is-asleep) |
 
 A self-hosted platform on Hetzner Cloud works a little differently. See
 [On a self-hosted Hetzner platform](#on-a-self-hosted-hetzner-platform).
@@ -76,10 +77,9 @@ If the data center has no room for your server's size at that moment, see
 [Waking when capacity is short](/docs/regions#waking-when-capacity-is-short).
 
 Scheduled tasks can also wake a server and put it to sleep at fixed times; see
-[Schedules](/docs/panel/schedules). With a
-[public status page](/docs/panel/public-status) and **Wake now** enabled, visitors
-can wake it from the page too. A [wake link](#wake-link) does the same for your
-friends only.
+[Schedules](/docs/panel/schedules). With a [wake link](#wake-link) your friends can
+wake it too. On self-hosted Hetzner platforms with a waker, a
+[public status page](/docs/panel/public-status) can also let every visitor wake it.
 
 ### Wake link
 
@@ -143,9 +143,15 @@ Under **Settings → Auto-sleep**, turn it on and pick an idle time between
 ## Suspension
 
 If a subscription lapses (past due, unpaid or revoked), the server is **suspended**:
-it goes to sleep and is locked, so it can't be woken. Your data is kept.
-Once the subscription is active again, the lock is lifted and the server goes back to
-**Asleep**, ready to wake.
+it goes to sleep and is locked, so it can't be woken.
+
+- **Pay within 14 days.** Until then your data is kept. As soon as the payment goes
+  through, the lock is lifted and the server wakes up by itself.
+- **After 14 days the server is deleted**, with its files and its address. You get an
+  email on the day it is suspended, after 7 days and on the last day. If your plan
+  includes offsite backups, a final backup is made first.
+
+See [Lifecycle](/docs/billing#lifecycle) for the details and the final backup.
 
 ## What it means for your bill
 
@@ -191,8 +197,8 @@ VM** and keeps the storage. The next wake creates a new VM:
 ## Wake-on-connect
 
 This needs a self-hosted platform on Hetzner Cloud that runs a
-[waker](/docs/self-hosting/wakers). With **Settings → Auto-sleep → Auto-wake on
-connect** turned on, a sleeping server wakes up by itself when a player tries to
+[waker](/docs/self-hosting/wakers). With **Settings → Auto-sleep → Wake when
+a player joins** turned on, a sleeping server wakes up by itself when a player tries to
 join, so players never need the panel.
 
 <Callout type="info" title="Needs the Static IP add-on">

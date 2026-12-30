@@ -46,6 +46,8 @@ If not, the person adds the MCP server to your settings. It runs with
   "Connect an AI agent". It starts with `https://`.
 - `ALCHEMY_MCP_ACTIONS` set to `1` lets you change servers. Leave it out for
   read-only.
+- `ALCHEMY_MCP_PURCHASES` set to `1`, next to `ALCHEMY_MCP_ACTIONS`, offers the
+  tools that cost money. Leave it out unless the person wants you to buy.
 
 Per client snippets: /docs/ai-agents/mcp.md. For Claude Code the person can
 run this in their own terminal, with their own values:
@@ -97,11 +99,14 @@ fails:
 - Reading (servers, console, players, files, backups, schedules, activity,
   plans) is always fine.
 - Changing a server (start, stop, restart, sleep, wake, console command,
-  backup, write a file) needs `ALCHEMY_MCP_ACTIONS=1` and a request from the
-  person for that change. Most clients ask the person before each call; never
-  ask them to turn that off.
-- You cannot delete servers or backups, restore backups, or manage members or
-  API keys. Send the person to the dashboard for those.
+  backups, files, mods, schedules, members, settings) needs
+  `ALCHEMY_MCP_ACTIONS=1` and a request from the person for that change. Most
+  clients ask the person before each call; never ask them to turn that off.
+- Some changes cannot be undone: deleting a server, files, a backup or a world,
+  resetting a world, and restoring a backup. Name exactly what will be lost and
+  wait for a clear yes to that one step, every time.
+- You cannot manage API keys, sign-in sessions, SFTP passwords or the account.
+  Send the person to the dashboard for those.
 
 ## Step 5: Report
 
