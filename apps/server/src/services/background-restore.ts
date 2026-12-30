@@ -2,20 +2,13 @@ import { toObjectId } from "@alchemy/db/ids";
 import { BackupRecord } from "@alchemy/db/models/backup-record.model";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 
+import { answerWithin } from "../lib/answer-within";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ServerBus } from "../realtime/bus";
 import { logActivity } from "./activity";
 import type { OffsiteBackupService, RecordLean } from "./offsite-backups";
 
 const log = createLogger("background-restore");
-
-/**
- * The longest a restore request waits before it answers. The proxy in front
- * of the API gives up after about 100 seconds, and an offsite backup can take
- * many minutes to reach the server. The agent itself answers `backup.restore`
- * within 10 seconds, so its refusals still reach the caller.
- */
-export const RESTORE_ANSWER_MS = 15_000;
 
 const ERROR_MAX_CHARS = 500;
 
@@ -34,32 +27,22 @@ interface RestoreDeps {
 
 /**
  * Start a restore and answer once it is done, or after `answerMs` while it
- * goes on in the background. A failure before the answer is thrown; a later
- * one goes to the backup's `error` and the activity log.
+ * goes on in the background: an offsite backup can take many minutes to reach
+ * the server. The agent answers `backup.restore` within 10 seconds, so its
+ * refusals still reach the caller. A failure before the answer is thrown; a
+ * later one goes to the backup's `error` and the activity log.
  */
 export async function startRestore(
 	deps: RestoreDeps,
-	{ answerMs = RESTORE_ANSWER_MS, backupId, server, userId }: RestoreRequest
+	{ answerMs, backupId, server, userId }: RestoreRequest
 ): Promise<void> {
-	let answered = false;
-	const run = deps.offsite.restore(server, backupId).catch(async (error) => {
-		if (!answered) {
-			throw error;
-		}
-		await noteLateFailure(deps, { backupId, server, userId }, error);
-	});
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	const limit = new Promise<void>((resolve) => {
-		timer = setTimeout(() => {
-			answered = true;
-			resolve();
-		}, answerMs);
-	});
-	try {
-		await Promise.race([run, limit]);
-	} finally {
-		clearTimeout(timer);
+	const restore = deps.offsite.restore(server, backupId).then(() => true);
+	if (await answerWithin(restore, answerMs)) {
+		return;
 	}
+	restore.catch((error) =>
+		noteLateFailure(deps, { backupId, server, userId }, error)
+	);
 }
 
 /** Never throws: nobody waits for this restore any more. */

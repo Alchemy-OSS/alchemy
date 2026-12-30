@@ -263,7 +263,13 @@ export class OffsiteBackupService {
 		// the sweep can recover a copy a restart interrupted.
 		if (!busy) {
 			set.status = backup.status;
-			set.error = backup.error ?? null;
+			// The agent does not know why a copy or a restore failed on our side:
+			// that reason stays until the backup is used again.
+			const kept =
+				backup.status === "ready" && existing?.status === "ready"
+					? existing.error
+					: null;
+			set.error = backup.error ?? kept ?? null;
 			set.updatedAt = now;
 		}
 		if (extra.offsiteRequested !== undefined) {

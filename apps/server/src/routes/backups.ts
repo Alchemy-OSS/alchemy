@@ -29,6 +29,7 @@ import { agentOutdated, conflict, notFound } from "../lib/errors";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { assertRestartAllowed, startsSwitchFor } from "../lib/starts-paused";
 import { logActivity } from "../services/activity";
+import { startOffsiteCopy } from "../services/background-offsite-copy";
 import { startRestore } from "../services/background-restore";
 import { offsiteDisabled } from "../services/offsite-backups";
 import { requireUser } from "../services/session";
@@ -148,15 +149,15 @@ export function createBackupRoutes(deps: AppDeps) {
 				const c = yield* HonoContext;
 				const user = yield* CurrentUser;
 				const { server, serverId } = yield* CurrentServer;
-				const { offsite } = yield* Deps;
+				const { bus, offsite } = yield* Deps;
 				const backupId = yield* backupIdParam;
 				yield* attemptSync(() => assertBackupsAllowed(server));
-				extendRequestTimeout(c, rpcTimeoutFor("backup.upload"));
+				// Answers within seconds; a long copy goes on in the background.
 				const record = yield* attempt(() =>
-					offsite.upload(serverId, backupId, {
-						reason: "manual",
-						userId: user.id,
-					})
+					startOffsiteCopy(
+						{ bus, offsite },
+						{ backupId, serverId, userId: user.id }
+					)
 				);
 				return c.json(record);
 			})

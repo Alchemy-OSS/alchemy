@@ -147,7 +147,7 @@ function BackupRow({
 					) : null}
 				</View>
 			</View>
-			{backup.status === "failed" && backup.error ? (
+			{backup.error ? (
 				<Text className="text-danger text-xs">{backup.error}</Text>
 			) : null}
 			<View className="flex-row flex-wrap gap-2">

@@ -80,6 +80,13 @@ The exact schemas are in the [generated reference](/docs/api/reference/backups).
 | The agent predates offsite backups | `409 agent_outdated` |
 | Every offsite slot is used (manual copy) | `409 backup_slots_full` |
 
+A copy runs in the background. The route answers within about 15 seconds with the
+backup's record, also when the copy is not finished yet: `status` is then
+`"uploading"`. Read `GET …/backups` to follow it. When the copy is done, `status`
+is `"ready"` and `location` is `"both"`. When it failed, `status` is `"ready"`,
+`location` stays `"local"` and `error` says why. A second copy of a backup that is
+still being copied answers `409 busy`.
+
 The list works while the server is hibernated (`agentOnline: false`): local
 entries come from the last list the agent reported, offsite copies from the
 platform's records.
