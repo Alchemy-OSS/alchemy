@@ -40,7 +40,12 @@ const log = createLogger("price-watch.azure");
 export const AZURE_PRICE_WATCH_LOCK = "price-watch-azure";
 /** A failed or incomplete read is retried after this long. */
 export const AZURE_RETRY_MS = 30 * 60_000;
-const PAGE_TIMEOUT_MS = 20_000;
+/**
+ * The time limit of each try of one page (it takes under a second). Now and
+ * then a connection to Azure hangs while it opens, so the first tries give up
+ * soon and go on with a new one; the last try waits for a slow answer.
+ */
+const PAGE_TRIES_MS: readonly number[] = [5000, 5000, 20_000];
 /** One page is at most 1,000 rows (about 600 KB); anything larger is not one. */
 const PAGE_MAX_BYTES = 4 * 1024 * 1024;
 /** The filtered read is one page today; a runaway `NextPageLink` stops here. */
@@ -59,12 +64,15 @@ export const azureWatchScope = (): AzureWatchScope => ({
 
 async function readPage(
 	url: string,
-	fetchImpl: typeof fetch
+	fetchImpl: typeof fetch,
+	timeoutMs: number
 ): Promise<{ items: AzureRetailItem[]; nextPageLink: string | null }> {
 	const response = await fetchImpl(url, {
 		headers: { Accept: "application/json" },
+		// A new connection for every try, never one that may be stuck.
+		keepalive: false,
 		redirect: "error",
-		signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+		signal: AbortSignal.timeout(timeoutMs),
 	});
 	if (!response.ok) {
 		await response.body?.cancel().catch(() => undefined);
@@ -75,6 +83,25 @@ async function readPage(
 		throw new Error("The Azure Retail Prices answer is too large");
 	}
 	return parseAzureRetailPage(JSON.parse(text));
+}
+
+/** Read a page, once more after each try that ran out of time. */
+async function readPageWithTries(
+	url: string,
+	fetchImpl: typeof fetch,
+	triesMs: readonly number[]
+): ReturnType<typeof readPage> {
+	const [timeoutMs = 0, ...later] = triesMs;
+	try {
+		return await readPage(url, fetchImpl, timeoutMs);
+	} catch (error) {
+		const timedOut = error instanceof Error && error.name === "TimeoutError";
+		if (!timedOut || later.length === 0) {
+			throw error;
+		}
+		log.info("azure price page timed out, trying again", { timeoutMs });
+		return await readPageWithTries(url, fetchImpl, later);
+	}
 }
 
 /** Only `https://prices.azure.com/...` page links are followed. */
@@ -96,7 +123,8 @@ function nextPage(link: string | null): string | null {
 export async function fetchAzureVmPrices(
 	scope: AzureWatchScope,
 	now: Date,
-	fetchImpl: typeof fetch = fetch
+	fetchImpl: typeof fetch = fetch,
+	triesMs: readonly number[] = PAGE_TRIES_MS
 ): Promise<FetchOutcome<AzureVmPriceRead>> {
 	try {
 		const items: AzureRetailItem[] = [];
@@ -107,7 +135,7 @@ export async function fetchAzureVmPrices(
 					`The Azure Retail Prices answer has more than ${MAX_PAGES} pages`
 				);
 			}
-			const read = await readPage(url, fetchImpl);
+			const read = await readPageWithTries(url, fetchImpl, triesMs);
 			items.push(...read.items);
 			url = nextPage(read.nextPageLink);
 		}

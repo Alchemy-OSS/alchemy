@@ -229,6 +229,43 @@ describe("Azure Retail Prices answer", () => {
 		);
 	});
 
+	it("tries again on a new connection when one hangs, and gives up after the last try", async () => {
+		const reuse: unknown[] = [];
+		const hangs = (times: number) =>
+			((_url: string, init: RequestInit) => {
+				reuse.push(init.keepalive);
+				return reuse.length > times
+					? Promise.resolve(Response.json(recorded))
+					: new Promise((_resolve, reject) => {
+							init.signal?.addEventListener("abort", () =>
+								reject(init.signal?.reason)
+							);
+						});
+			}) as unknown as typeof fetch;
+		const tries = [5, 5, 5];
+
+		const read = await fetchAzureVmPrices(FIXTURE_SCOPE, T0, hangs(2), tries);
+		expect(read.ok && read.value.prices[SPARK]).toEqual({ westeurope: 0.0432 });
+		expect(reuse).toEqual([false, false, false]);
+
+		reuse.length = 0;
+		const failed = await fetchAzureVmPrices(FIXTURE_SCOPE, T0, hangs(9), tries);
+		expect(failed.ok).toBe(false);
+		expect(reuse).toHaveLength(3);
+	});
+
+	it("does not repeat a read that Azure refused", async () => {
+		let reads = 0;
+		const refused = (() => {
+			reads += 1;
+			return Promise.resolve(new Response("{}", { status: 503 }));
+		}) as unknown as typeof fetch;
+		expect((await fetchAzureVmPrices(FIXTURE_SCOPE, T0, refused)).ok).toBe(
+			false
+		);
+		expect(reads).toBe(1);
+	});
+
 	it("watches the size of every sellable Azure plan in every Azure region of a price zone", () => {
 		expect(azureWatchedSizes()).toEqual(
 			[PLAN_SPARK, PLAN_BLAZE, PLAN_EMBER].sort()
