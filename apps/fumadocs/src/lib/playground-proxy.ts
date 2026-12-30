@@ -1,4 +1,4 @@
-import { createProxy } from "fumadocs-openapi/server";
+import { createOpenAPI } from "fumadocs-openapi/server";
 
 /**
  * "Try in Playground" on the API pages. The API answers browsers of its own
@@ -44,7 +44,7 @@ function withoutVisitHeaders(request: Request): Request {
 export function createPlaygroundProxy(
   apiUrl: string,
 ): (request: Request) => Promise<Response> {
-  const proxy = createProxy({
+  const proxy = createOpenAPI().createProxy({
     allowedOrigins: [new URL(apiUrl).origin],
     overrides: { request: withoutVisitHeaders },
   });
