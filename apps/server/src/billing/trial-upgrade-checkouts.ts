@@ -1,18 +1,16 @@
-import type { PolarClient } from "@alchemy/auth/lib/payments";
 import {
 	GameServer,
 	type GameServerDoc,
 	GONE_SERVER_STATUSES,
 } from "@alchemy/db/models/game-server.model";
 
-import { createLogger } from "../lib/logger";
-import { logActivity } from "../services/activity";
+import type { RejectedPaymentDeps } from "./alert-once";
+import { endDuplicateUpgrade } from "./duplicate-upgrade";
 import {
 	listedUpgradeCheckout,
 	type PaymentEvent,
 	paymentBindingFields,
 } from "./payment-binding";
-import { revokeLater } from "./revoke-outbox";
 
 /**
  * #89: a trial server may have several upgrade checkouts open at once (two
@@ -20,17 +18,12 @@ import { revokeLater } from "./revoke-outbox";
  * listed in `billing.upgradeCheckouts`, so a paid one is honoured even when
  * a newer checkout replaced `billing.checkoutId`. The first paid checkout
  * upgrades the server; a second one paid after that is never silently
- * dropped: its subscription is ended and the payment is flagged for a
- * refund (`endDuplicateUpgrade`).
+ * dropped: it is refunded and its subscription is ended
+ * (`endDuplicateUpgrade`).
  */
-
-const log = createLogger("billing");
 
 /** Open upgrade checkouts kept per server (older ones have expired). */
 export const UPGRADE_CHECKOUTS_KEPT = 10;
-
-/** Activity type of a paid upgrade checkout that bought nothing. */
-export const DUPLICATE_UPGRADE_ACTIVITY = "billing.duplicate_payment";
 
 /** Mongo update recording a new trial-upgrade checkout of the server. */
 export function recordUpgradeCheckout(checkoutId: string, planId: string) {
@@ -92,7 +85,7 @@ export type BindResult = "bound" | "gone" | "lost";
  * that lost is handled by `endDuplicateUpgrade`.
  */
 export async function bindPayment(
-	polar: PolarClient | null,
+	deps: RejectedPaymentDeps,
 	server: GameServerDoc,
 	input: PaymentEvent
 ): Promise<BindResult> {
@@ -135,53 +128,6 @@ export async function bindPayment(
 	if (fresh && GONE_SERVER_STATUSES.includes(fresh.status)) {
 		return "gone";
 	}
-	await endDuplicateUpgrade(polar, fresh ?? server, input);
+	await endDuplicateUpgrade(deps, fresh ?? server, input);
 	return "lost";
-}
-
-/**
- * A listed upgrade checkout was paid but cannot be honoured: another
- * subscription already pays for the server (the other tab was paid first,
- * so the plan changed already). Its subscription is ended so it never
- * renews, and the payment is recorded for a refund. The checkout leaves the
- * list last, so an event that was cut off is handled when it comes again.
- * Returns whether the event was such a payment.
- */
-export async function endDuplicateUpgrade(
-	polar: PolarClient | null,
-	server: GameServerDoc,
-	input: PaymentEvent
-): Promise<boolean> {
-	const listed = listedUpgradeCheckout(server, input.checkoutId);
-	const subscriptionId = input.subscriptionId ?? null;
-	const recorded = server.billing?.subscriptionId ?? null;
-	if (!(listed && subscriptionId && subscriptionId !== recorded)) {
-		return false;
-	}
-	const serverId = server._id.toString();
-	const metadata = { ...listed, subscriptionId };
-	log.error("paid upgrade checkout not applied; refund it", {
-		...metadata,
-		serverId,
-	});
-	await logActivity({
-		message:
-			"A second upgrade checkout was paid after the plan changed; its subscription was ended and the payment is due for a refund",
-		metadata,
-		serverId,
-		type: DUPLICATE_UPGRADE_ACTIVITY,
-	});
-	if (polar) {
-		try {
-			await polar.subscriptions.revoke({ id: subscriptionId });
-		} catch (error) {
-			const what = "duplicate upgrade subscription revoke failed";
-			await revokeLater(what, { error, serverId, subscriptionId });
-		}
-	}
-	await GameServer.updateOne(
-		{ _id: server._id },
-		{ $pull: { "billing.upgradeCheckouts": { checkoutId: listed.checkoutId } } }
-	).exec();
-	return true;
 }

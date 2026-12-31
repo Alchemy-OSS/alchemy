@@ -30,6 +30,7 @@ import {
 	settleRecoveredSubscription,
 	type UnpaidInvoicePort,
 } from "./account-unpaid";
+import type { RejectedPaymentDeps } from "./alert-once";
 import { withServerId } from "./checkout-url";
 import { type FirstPaymentDeps, queueFirstDeploy } from "./first-payment";
 import { lapseIsStale } from "./lapse-order";
@@ -41,10 +42,7 @@ import { moveSubscription, planNotChanged } from "./plan-move";
 import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
-import {
-	handleRejectedPayment,
-	type RejectedPaymentDeps,
-} from "./rejected-payment";
+import { handleRejectedPayment } from "./rejected-payment";
 import { revokeLater } from "./revoke-outbox";
 import { changeableSubscription, recordEnding } from "./subscription-ending";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
@@ -565,7 +563,7 @@ export class BillingService {
 		if (await settleGonePayment(this.options, server, input)) {
 			return;
 		}
-		const bound = await bindPayment(this.options.polar, server, input);
+		const bound = await bindPayment(this.options, server, input);
 		if (bound === "gone") {
 			// #265: deleted while this payment was being handled.
 			const gone = await this.options.store.findById(server._id.toString());

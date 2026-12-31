@@ -1,7 +1,6 @@
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import {
-	GameServer,
 	type GameServerDoc,
 	GONE_SERVER_STATUSES,
 } from "@alchemy/db/models/game-server.model";
@@ -9,10 +8,10 @@ import {
 import { createLogger, errorMessage } from "../lib/logger";
 import { waitWithLease } from "../lib/server-action-lock";
 import { logActivity } from "../services/activity";
+import { alertOnce, type RejectedPaymentDeps } from "./alert-once";
 import { checkoutOrder, refundRest } from "./checkout-refund";
 import type { PaymentEvent } from "./payment-binding";
 import { planDifferenceWaits } from "./plan-difference";
-import type { RejectedPaymentDeps } from "./rejected-payment";
 import { revokeLater } from "./revoke-outbox";
 import { revokeSubscription } from "./transfer-settlement";
 
@@ -71,24 +70,11 @@ async function refundOrphan(
 
 /** Tells the operators about a refund that failed, once per subscription. */
 async function alertFailedRefund(
-	{ alert }: RejectedPaymentDeps,
+	deps: RejectedPaymentDeps,
 	server: GameServerDoc,
 	subscriptionId: string
 ): Promise<void> {
-	if (!alert) {
-		return;
-	}
-	const claimed = await GameServer.updateOne(
-		{
-			_id: server._id,
-			"billing.rejectedSubscriptionIds": { $ne: subscriptionId },
-		},
-		{ $addToSet: { "billing.rejectedSubscriptionIds": subscriptionId } }
-	).exec();
-	if (claimed.modifiedCount !== 1) {
-		return;
-	}
-	await alert({
+	await alertOnce(deps, server, subscriptionId, {
 		key: `orphan_refund:${subscriptionId}`,
 		message: `Subscription ${subscriptionId} was paid for server ${server._id.toString()}, which was deleted before the payment arrived. The refund failed. It is tried again when Polar repeats the event; check the order at Polar and refund it by hand if it is still not refunded.`,
 		title: "Refund for a deleted server failed",

@@ -8,6 +8,7 @@ import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import mongoose from "mongoose";
 import { createApp } from "../../src/app";
+import type { RejectedPaymentDeps } from "../../src/billing/alert-once";
 import { BillingService } from "../../src/billing/service";
 import type { AppConfig } from "../../src/config";
 import { type CreditsServices, createCreditsServices } from "../../src/credits";
@@ -174,6 +175,8 @@ export async function createUser(
 export interface TestAppOptions {
 	/** Complimentary servers' catalog and drivers (`POST /api/admin/servers`). */
 	adminServers?: AppDeps["adminServers"];
+	/** Messages of the billing to the operators; default: none. */
+	billingAlert?: RejectedPaymentDeps["alert"];
 	billingMode?: BillingMode;
 	config?: Partial<AppConfig>;
 	/** Credits wallet; defaults to the MongoDB stores with no Polar credits port. */
@@ -286,6 +289,7 @@ export function createTestApp(options: TestAppOptions = {}) {
 		);
 	const hub = realHub;
 	const billing = new BillingService({
+		alert: options.billingAlert,
 		mode: config.billingMode,
 		polar: options.polar ?? null,
 		products: options.products ?? {},

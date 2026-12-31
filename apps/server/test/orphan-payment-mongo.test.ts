@@ -179,7 +179,7 @@ describe("a payment for a server deleted meanwhile (#265)", () => {
 			serverId: w.server._id.toString(),
 			subscriptionId: "sub_1",
 		};
-		expect(await bindPayment(w.fake.polar, w.server, input)).toBe("gone");
+		expect(await bindPayment(w.fake, w.server, input)).toBe("gone");
 		const stored = await GameServer.findById(w.server._id).lean();
 		expect(stored?.billing.subscriptionId ?? null).toBeNull();
 		expect(stored?.billing.paidSubscriptionIds ?? []).toEqual([]);
