@@ -7,6 +7,7 @@ import SignInForm from "@/components/sign-in-form";
 import { authClient } from "@/lib/auth-client";
 import { routes, safeNextPath } from "@/lib/routes";
 import { writeSignedInHint } from "@/lib/signed-in-hint";
+import { readLinkError } from "@/lib/verify-email";
 
 /** Tells the page its address, which only the browser knows. */
 function AddressReader({ onRead }: { onRead: (search: string) => void }) {
@@ -30,7 +31,7 @@ export function LoginView() {
 	const searchParams = new URLSearchParams(search ?? "");
 	const known = search !== null;
 	const rawNext = searchParams.get("next");
-	const next = safeNextPath(rawNext);
+	const { failed: linkFailed, next } = readLinkError(safeNextPath(rawNext));
 	const signUpHref = routes.signup(rawNext ? next : undefined);
 	// Old links to the combined page: `/login?mode=sign-up`.
 	const wantsSignUp = searchParams.get("mode") === "sign-up";
@@ -58,6 +59,7 @@ export function LoginView() {
 			</Suspense>
 			<SignInForm
 				continuing={Boolean(rawNext)}
+				linkFailed={linkFailed}
 				redirectTo={next}
 				signUpHref={signUpHref}
 			/>

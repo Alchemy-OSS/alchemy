@@ -71,6 +71,7 @@ const KNOWN_PLATFORM_MODES: ReadonlySet<string> = new Set<BillingMode>([
  */
 const UNPAID_SERVER_FILTER: Record<string, unknown> = {
 	"billing.checkoutId": null,
+	"billing.flex": null,
 	"billing.mode": "free",
 	"billing.pendingMeter": null,
 	"billing.pendingUpgradePlanId": null,
@@ -157,6 +158,10 @@ function freeServerDecision(
 	if (platformMode !== "disabled" && server.extraServerOf) {
 		return blocked("extra_server");
 	}
+	if (server.billing?.flex) {
+		// Its hours would come out of the new owner's credits unasked (#302).
+		return blocked("flex");
+	}
 	if (payerBound(server)) {
 		return blocked("payer_bound");
 	}
@@ -174,6 +179,7 @@ function freeServerDecision(
  *   old owner's account).
  * - Billing off, or a free server on a billed platform (complimentary):
  *   moves without a payment, as long as nothing is bound to a payer.
+ * - A Flex server: refused, its hours are paid from its owner's credits.
  * - An extra server: refused, it follows its main server's plan.
  * - A paid server (`billing.mode` is the platform's): the new owner pays
  *   with their own Polar billing first; refused while it is unpaid

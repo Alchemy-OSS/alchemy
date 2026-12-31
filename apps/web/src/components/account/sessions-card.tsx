@@ -28,19 +28,21 @@ import { toast } from "sonner";
 
 import { Ago } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
+import { accountLoad } from "@/lib/account-load";
 import {
 	otherSessionCount,
 	type SessionRow,
 	sessionRows,
 } from "@/lib/account-security";
 import { api } from "@/lib/api";
-import { ApiRequestError } from "@/lib/api-request";
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
+import { LoadFailure } from "./load-failure";
 import { SAMPLE_SESSIONS } from "./skeleton-samples";
 
 const CLIENT_ICONS: Record<SessionClient, typeof Monitor> = {
@@ -141,6 +143,8 @@ export function SessionsCard() {
 			if (row.current) {
 				// The API already ended this session; clear local state too.
 				await authClient.signOut().catch(() => undefined);
+				queryClient.clear();
+				forgetSignedIn();
 				router.replace(routes.login());
 				return;
 			}
@@ -180,22 +184,28 @@ export function SessionsCard() {
 		setConfirmOthers(false);
 	}, [confirmOthers, revokeOthers]);
 
-	const unavailable =
-		query.error instanceof ApiRequestError && query.error.status === 404;
+	const { refetch } = query;
+	const onRetry = useCallback(() => {
+		refetch();
+	}, [refetch]);
+	const load = accountLoad(query);
 
 	let body: React.ReactNode;
-	if (unavailable) {
+	if (load === "unsupported") {
 		body = (
 			<p className="text-muted-foreground text-sm">
 				The sessions list needs a newer control plane. Ask your operator to
 				update the API.
 			</p>
 		);
-	} else if (query.isError) {
+	} else if (load === "error") {
 		body = (
-			<p className="text-muted-foreground text-sm">
-				Couldn't load your sessions: {errorMessage(query.error)}
-			</p>
+			<LoadFailure
+				busy={query.isFetching}
+				error={query.error}
+				onRetry={onRetry}
+				title="Couldn't load your sessions"
+			/>
 		);
 	} else {
 		body = (

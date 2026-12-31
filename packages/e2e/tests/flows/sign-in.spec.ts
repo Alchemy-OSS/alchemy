@@ -1,3 +1,4 @@
+import { NETWORK_ERROR_TEXT } from "@alchemy/shared/client-errors";
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "../../src/fixtures";
@@ -49,10 +50,17 @@ test("sign in: a guarded page asks for it, a wrong password says so, the right o
 		page.getByRole("alert").filter({ hasText: /email or password/i })
 	).toBeVisible();
 	expect(await currentSession(api)).toBeNull();
-	// The browser itself logs the refused request.
+	await password.fill(account.password);
+	const signInRoute = "**/api/auth/sign-in/email";
+	await page.route(signInRoute, (route) => route.abort());
+	await submit.click();
+	await expect(
+		page.getByRole("alert").filter({ hasText: NETWORK_ERROR_TEXT })
+	).toBeVisible();
+	await page.unroute(signInRoute);
+	// The browser itself logs the refused and the stopped request.
 	problems.length = 0;
 
-	await password.fill(account.password);
 	await submit.click();
 	await expect(page).toHaveURL(`${WEB_URL}/account/api-keys`);
 	await expectHealthyPage(page, "signed-in", problems);

@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
@@ -32,8 +33,8 @@ export function useSignOutEnded(): void {
 	}, []);
 }
 
-/** Sign out of this browser, then show the home page. */
-export function useSignOut(): () => Promise<void> {
+/** Sign out of this browser, then show `to`; a failure stays and says so. */
+export function useSignOut(to: Route = routes.home): () => Promise<void> {
 	const queryClient = useQueryClient();
 	const router = useRouter();
 	return useCallback(async () => {
@@ -52,6 +53,6 @@ export function useSignOut(): () => Promise<void> {
 		forgetSignedIn();
 		// Theirs, not the next person's at this browser.
 		saveTimeZoneChoice(null);
-		router.push(routes.home);
-	}, [queryClient, router]);
+		router.push(to);
+	}, [queryClient, router, to]);
 }

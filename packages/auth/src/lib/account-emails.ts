@@ -2,6 +2,8 @@ import type { Database } from "@alchemy/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 
+import { revokeResetTokens } from "./password-reset";
+
 /** The person a security mail is for. */
 export interface AccountEmailUser {
 	email: string;
@@ -77,8 +79,9 @@ interface PasswordChangeDeps {
 
 /**
  * After a password change or reset: drop a pending email change, because
- * the notice about one tells its owner to change the password, and send
- * the password notice.
+ * the notice about one tells its owner to change the password, delete the
+ * reset links mailed before it, which would replace the new password, and
+ * send the password notice.
  */
 export async function afterPasswordChange(
 	{ database, emails }: PasswordChangeDeps,
@@ -87,6 +90,7 @@ export async function afterPasswordChange(
 	await database
 		.collection("verification")
 		.deleteMany({ identifier: emailChangeIdentifier(user.id) });
+	await revokeResetTokens(database, user.id);
 	if (emails) {
 		sendInBackground("password changed", () =>
 			emails.passwordChanged({

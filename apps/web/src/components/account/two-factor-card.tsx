@@ -29,6 +29,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { SkeletonOf } from "@/components/skullet";
+import { accountLoad } from "@/lib/account-load";
 import {
 	backupCodesRemainingLabel,
 	LOW_BACKUP_CODES,
@@ -37,6 +38,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useAccount } from "@/lib/use-billing";
 
 import { BackupCodes } from "./backup-codes";
+import { LoadFailure } from "./load-failure";
 import { SAMPLE_SECURITY } from "./skeleton-samples";
 import { type Flow, PasswordStep, ScanStep } from "./two-factor-steps";
 
@@ -125,8 +127,23 @@ export function TwoFactorCard() {
 		[]
 	);
 
-	const body =
-		account.isPending || security ? (
+	const { refetch } = account;
+	const onRetry = useCallback(() => {
+		refetch();
+	}, [refetch]);
+
+	let body: React.ReactNode;
+	if (accountLoad(account) === "error") {
+		body = (
+			<LoadFailure
+				busy={account.isFetching}
+				error={account.error}
+				onRetry={onRetry}
+				title="Couldn't load two-factor authentication"
+			/>
+		);
+	} else if (account.isPending || security) {
+		body = (
 			<SkeletonOf
 				data={security}
 				id="account-two-factor"
@@ -135,12 +152,15 @@ export function TwoFactorCard() {
 			>
 				{(value) => <TwoFactorStatus security={value} />}
 			</SkeletonOf>
-		) : (
+		);
+	} else {
+		body = (
 			<p className="text-muted-foreground text-sm">
 				Two-factor authentication needs a newer control plane. Ask your operator
 				to update the API.
 			</p>
 		);
+	}
 
 	let footer: React.ReactNode = null;
 	if (security?.twoFactorEnabled) {

@@ -4,9 +4,11 @@ import { twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 import { SERVER_URL } from "@/lib/api-request";
+import { authFetch, keepPageOnSignIn } from "@/lib/auth-fetch";
 
 export const authClient = createAuthClient({
 	baseURL: SERVER_URL,
+	fetchOptions: { customFetchImpl: authFetch, onSuccess: keepPageOnSignIn },
 	plugins: [
 		passkeyClient(),
 		polarClient(),

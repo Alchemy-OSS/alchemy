@@ -18,6 +18,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
 import { SkeletonOf } from "@/components/skullet";
+import { firstLoadFailed } from "@/lib/account-load";
 import { authClient } from "@/lib/auth-client";
 import { withConfirm } from "@/lib/confirm-identity";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
@@ -25,6 +26,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useAccount } from "@/lib/use-billing";
 
 import type { ChangeEmailInput } from "./email-section";
+import { LoadFailure } from "./load-failure";
 import type { PasskeyItem } from "./passkeys-section";
 import type { ChangePasswordInput } from "./password-section";
 import { SecuritySections } from "./security-sections";
@@ -126,7 +128,16 @@ export function SignInSettings() {
 		[queryClient]
 	);
 
-	if (isUnsupportedRoute(options.error)) {
+	// What was loaded stays when a later read fails, and so does an open form.
+	const failed = [account, options].filter((query) => firstLoadFailed(query));
+	const { refetch: refetchAccount } = account;
+	const { refetch: refetchOptions } = options;
+	const onRetry = useCallback(() => {
+		refetchAccount();
+		refetchOptions();
+	}, [refetchAccount, refetchOptions]);
+
+	if (!options.data && isUnsupportedRoute(options.error)) {
 		return (
 			<p className="text-muted-foreground text-sm">
 				Changing how you sign in needs a newer control plane. Ask your operator
@@ -134,12 +145,14 @@ export function SignInSettings() {
 			</p>
 		);
 	}
-	const loadError = account.error ?? options.error;
-	if (loadError) {
+	if (failed.length > 0) {
 		return (
-			<p className="text-muted-foreground text-sm">
-				Couldn't load your sign-in settings: {errorMessage(loadError)}
-			</p>
+			<LoadFailure
+				busy={failed.some((query) => query.isFetching)}
+				error={failed[0]?.error}
+				onRetry={onRetry}
+				title="Couldn't load your sign-in settings"
+			/>
 		);
 	}
 	// A failed list costs only its own section, not email and password.

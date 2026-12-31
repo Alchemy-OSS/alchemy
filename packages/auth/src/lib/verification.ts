@@ -34,9 +34,8 @@ export const REPEAT_SIGN_UP_RESEND_MS = 60_000;
 
 /**
  * `emailVerification` for Better Auth. A link without a destination (Better
- * Auth puts `/`, the API's own root) lands on `landingURL` instead: the web
- * sign-in form sends none, because a `callbackURL` on a successful sign-in
- * makes the Better Auth client reload the page.
+ * Auth puts `/`, the API's own root) lands on `landingURL` instead: not
+ * every client names one when it signs in.
  *
  * The mail is not awaited. Better Auth calls this only for an unverified
  * account, so waiting for a slow or failing send (with its retries) would

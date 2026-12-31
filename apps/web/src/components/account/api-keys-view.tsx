@@ -50,6 +50,7 @@ import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { PermissionPicker } from "@/components/panel/settings/permission-picker";
 import { SkeletonOf } from "@/components/skullet";
+import { firstLoadFailed } from "@/lib/account-load";
 import { api } from "@/lib/api";
 import {
 	buildCreateKeyInput,
@@ -70,6 +71,7 @@ import { useAccount } from "@/lib/use-billing";
 
 import { ApiKeysTable } from "./api-keys-table";
 import { KeyServerScope } from "./key-server-scope";
+import { LoadFailure } from "./load-failure";
 import { SAMPLE_API_KEYS, SAMPLE_SCOPE_SERVERS } from "./skeleton-samples";
 
 const API_DOCS_URL = docsHref("/docs/api");
@@ -167,7 +169,7 @@ function CreateKeyDialog({
 	);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-2xl">
+			<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
 				<form className="grid gap-5" onSubmit={onSubmit}>
 					<DialogHeader>
 						<DialogTitle>Create API key</DialogTitle>
@@ -385,10 +387,18 @@ export function ApiKeysView() {
 
 	const full = (keys.data?.keys.length ?? 0) >= MAX_API_KEYS_PER_USER;
 
-	const body = keys.isError ? (
-		<p className="text-muted-foreground text-sm">
-			Couldn't load your keys: {errorMessage(keys.error)}
-		</p>
+	const { refetch } = keys;
+	const onRetry = useCallback(() => {
+		refetch();
+	}, [refetch]);
+
+	const body = firstLoadFailed(keys) ? (
+		<LoadFailure
+			busy={keys.isFetching}
+			error={keys.error}
+			onRetry={onRetry}
+			title="Couldn't load your keys"
+		/>
 	) : (
 		<SkeletonOf
 			data={keys.data?.keys}

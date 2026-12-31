@@ -122,7 +122,7 @@ export function createFlex(deps: FlexDeps): FlexService {
 			if (!flexOf(server)) {
 				return;
 			}
-			const outcome = await billing.payNextHour(server._id.toString());
+			const outcome = await billing.payFirstHour(server._id.toString());
 			if (outcome.kind === "refused") {
 				throw new ApiHttpError(
 					outcome.code === "credits_empty" ? 402 : 503,

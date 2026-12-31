@@ -2,6 +2,10 @@ import {
 	PASSKEY_ERROR_CODES,
 	PASSKEY_LIMIT,
 } from "@alchemy/shared/account-security";
+import {
+	NETWORK_ERROR_CODE,
+	NETWORK_ERROR_TEXT,
+} from "@alchemy/shared/client-errors";
 
 import { ApiRequestError } from "@/lib/api-request";
 
@@ -69,6 +73,9 @@ export function passkeySignInMessage(error: AuthClientError): string {
 	}
 	if (error.status === 429) {
 		return "Too many tries. Wait a minute and try again.";
+	}
+	if (code === NETWORK_ERROR_CODE) {
+		return NETWORK_ERROR_TEXT;
 	}
 	const known = MESSAGES[code];
 	return known

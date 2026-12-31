@@ -5,6 +5,7 @@ import {
 	INVITE_TTL_MS,
 	OWNER_ACCESS,
 } from "@alchemy/shared/permissions";
+import { newFlexLedger } from "../src/flex/ledger";
 import { transferEmail } from "../src/lib/email";
 import { accessForUser } from "../src/services/access";
 import {
@@ -53,6 +54,7 @@ describe("ownership transfer: billing decides", () => {
 		// The update that changes the owner repeats these conditions.
 		expect(decision.allowed && decision.filter).toEqual({
 			"billing.checkoutId": null,
+			"billing.flex": null,
 			"billing.mode": "free",
 			"billing.pendingMeter": null,
 			"billing.pendingUpgradePlanId": null,
@@ -65,6 +67,14 @@ describe("ownership transfer: billing decides", () => {
 			"trial.active": { $ne: true },
 		});
 		expect(transferBillingDecision("disabled", {}).allowed).toBe(true);
+	});
+
+	test("a Flex server stays: its hours come out of its owner's credits (#302)", () => {
+		const flex = newFlexLedger("flex-8-eu", new Date());
+		const server = { billing: { flex, mode: "free" as const }, trial: null };
+		for (const mode of ["disabled", "subscription"] as const) {
+			expect(refusal(mode, server)).toBe("flex");
+		}
 	});
 
 	const paid = (mode: "subscription" | "usage") => ({

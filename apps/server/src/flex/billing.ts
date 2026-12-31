@@ -24,6 +24,9 @@ import type { FlexRecord, FlexStore } from "./store";
 
 const log = createLogger("flex-billing");
 
+/** How often a first hour that another writer is paying is looked at again. */
+const BUSY_RETRIES = 3;
+
 /** What Flex needs of the credits wallet (`CreditsWallet`). */
 export interface FlexWallet {
 	readonly billingEnabled: boolean;
@@ -181,6 +184,20 @@ export class FlexBilling {
 			return { kind: "busy" };
 		}
 		return await this.settlePending({ ...record, flex: written }, written);
+	}
+
+	/**
+	 * `payNextHour` for a start that waits for its hour. The meter may be
+	 * paying the same hour right now (#302): "busy" is then looked at again,
+	 * and finds the hour paid. The charge id keeps it at one charge.
+	 */
+	async payFirstHour(serverId: string): Promise<FlexHourOutcome> {
+		let outcome = await this.payNextHour(serverId);
+		for (let i = 0; i < BUSY_RETRIES && outcome.kind === "busy"; i++) {
+			// biome-ignore lint/performance/noAwaitInLoops: one try after another
+			outcome = await this.payNextHour(serverId);
+		}
+		return outcome;
 	}
 
 	/**

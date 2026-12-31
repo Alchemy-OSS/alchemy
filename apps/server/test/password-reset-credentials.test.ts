@@ -272,6 +272,28 @@ describe("credentials after a password reset (mongo)", () => {
 		}
 	);
 
+	itMongo("a password change ends older reset links (#304)", async () => {
+		const browser = new Client("203.0.113.5");
+		await signUp(browser, "lee@example.test", "old-password-1");
+		const requested = await browser.call("POST", "/request-password-reset", {
+			email: "lee@example.test",
+			redirectTo: `${ORIGIN}${PASSWORD_RESET_PATH}`,
+		});
+		expect(requested.status).toBe(200);
+		const token = new URL(mails.at(-1)?.url ?? "").pathname.split("/").at(-1);
+		const changed = await browser.call("POST", "/change-password", {
+			currentPassword: "old-password-1",
+			newPassword: "mid-password-2",
+		});
+		expect(changed.status).toBe(200);
+		const reset = await new Client("203.0.113.6").call(
+			"POST",
+			"/reset-password",
+			{ newPassword: "other-password-3", token }
+		);
+		expect(reset.status).toBe(400);
+	});
+
 	itMongo("a failed password change revokes nothing", async () => {
 		const browser = new Client("203.0.113.4");
 		const userId = await signUp(browser, "kim@example.test", "old-password-1");

@@ -3,6 +3,7 @@ export type TransferBlockReason =
 	| "addons"
 	| "adopted"
 	| "extra_server"
+	| "flex"
 	| "partner"
 	| "payer_bound"
 	| "plan_change"
@@ -17,6 +18,7 @@ export const TRANSFER_BLOCK_MESSAGES: Record<TransferBlockReason, string> = {
 	adopted: "An adopted server cannot be handed over",
 	extra_server:
 		"An extra server belongs to its main server's plan, so it cannot be handed over on its own",
+	flex: "A Flex server is paid by the hour from its owner's credits, so it cannot be handed over",
 	partner:
 		"This server was sold to a customer of its owner, so it cannot be handed over",
 	payer_bound:

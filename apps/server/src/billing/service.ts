@@ -37,6 +37,7 @@ import { revokeOrphan, settleGonePayment } from "./orphan-payment";
 import { assertCheckoutReplaceable, partnerCheckout } from "./partner-checkout";
 import { type PaymentEvent, verifyBinding } from "./payment-binding";
 import { endPlanSubscription, notePlanDifference } from "./plan-difference";
+import { moveSubscription, planNotChanged } from "./plan-move";
 import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
@@ -79,19 +80,6 @@ const LAPSED_STATUSES = new Set([
 
 /** Lapsed statuses caused by a failed payment (notified as `billing.payment_failed`). */
 const PAYMENT_FAILED_STATUSES = new Set(["past_due", "unpaid"]);
-
-/**
- * Proration of a plan change made through the app (`changePlan`), passed
- * explicitly so the result does not depend on the organisation's default.
- * Money review #14: `prorate` applies the new product now and adds the
- * prorated difference to the subscription's next invoice, instead of
- * `invoice`, which charged every upgrade at once as its own order with its
- * own payment fee. An upgrade is delivered before its difference is paid;
- * if the next invoice fails, the subscription goes past due and the
- * server is suspended and enters the unpaid grace period like any other
- * failed payment. A downgrade becomes a credit on that next invoice.
- */
-export const PLAN_CHANGE_PRORATION = "prorate" as const;
 
 /**
  * How long a plan change sent to Polar by the app counts as in flight:
@@ -377,7 +365,7 @@ export class BillingService {
 	 * (`PLAN_CHANGE_PRORATION`). No-op outside subscription billing; refused
 	 * for a server nobody pays for (`assertPlanChangePaid`).
 	 * Throws 503 without a product mapping and 502 `billing_failed` when
-	 * Polar rejects the change (nothing is changed then).
+	 * Polar did not make the change (`moveSubscription`).
 	 */
 	async changePlan(
 		server: GameServerDoc,
@@ -400,26 +388,10 @@ export class BillingService {
 		}
 		const subscriptionId = changeableSubscription(server.billing);
 		this.noteInFlightPlanChange(subscriptionId, productId);
-		try {
-			await polar.subscriptions.update({
-				id: subscriptionId,
-				subscriptionUpdate: {
-					productId,
-					prorationBehavior: PLAN_CHANGE_PRORATION,
-				},
-			});
-		} catch (error) {
+		const move = { productId, serverId: server._id.toString(), subscriptionId };
+		if (!(await moveSubscription(polar, move))) {
 			this.inFlightPlanChanges.delete(subscriptionId);
-			log.error("subscription plan change failed", {
-				error: errorMessage(error),
-				serverId: server._id.toString(),
-				subscriptionId,
-			});
-			throw new ApiHttpError(
-				502,
-				"billing_failed",
-				"The subscription could not be changed. Nothing was changed; please try again."
-			);
+			throw planNotChanged();
 		}
 		return { updated: true };
 	}

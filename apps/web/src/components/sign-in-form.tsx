@@ -15,6 +15,7 @@ import { authErrorMessage, firstInvalidField } from "@/lib/auth-form";
 import { routes } from "@/lib/routes";
 import {
 	isEmailNotVerified,
+	LINK_FAILED_TEXT,
 	verificationCallbackURL,
 } from "@/lib/verify-email";
 import {
@@ -42,17 +43,29 @@ const schema = z.object({
 	password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
+function introText(continuing: boolean, linkFailed: boolean): string {
+	if (linkFailed) {
+		return LINK_FAILED_TEXT;
+	}
+	return continuing
+		? "Sign in to continue."
+		: "Sign in to manage your servers.";
+}
+
 /**
  * The sign-in page (`/login`). `continuing` is set when the visitor was sent
- * here from a page that needs an account; `signUpHref` leads to the
+ * here from a page that needs an account, `linkFailed` when a verification
+ * link that no longer works led here; `signUpHref` leads to the
  * create-account page and keeps the same destination.
  */
 export default function SignInForm({
 	continuing = false,
+	linkFailed = false,
 	redirectTo = routes.dashboard,
 	signUpHref = routes.signup(),
 }: {
 	continuing?: boolean;
+	linkFailed?: boolean;
 	redirectTo?: Route;
 	signUpHref?: Route;
 }) {
@@ -66,10 +79,16 @@ export default function SignInForm({
 	const form = useForm({
 		defaultValues: { email: "", password: "" },
 		onSubmit: async ({ value }) => {
-			// No callbackURL: on success it would make the client reload the
-			// page. The API points the new verification link at the dashboard.
 			await authClient.signIn.email(
-				{ email: value.email, password: value.password },
+				{
+					// Where the link lands that an unverified address is mailed.
+					callbackURL: verificationCallbackURL(
+						window.location.origin,
+						redirectTo
+					),
+					email: value.email,
+					password: value.password,
+				},
 				{
 					onError: (error) => {
 						if (isEmailNotVerified(error.error)) {
@@ -129,9 +148,7 @@ export default function SignInForm({
 
 	return (
 		<AuthShell
-			description={
-				continuing ? "Sign in to continue." : "Sign in to manage your servers."
-			}
+			description={introText(continuing, linkFailed)}
 			footer={
 				<>
 					<p>

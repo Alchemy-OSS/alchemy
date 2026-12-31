@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { PASSKEY_ERROR_CODES } from "@alchemy/shared/account-security";
+import {
+	NETWORK_ERROR_CODE,
+	NETWORK_ERROR_TEXT,
+} from "@alchemy/shared/client-errors";
 
 import {
 	passkeyErrorMessage,
@@ -54,6 +58,12 @@ describe("passkeySignInMessage", () => {
 				PASSWORD_INSTEAD
 			);
 		}
+	});
+
+	it("names the connection when there was no answer (#299)", () => {
+		expect(
+			passkeySignInMessage({ code: NETWORK_ERROR_CODE, status: 503 })
+		).toBe(NETWORK_ERROR_TEXT);
 	});
 
 	it("asks to wait when there were too many tries", () => {

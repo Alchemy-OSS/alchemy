@@ -21,6 +21,7 @@ import { type InviteViewState, inviteViewState } from "@/lib/invite";
 import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+import { useSignOut } from "@/lib/sign-out";
 
 import { SAMPLE_INVITE } from "./skeleton-samples";
 
@@ -204,16 +205,12 @@ function AcceptActions({
 		},
 	});
 	const onAccept = useCallback(() => accept.mutate(), [accept]);
+	const signOut = useSignOut(routes.login(routes.invite(token)));
 	const switchAccount = useCallback(async () => {
 		setSwitching(true);
-		try {
-			await authClient.signOut();
-			router.push(routes.login(routes.invite(token)));
-		} catch (error) {
-			toast.error(errorMessage(error, "Could not sign out"));
-			setSwitching(false);
-		}
-	}, [router, token]);
+		await signOut();
+		setSwitching(false);
+	}, [signOut]);
 
 	if (state === "wrong_email") {
 		return (

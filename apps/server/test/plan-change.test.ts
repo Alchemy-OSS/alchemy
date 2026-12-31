@@ -29,6 +29,9 @@ afterAll(async () => {
 beforeEach(async () => {
 	calls.length = 0;
 	polarFails = false;
+	polarLosesAnswer = false;
+	polarReadFails = false;
+	liveProduct = "prod_ember";
 	checkoutStatus = "open";
 	if (mongo) {
 		await Promise.all([
@@ -44,6 +47,10 @@ const itMongo = mongoTest(() => mongo);
 
 const calls: { args: unknown; method: string }[] = [];
 let polarFails = false;
+/** The change is made, but its answer never arrives. */
+let polarLosesAnswer = false;
+let polarReadFails = false;
+let liveProduct = "prod_ember";
 let checkoutStatus = "open";
 const polar = {
 	checkouts: {
@@ -62,10 +69,22 @@ const polar = {
 		},
 	},
 	subscriptions: {
-		update: (args: unknown) => {
+		get: (args: { id: string }) =>
+			polarReadFails
+				? Promise.reject(new Error("polar is down"))
+				: Promise.resolve({
+						id: args.id,
+						productId: liveProduct,
+						status: "active",
+					}),
+		update: (args: { subscriptionUpdate: { productId: string } }) => {
 			calls.push({ args, method: "subscriptions.update" });
-			return polarFails
-				? Promise.reject(new Error("polar says no"))
+			if (polarFails) {
+				return Promise.reject(new Error("polar says no"));
+			}
+			liveProduct = args.subscriptionUpdate.productId;
+			return polarLosesAnswer
+				? Promise.reject(new Error("timed out"))
 				: Promise.resolve({});
 		},
 	},
@@ -218,6 +237,37 @@ describe("plan change (mongo)", () => {
 		expect(fresh?.planId).toBe("ember");
 		expect(await ProvisionJob.countDocuments({}).exec()).toBe(0);
 	});
+
+	itMongo(
+		"Polar makes the change but its answer is lost: the plan follows (#303)",
+		async () => {
+			const t = subscriptionApp();
+			polarLosesAnswer = true;
+			const owner = await createUser("owner");
+			const server = await subscribed(owner.id);
+			const serverId = server._id.toString();
+			const change = () =>
+				t.request(owner, "POST", `/api/servers/${serverId}/plan`, {
+					planId: "blaze",
+				});
+
+			// Nobody can tell: nothing is claimed, and the owner may ask again.
+			polarReadFails = true;
+			const unknown = await change();
+			expect(unknown.status).toBe(502);
+			const { error } = (await unknown.json()) as {
+				error: { code: string; message: string };
+			};
+			expect(error.code).toBe("billing_failed");
+			expect(error.message).not.toContain("Nothing was changed");
+
+			polarReadFails = false;
+			expect((await change()).status).toBe(200);
+			const fresh = await GameServer.findById(server._id).lean().exec();
+			expect(fresh?.planId).toBe("blaze");
+			expect(fresh?.suspendedAt ?? null).toBeNull();
+		}
+	);
 
 	itMongo(
 		"hibernated server: immediate; Volume growth re-applies the stack",

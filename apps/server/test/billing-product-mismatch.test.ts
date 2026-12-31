@@ -7,7 +7,8 @@ import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import type { ProvisionAction } from "@alchemy/shared/api";
 import { PLANS, type PlanId } from "@alchemy/shared/plans";
 
-import { BillingService, PLAN_CHANGE_PRORATION } from "../src/billing/service";
+import { PLAN_CHANGE_PRORATION } from "../src/billing/plan-move";
+import { BillingService } from "../src/billing/service";
 import { JobQueue } from "../src/provisioner/queue";
 import { ServerBus } from "../src/realtime/bus";
 import { ServerStore } from "../src/services/server-store";

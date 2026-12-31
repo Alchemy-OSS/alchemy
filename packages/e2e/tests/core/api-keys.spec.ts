@@ -42,6 +42,8 @@ test("API keys: create scoped in the UI, enforce scope, revoke", async ({
 		await dialog
 			.getByRole("checkbox", { exact: true, name: server.name })
 			.click();
+		// A laptop or zoomed window: the long form scrolls to its button.
+		await page.setViewportSize({ height: 600, width: 1280 });
 		await dialog.getByRole("button", { name: "Create key" }).click();
 		const shown = page
 			.getByRole("dialog")

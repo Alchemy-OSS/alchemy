@@ -627,9 +627,6 @@ export function createAuth(
 				{ user }: { user: { email: string; id: string; name: string } },
 				request?: Request
 			) => {
-				// v6: a reset link captured before this reset (another
-				// `reset-password:*` row of the user) must not reset it again.
-				await revokeResetTokens(database, user.id);
 				await afterPasswordChange({ database, emails: accountEmails }, user);
 				// The sessions are gone; API keys and the SFTP password go too.
 				await notifyPasswordReplaced(onPasswordReplaced, {

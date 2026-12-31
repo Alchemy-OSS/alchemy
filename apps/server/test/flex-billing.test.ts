@@ -154,6 +154,24 @@ describe("flex hours: paid before they run", () => {
 		expect(await charges(world)).toEqual([]);
 		expect(world.store.ledger("s1").hours).toBe(0);
 	});
+
+	test("a first hour the meter pays in the same moment counts as paid (#302)", async () => {
+		const world = createFlexWorld();
+		world.polar?.grant(OWNER, 100);
+		world.store.add({ id: "s1" });
+		const outcomes = await Promise.all([
+			world.billing.payFirstHour("s1"),
+			world.billing.payNextHour("s1"),
+		]);
+		expect(["not_due", "paid"]).toContain(outcomes[0].kind);
+		expect(await charges(world)).toHaveLength(1);
+		expect(world.store.ledger("s1").hours).toBe(1);
+
+		// Lost to another writer once: looked at again, then paid.
+		world.store.add({ id: "s2" });
+		world.store.loseNextSwaps = 1;
+		expect((await world.billing.payFirstHour("s2")).kind).toBe("paid");
+	});
 });
 
 describe("flex hours: restarts never charge twice", () => {
