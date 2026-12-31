@@ -35,12 +35,18 @@ import {
 	getSessionIdentity,
 	malformedApiKey,
 	presentedApiKey,
+	requestOrigin,
 } from "../services/session";
 import { findSessionUser } from "../services/users";
 import { redeemWsTicket } from "../services/ws-tickets";
 import type { AppDeps, SessionUser } from "../types";
 import { handleClientFrame } from "./socket-command";
-import { type KeyGuard, type SocketCaller, socketGuard } from "./socket-guards";
+import {
+	type KeyGuard,
+	type SocketCaller,
+	socketActor,
+	socketGuard,
+} from "./socket-guards";
 import { buildInitFrame } from "./socket-init";
 
 const log = createLogger("routes.socket");
@@ -299,6 +305,8 @@ export function createSocketRoutes(deps: AppDeps) {
 		},
 		upgradeWebSocket((c) => {
 			const context = c.get("socket") as SocketContext;
+			// Read while the request is there: actions come long after it.
+			const origin = requestOrigin(c);
 			const { server, user } = context;
 			const caller: SocketCaller = {
 				keyId: context.keyId,
@@ -368,20 +376,14 @@ export function createSocketRoutes(deps: AppDeps) {
 						return;
 					}
 					const raw = typeof event.data === "string" ? event.data : "";
-					const problem = await runAsActor(
-						{
-							actorType: caller.keyId ? "api_key" : "user",
-							keyId: caller.keyId,
-							userId: user.id,
-						},
-						() =>
-							handleClientFrame(
-								deps,
-								serverId,
-								caller,
-								raw,
-								async () => (await guard?.check()) ?? !revoked
-							)
+					const problem = await runAsActor(socketActor(caller, origin), () =>
+						handleClientFrame(
+							deps,
+							serverId,
+							caller,
+							raw,
+							async () => (await guard?.check()) ?? !revoked
+						)
 					);
 					if (problem) {
 						send(ws, { message: problem, type: "error" });

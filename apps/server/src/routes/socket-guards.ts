@@ -2,6 +2,7 @@ import { GameServer } from "@alchemy/db/models/game-server.model";
 import { type ApiKeyScope, apiKeyAccess } from "@alchemy/shared/api-keys";
 import type { ServerAccess } from "@alchemy/shared/permissions";
 
+import type { ActorContext } from "../lib/actor-context";
 import { toApiHttpError } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { loadScopedServerAccess, resolveAccess } from "../services/access";
@@ -20,6 +21,22 @@ export interface SocketCaller {
 	/** v6: the Better Auth session behind a session socket (null: key / pre-v6 ticket). */
 	sessionId: string | null;
 	user: SessionUser;
+}
+
+/**
+ * Who an action over the socket is recorded for in Activity: like a request,
+ * with the address and the app the socket was opened from.
+ */
+export function socketActor(
+	caller: SocketCaller,
+	origin: Pick<ActorContext, "ip" | "userAgent">
+): ActorContext {
+	return {
+		actorType: caller.keyId ? "api_key" : "user",
+		keyId: caller.keyId,
+		userId: caller.user.id,
+		...origin,
+	};
 }
 
 export interface KeyGuard {

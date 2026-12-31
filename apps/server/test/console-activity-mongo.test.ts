@@ -3,10 +3,11 @@ import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 
+import { runAsActor } from "../src/lib/actor-context";
 import { REDACTED } from "../src/lib/redact";
 import { createServerAiTools } from "../src/routes/ai-tools";
 import { handleClientFrame } from "../src/routes/socket-command";
-import type { SocketCaller } from "../src/routes/socket-guards";
+import { type SocketCaller, socketActor } from "../src/routes/socket-guards";
 import { type ActivityViewer, listActivity } from "../src/services/activity";
 import { commandForActivity } from "../src/services/console-activity";
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
@@ -43,6 +44,7 @@ async function world() {
 	} as unknown as SocketCaller;
 	return {
 		agent,
+		caller,
 		owner,
 		seenBy: async (viewer: ActivityViewer) =>
 			(await listActivity(serverId, 100, viewer)).map(
@@ -74,6 +76,17 @@ describe("console commands in Activity", () => {
 				userId: owner.id,
 			},
 		]);
+	});
+
+	itMongo("the owner sees where a command came from", async () => {
+		const { caller, owner, send, serverId } = await world();
+		const origin = { ip: "203.0.113.7", userAgent: "Panel/1.0" };
+		await runAsActor(socketActor(caller, origin), () => send("say hello"));
+		const [entry] = await listActivity(serverId, 100, {
+			isOwner: true,
+			userId: owner.id,
+		});
+		expect(entry).toMatchObject(origin);
 	});
 
 	itMongo("a command after the shared time starts a new entry", async () => {
