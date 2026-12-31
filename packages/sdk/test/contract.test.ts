@@ -82,6 +82,7 @@ describe("contract", () => {
 		const source = [
 			...resources.map((file) => `../src/resources/${file}`),
 			"../src/live.ts",
+			"../src/uploads.ts",
 		]
 			.map(read)
 			.join("\n");

@@ -54,7 +54,11 @@ async function world() {
 	const server = await createGameServer(owner.id);
 	const serverId = server._id.toString();
 	t.login(owner);
-	const send = (method: string, path: string, body?: BodyInit) =>
+	const send = (
+		method: string,
+		path: string,
+		body?: string | Uint8Array<ArrayBuffer>
+	) =>
 		t.app.request(`/api/servers/${serverId}/files/uploads${path}`, {
 			body,
 			headers: {

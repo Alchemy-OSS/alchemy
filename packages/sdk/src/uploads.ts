@@ -25,7 +25,6 @@ export const REQUEST_MAX_FILES = 100;
 const PART_TRIES = 4;
 const RETRY_BASE_MS = 1000;
 const PASSING_STATUSES = new Set([502, 503, 504]);
-const UPLOADS = "/api/servers/{id}/files/uploads";
 
 function passes(error: unknown): boolean {
 	return (
@@ -88,7 +87,7 @@ async function sendPart(
 ): Promise<void> {
 	for (let tries = 1; ; tries += 1) {
 		try {
-			await http.send("put", `${UPLOADS}/{uploadId}`, {
+			await http.send("put", "/api/servers/{id}/files/uploads/{uploadId}", {
 				...options,
 				params,
 				query: { offset },
@@ -112,11 +111,15 @@ async function sendInParts(
 	{ blob, name }: NamedBlob,
 	options?: RequestOptions
 ): Promise<string[]> {
-	const { partMaxBytes, uploadId } = await http.request("post", UPLOADS, {
-		...options,
-		body: { name, path, size: blob.size },
-		params: { id },
-	});
+	const { partMaxBytes, uploadId } = await http.request(
+		"post",
+		"/api/servers/{id}/files/uploads",
+		{
+			...options,
+			body: { name, path, size: blob.size },
+			params: { id },
+		}
+	);
 	const params = { id, uploadId };
 	try {
 		for (let offset = 0; offset < blob.size; offset += partMaxBytes) {
@@ -125,7 +128,7 @@ async function sendInParts(
 		}
 		const { uploaded } = await http.request(
 			"post",
-			`${UPLOADS}/{uploadId}/finish`,
+			"/api/servers/{id}/files/uploads/{uploadId}/finish",
 			{ ...options, params }
 		);
 		return uploaded;
@@ -133,7 +136,9 @@ async function sendInParts(
 		// Frees the space on the server now instead of in an hour. Not with the
 		// caller's signal: it may be what ended the upload.
 		await http
-			.request("delete", `${UPLOADS}/{uploadId}`, { params })
+			.request("delete", "/api/servers/{id}/files/uploads/{uploadId}", {
+				params,
+			})
 			.catch(() => undefined);
 		throw error;
 	}
