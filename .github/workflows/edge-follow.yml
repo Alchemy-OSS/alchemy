@@ -21,12 +21,16 @@ concurrency:
 jobs:
   test:
     name: ${{ matrix.test }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    runs-on: ubuntu-22.04 # as the live server
+    timeout-minutes: 15
+    env: # the live versions of 31 Dec 2026
+      DOCKER: 28.5.2
+      COMPOSE: 5.8.1
+      EDGE_NGINX: 1.30.8-alpine
     strategy:
       fail-fast: false
       matrix:
-        test: [api-alone, api-crash, docker-restart, docker-crash, docker-stop, release]
+        test: [api-alone, api-crash, docker-restart, docker-crash, docker-stop, release, rollback]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

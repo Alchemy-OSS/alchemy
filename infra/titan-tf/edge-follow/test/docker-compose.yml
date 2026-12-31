@@ -1,14 +1,57 @@
-# The api and edge services of the live stack (same names, network, port and restart settings) with a stand-in API.
+# The live stack (31 Dec 2026) without the app settings that do not matter for start order and networks.
 name: alchemy
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "3" }
+
+x-app: &app
+  image: alchemy-platform:${ALCHEMY_TAG:-bf01ff9}
+  restart: unless-stopped
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [alchemy]
+  logging: *logging
+
 services:
-  api:
-    image: alchemy-platform:${ALCHEMY_TAG:-a}
+  mongo:
+    image: mongo:8.0.38@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
+    command: ["--bind_ip_all", "--auth", "--wiredTigerCacheSizeGB", "0.25"]
     restart: unless-stopped
-    command: ["python", "/api.py"]
-    environment: { TAG: "${ALCHEMY_TAG:-a}" }
-    volumes: ["./api.py:/api.py:ro"]
+    env_file: [/etc/dokploy/alchemy/secrets/mongo.env]
+    volumes:
+      - alchemy-mongo:/data/db
+      - /etc/dokploy/alchemy/mongo-init:/docker-entrypoint-initdb.d:ro
     networks: [alchemy]
-    ports: ["127.0.0.1:18111:8080"]
+    mem_limit: 640m
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
+    logging: *logging
+
+  api: &api
+    <<: *app
+    working_dir: /app/apps/server
+    command: ["bun", "run", "src/index.ts"]
+    env_file: [/etc/dokploy/alchemy/secrets/api.env, /etc/dokploy/alchemy/secrets/polar-live.env]
+    environment: &api-env
+      NODE_ENV: development
+      PORT: "3000"
+      HOME: /data/home
+      TMPDIR: /data/tmp
+    volumes:
+      - alchemy-data:/data
+      - alchemy-evlog:/app/apps/server/.evlog
+    ports:
+      - "127.0.0.1:18111:8080"
+    depends_on:
+      mongo: { condition: service_healthy }
+    mem_limit: 1g
+    pids_limit: 512
     stop_grace_period: 40s
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1"]
@@ -16,13 +59,95 @@ services:
       timeout: 5s
       start_period: 60s
       retries: 3
+
   edge:
     image: nginx:stable-alpine
     restart: unless-stopped
     network_mode: "service:api"
-    volumes: ["./edge.conf:/etc/nginx/nginx.conf:ro"]
-    tmpfs: ["/tmp:size=16m,mode=1777"]
+    volumes:
+      - /etc/dokploy/alchemy/edge.conf:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /tmp:size=16m,mode=1777
     mem_limit: 64m
     depends_on: [api]
+    logging: *logging
+
+  web: &web
+    <<: *app
+    working_dir: /app/apps/web
+    command: ["node_modules/.bin/next", "start", "-p", "3001", "-H", "0.0.0.0"]
+    environment:
+      NODE_ENV: production
+      HOME: /tmp
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    ports:
+      - "127.0.0.1:18112:3001"
+    depends_on: [api]
+    mem_limit: 640m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/robots.txt >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  docs: &docs
+    <<: *app
+    working_dir: /app/apps/fumadocs
+    command: ["node_modules/.bin/next", "start", "-p", "4000", "-H", "0.0.0.0"]
+    environment:
+      NODE_ENV: production
+      HOME: /tmp
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    ports:
+      - "127.0.0.1:18113:4000"
+    mem_limit: 384m
+
+  api-standby:
+    <<: *api
+    profiles: [standby]
+    restart: "no"
+    environment:
+      <<: *api-env
+      API_STANDBY: "1"
+    ports:
+      - "127.0.0.1:18171:8080"
+
+  edge-standby:
+    image: nginx:stable-alpine
+    profiles: [standby]
+    restart: "no"
+    network_mode: "service:api-standby"
+    volumes:
+      - /etc/dokploy/alchemy/edge.conf:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    mem_limit: 64m
+    depends_on: [api-standby]
+    logging: *logging
+
+  web-standby:
+    <<: *web
+    profiles: [standby]
+    restart: "no"
+    depends_on: [api-standby]
+    ports:
+      - "127.0.0.1:18172:3001"
+
+  docs-standby:
+    <<: *docs
+    profiles: [standby]
+    restart: "no"
+    depends_on: [api-standby]
+    ports:
+      - "127.0.0.1:18173:4000"
+
+volumes:
+  alchemy-mongo:
+  alchemy-data:
+  alchemy-evlog:
+
 networks:
   alchemy:
