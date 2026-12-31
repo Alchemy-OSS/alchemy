@@ -1,0 +1,35 @@
+name: Edge watcher
+
+# Tests infra/titan-tf/edge-follow (#308) on throwaway runners: the API restarted alone, docker restarted, a release.
+# The restart tests first show what happens without the watcher.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "infra/titan-tf/edge-follow/**"
+      - ".github/workflows/edge-follow.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-follow
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [api-alone, api-crash, docker-restart, docker-crash, docker-stop, release]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: infra/titan-tf
+          persist-credentials: false
+      - run: bash infra/titan-tf/edge-follow/test/run.sh ${{ matrix.test }}

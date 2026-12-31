@@ -1,0 +1,28 @@
+# The api and edge services of the live stack (same names, network, port and restart settings) with a stand-in API.
+name: alchemy
+services:
+  api:
+    image: alchemy-platform:${ALCHEMY_TAG:-a}
+    restart: unless-stopped
+    command: ["python", "/api.py"]
+    environment: { TAG: "${ALCHEMY_TAG:-a}" }
+    volumes: ["./api.py:/api.py:ro"]
+    networks: [alchemy]
+    ports: ["127.0.0.1:18111:8080"]
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+  edge:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    network_mode: "service:api"
+    volumes: ["./edge.conf:/etc/nginx/nginx.conf:ro"]
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    mem_limit: 64m
+    depends_on: [api]
+networks:
+  alchemy:

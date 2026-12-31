@@ -1,0 +1,16 @@
+[Unit]
+Description=Alchemy: restart edge when the api container restarted without it
+# Lives and dies with docker. Without BindsTo, its docker calls would wake docker up again (docker.socket) after
+# somebody stopped docker on purpose.
+BindsTo=docker.service
+After=docker.service
+
+[Service]
+ExecStart=/bin/sh /etc/dokploy/alchemy/edge-follow.sh
+Restart=always
+RestartSec=5
+MemoryMax=64M
+Nice=5
+
+[Install]
+WantedBy=docker.service
