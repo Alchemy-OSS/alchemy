@@ -1,6 +1,6 @@
 ---
 title: Files
-description: 'All 16 Files routes of the Alchemy API: auth, permissions,
+description: 'All 20 Files routes of the Alchemy API: auth, permissions,
   parameters, schemas and a request playground.'
 full: true
 _openapi:
@@ -47,6 +47,18 @@ _openapi:
       title: Upload files (multipart field `files`)
       url: '#upload-files-multipart-field-files'
     - depth: 2
+      title: Start the upload of a large file in parts
+      url: '#start-the-upload-of-a-large-file-in-parts'
+    - depth: 2
+      title: Cancel an upload in parts
+      url: '#cancel-an-upload-in-parts'
+    - depth: 2
+      title: Upload one part of a large file
+      url: '#upload-one-part-of-a-large-file'
+    - depth: 2
+      title: Finish an upload in parts
+      url: '#finish-an-upload-in-parts'
+    - depth: 2
       title: Download a file
       url: '#download-a-file'
     - depth: 2
@@ -83,6 +95,14 @@ _openapi:
         id: download-a-url-onto-the-server
       - content: Upload files (multipart field `files`)
         id: upload-files-multipart-field-files
+      - content: Start the upload of a large file in parts
+        id: start-the-upload-of-a-large-file-in-parts
+      - content: Cancel an upload in parts
+        id: cancel-an-upload-in-parts
+      - content: Upload one part of a large file
+        id: upload-one-part-of-a-large-file
+      - content: Finish an upload in parts
+        id: finish-an-upload-in-parts
       - content: Download a file
         id: download-a-file
       - content: SFTP connection details
@@ -116,6 +136,14 @@ _openapi:
         heading: download-a-url-onto-the-server
       - content: 'Requires permission: files.write. Added in API v1.'
         heading: upload-files-multipart-field-files
+      - content: 'Requires permission: files.write. Added in API v7.'
+        heading: start-the-upload-of-a-large-file-in-parts
+      - content: 'Requires permission: files.write. Added in API v7.'
+        heading: cancel-an-upload-in-parts
+      - content: 'Requires permission: files.write. Added in API v7.'
+        heading: upload-one-part-of-a-large-file
+      - content: 'Requires permission: files.write. Added in API v7.'
+        heading: finish-an-upload-in-parts
       - content: 'Requires permission: files.read. Added in API v1.'
         heading: download-a-file
       - content: 'Requires permission: files.read. Added in API v4.'
@@ -131,7 +159,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers/{id}/tasks","method":"get"},{"path":"/api/servers/{id}/files","method":"get"},{"path":"/api/servers/{id}/files/content","method":"get"},{"path":"/api/servers/{id}/files/content","method":"put"},{"path":"/api/servers/{id}/files/mkdir","method":"post"},{"path":"/api/servers/{id}/files/rename","method":"post"},{"path":"/api/servers/{id}/files/copy","method":"post"},{"path":"/api/servers/{id}/files/delete","method":"post"},{"path":"/api/servers/{id}/files/chmod","method":"post"},{"path":"/api/servers/{id}/files/compress","method":"post"},{"path":"/api/servers/{id}/files/extract","method":"post"},{"path":"/api/servers/{id}/files/pull","method":"post"},{"path":"/api/servers/{id}/files/upload","method":"post"},{"path":"/api/servers/{id}/files/download","method":"get"},{"path":"/api/servers/{id}/sftp","method":"get"},{"path":"/api/servers/{id}/files/search","method":"get"}]} showTitle showDescription />
+      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers/{id}/tasks","method":"get"},{"path":"/api/servers/{id}/files","method":"get"},{"path":"/api/servers/{id}/files/content","method":"get"},{"path":"/api/servers/{id}/files/content","method":"put"},{"path":"/api/servers/{id}/files/mkdir","method":"post"},{"path":"/api/servers/{id}/files/rename","method":"post"},{"path":"/api/servers/{id}/files/copy","method":"post"},{"path":"/api/servers/{id}/files/delete","method":"post"},{"path":"/api/servers/{id}/files/chmod","method":"post"},{"path":"/api/servers/{id}/files/compress","method":"post"},{"path":"/api/servers/{id}/files/extract","method":"post"},{"path":"/api/servers/{id}/files/pull","method":"post"},{"path":"/api/servers/{id}/files/upload","method":"post"},{"path":"/api/servers/{id}/files/uploads","method":"post"},{"path":"/api/servers/{id}/files/uploads/{uploadId}","method":"delete"},{"path":"/api/servers/{id}/files/uploads/{uploadId}","method":"put"},{"path":"/api/servers/{id}/files/uploads/{uploadId}/finish","method":"post"},{"path":"/api/servers/{id}/files/download","method":"get"},{"path":"/api/servers/{id}/sftp","method":"get"},{"path":"/api/servers/{id}/files/search","method":"get"}]} showTitle showDescription />
     </>
   );
 }
