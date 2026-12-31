@@ -170,9 +170,7 @@ import { auditQueryString } from "@/lib/account-security";
 import { adminApi } from "@/lib/api-admin";
 import { membersApi } from "@/lib/api-members";
 import {
-	ApiRequestError,
 	apiAddress,
-	apiErrorFromBody,
 	CLIENT_CAPABILITIES,
 	type Json,
 	queryString,
@@ -181,6 +179,7 @@ import {
 } from "@/lib/api-request";
 import { normalizeBackups, normalizeCreatedBackup } from "@/lib/panel/backups";
 import type { JobListResponse } from "@/lib/panel/jobs";
+import { uploadFiles } from "@/lib/upload-files";
 
 const HTTP_PREFIX = /^http/;
 
@@ -492,47 +491,8 @@ export const api = {
 				undefined,
 				{ signal }
 			),
-		/** Upload with progress via XHR (fetch has no upload progress). */
-		upload: (
-			id: string,
-			dir: string,
-			files: File[],
-			onProgress?: (fraction: number) => void
-		) =>
-			new Promise<{ ok: true; uploaded: string[] }>((resolve, reject) => {
-				const form = new FormData();
-				for (const file of files) {
-					// webkitRelativePath preserves folder structure for directory drops
-					form.append("files", file, file.webkitRelativePath || file.name);
-				}
-				const xhr = new XMLHttpRequest();
-				xhr.open(
-					"POST",
-					apiAddress(`/servers/${id}/files/upload?path=${enc(dir)}`)
-				);
-				xhr.withCredentials = true;
-				xhr.upload.onprogress = (e) => {
-					if (e.lengthComputable) {
-						onProgress?.(e.loaded / e.total);
-					}
-				};
-				xhr.onload = () => {
-					if (xhr.status >= 200 && xhr.status < 300) {
-						resolve(JSON.parse(xhr.responseText));
-					} else {
-						reject(apiErrorFromBody(xhr.status, xhr.responseText));
-					}
-				};
-				xhr.onerror = () =>
-					reject(
-						new ApiRequestError(
-							0,
-							"network_error",
-							"Network error during upload"
-						)
-					);
-				xhr.send(form);
-			}),
+		/** Upload with progress; large files go in parts (`./upload-files.ts`). */
+		upload: uploadFiles,
 		/** Replaces the file unless `options` names a check (`@alchemy/shared/file-write`). */
 		write: (
 			id: string,

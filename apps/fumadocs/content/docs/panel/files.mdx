@@ -61,7 +61,8 @@ files** permission (see the [API reference](/docs/api/files)).
 
 Drag files onto the file list, or use **Upload**. Files go into the current folder.
 
-- Up to **2 GB per request**; you can upload many files at once.
+- Up to **2 GB per file**; you can upload many files at once. Large files are sent in
+  parts, and a part that gets lost on the way is sent again.
 - With many small files the queue can reach the rate limit. It then waits a few
   seconds and goes on by itself. Keep the browser tab open until it is done.
 - The server streams uploads to the agent in 512 KB chunks, and each file is

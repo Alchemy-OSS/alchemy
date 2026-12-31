@@ -1,11 +1,9 @@
-import type { Operation, RequestOptions, ResponseOf } from "../types";
+import type { RequestOptions } from "../types";
+import type { UploadFile } from "../uploads";
+import { uploadFiles } from "../uploads";
 import { type Body, type Query, Resource } from "./base";
 
-/** A file to upload: its name on the server and its content. */
-export interface UploadFile {
-	data: Blob | ArrayBuffer | Uint8Array<ArrayBuffer> | string;
-	name: string;
-}
+export type { UploadFile } from "../uploads";
 
 export class Files extends Resource {
 	/** Entries of a directory; `""` is the server's data root. */
@@ -121,35 +119,17 @@ export class Files extends Resource {
 	}
 
 	/**
-	 * Upload files into the directory `path`. Takes as long as it needs: pass
-	 * `timeoutMs` or `signal` to end it sooner.
+	 * Upload files into the directory `path`, each up to 2 GB. Large files are
+	 * sent in parts. Takes as long as it needs: pass `signal` to end it sooner,
+	 * or `timeoutMs` to limit each request.
 	 */
-	async upload(
+	upload(
 		id: string,
 		path: string,
 		files: UploadFile[],
 		options?: RequestOptions
 	) {
-		const form = new FormData();
-		for (const file of files) {
-			const blob =
-				file.data instanceof Blob ? file.data : new Blob([file.data]);
-			form.append("files", blob, file.name);
-		}
-		const response = await this.http.send(
-			"post",
-			"/api/servers/{id}/files/upload",
-			{
-				...options,
-				params: { id },
-				query: { path },
-				rawBody: form,
-				transfer: true,
-			}
-		);
-		return (await response.json()) as ResponseOf<
-			Operation<"/api/servers/{id}/files/upload", "post">
-		>;
+		return uploadFiles(this.http, id, path, files, options);
 	}
 
 	/**

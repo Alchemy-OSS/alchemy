@@ -90,6 +90,7 @@ import { TurnstileTokenSchema } from "./turnstile";
  *   POST   /api/servers/:id/files/extract { path, destination } -> { ok }
  *   POST   /api/servers/:id/files/pull { url, path } -> { ok }
  *   POST   /api/servers/:id/files/upload?path=<dir>   multipart/form-data, field "files" (many) -> { ok, uploaded: string[] }
+ *   POST   /api/servers/:id/files/uploads            a large file in parts (`upload-parts.ts`)
  *   GET    /api/servers/:id/files/download?path=  -> raw file stream (Content-Disposition: attachment)
  *
  *   GET    /api/servers/:id/backups              -> { backups: Backup[] }

@@ -65,6 +65,8 @@ export interface ApiRoute {
 	readonly access?: RouteAccess;
 	readonly agent?: RouteAgent;
 	readonly auth: RouteAuth;
+	/** The request body is raw bytes instead of JSON. */
+	readonly binaryBody?: true;
 	readonly body?: z.ZodType;
 	/**
 	 * Takes an `Idempotency-Key` header: a request repeated with the same key

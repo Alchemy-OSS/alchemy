@@ -27,6 +27,10 @@ route needs `files.write`.
 | POST | `/api/servers/:id/files/pull` | `{ url, path }` | `{ ok: true }` |
 | GET | `/api/servers/:id/tasks` | | `{ tasks: LongTask[] }`, see [Long work](#long-work) |
 | POST | `/api/servers/:id/files/upload?path=<dir>` | `multipart/form-data`, field `files` (repeatable) | `{ ok: true, uploaded: string[] }` |
+| POST | `/api/servers/:id/files/uploads` | `{ name, path, size }` | `{ uploadId, partMaxBytes }`, see [Large files](#large-files) |
+| PUT | `/api/servers/:id/files/uploads/:uploadId?offset=` | the bytes of one part | `{ ok: true }` |
+| POST | `/api/servers/:id/files/uploads/:uploadId/finish` | | `{ ok: true, uploaded: string[] }` |
+| DELETE | `/api/servers/:id/files/uploads/:uploadId` | | `{ ok: true }`, drops the upload |
 | GET | `/api/servers/:id/files/download?path=` | | raw stream, `Content-Disposition: attachment` |
 
 ## Long work
@@ -69,7 +73,8 @@ interface FileEntry {
 | Operation | Limit |
 | --- | --- |
 | Text read and write (`files/content`) | 5 MB |
-| Upload request | 2 GB total, 100 files; at most 3 concurrent uploads per user (`429 upload_limit`) |
+| Upload request | 100 MB on the hosted service, 2 GB when you host Alchemy yourself; 100 files; at most 3 concurrent uploads per user (`429 upload_limit`) |
+| Upload in parts | 2 GB per file, 32 MB per part |
 | Pull from URL | 20 GB, 5 redirects, public `http(s)` addresses only |
 | Directory listing | 10,000 entries |
 | Compress | `.zip`, `.tar.gz`/`.tgz`, `.tar` |
@@ -81,6 +86,37 @@ each file to the agent in chunks, waiting for each chunk to be written before
 reading more. Nothing is buffered in full on the API host, and an aborted request
 leaves no partial file behind (the temporary `*.alchemy-upload-*` files are
 removed, and the agent also sweeps stale ones hourly).
+
+## Large files
+
+The hosted service accepts requests of up to 100 MB. Send a larger file in parts. The
+panel and `files.upload` of the [SDK](/docs/api/sdk) do this by themselves.
+
+1. **Start**: `POST /api/servers/:id/files/uploads` with the name, the folder and the
+   exact size in bytes. The answer holds the `uploadId` and `partMaxBytes`.
+2. **Send the parts**: `PUT .../uploads/:uploadId?offset=<bytes>` with the bytes as the
+   body, one part after another. A part that got no answer can be sent again with the
+   same `offset`.
+3. **Finish**: `POST .../uploads/:uploadId/finish` puts the file in place. Until then
+   the old file, if there is one, stays as it was.
+
+`DELETE .../uploads/:uploadId` drops an upload. One that gets no part for an hour is
+dropped too.
+
+```bash
+FILE=world.zip; SIZE=$(stat -c %s "$FILE"); PART=$((32 * 1024 * 1024))
+UPLOADS="%API_URL%/api/servers/$ID/files/uploads"
+UPLOAD_ID=$(curl -fsS -X POST "$UPLOADS" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"name\":\"$FILE\",\"path\":\"\",\"size\":$SIZE}" | jq -r .uploadId)
+for ((OFFSET = 0; OFFSET < SIZE; OFFSET += PART)); do
+  tail -c +$((OFFSET + 1)) "$FILE" | head -c $PART |
+    curl -fsS -X PUT "$UPLOADS/$UPLOAD_ID?offset=$OFFSET" \
+      -H "Authorization: Bearer $TOKEN" \
+      -H 'Content-Type: application/octet-stream' --data-binary @- || break
+done
+curl -fsS -X POST "$UPLOADS/$UPLOAD_ID/finish" -H "Authorization: Bearer $TOKEN"
+```
 
 ## Examples
 

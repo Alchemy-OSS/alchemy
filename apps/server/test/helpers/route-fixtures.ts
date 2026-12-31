@@ -74,6 +74,7 @@ export const PATH_PARAMS: Record<string, string> = {
 	projectId: "AABBCCDD",
 	scheduleId: FIXTURE_IDS.schedule.toString(),
 	source: "modrinth",
+	uploadId: "fixture-upload",
 };
 
 /** Query strings routes need to get past validation. */
@@ -83,6 +84,7 @@ export const MINIMAL_QUERIES: Record<string, string> = {
 	"GET /api/servers/{id}/files/search": "name=server.properties",
 	"GET /api/servers/{id}/modpacks/search": "q=fixture",
 	"GET /api/servers/{id}/mods/search": "q=fixture",
+	"PUT /api/servers/{id}/files/uploads/{uploadId}": "offset=0",
 };
 
 /** The request has no body (multipart / action routes). */
@@ -143,6 +145,8 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	},
 	"POST /api/servers/{id}/files/rename": { from: "a.txt", to: "b.txt" },
 	"POST /api/servers/{id}/files/upload": NO_BODY,
+	"POST /api/servers/{id}/files/uploads": { name: "big.zip", size: 1 },
+	"POST /api/servers/{id}/files/uploads/{uploadId}/finish": NO_BODY,
 	"POST /api/servers/{id}/hibernate": NO_BODY,
 	"POST /api/servers/{id}/members/invites": {
 		email: "invitee@example.test",
@@ -221,6 +225,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PUT /api/servers/{id}/custom-image": { image: "owner/name:1" },
 	"PUT /api/servers/{id}/fastdl": { enabled: true },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
+	"PUT /api/servers/{id}/files/uploads/{uploadId}": NO_BODY,
 	"PUT /api/servers/{id}/plan-addons": {
 		acceptedDueNowCents: 0,
 		extraMemoryGb: 1,

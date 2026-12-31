@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { FILE_CHUNK_BYTES } from "@alchemy/shared/protocol";
+import { UPLOAD_REQUEST_MAX_FILES as MAX_UPLOAD_FILES } from "@alchemy/shared/upload-parts";
 import { Busboy, type BusboyFileStream } from "@fastify/busboy";
 
 import { ApiHttpError, badRequest } from "../lib/errors";
@@ -14,9 +15,6 @@ import {
 	sanitizeUploadName,
 	UploadPathError,
 } from "./upload-paths";
-
-/** Max files (and parts) per multipart request. */
-export const MAX_UPLOAD_FILES = 100;
 
 export interface MultipartUploadOptions {
 	body: ReadableStream<Uint8Array>;
@@ -48,7 +46,8 @@ const tooLarge = (maxBytes: number) =>
 		`Uploads are limited to ${Math.round(maxBytes / 1024 ** 3)} GiB per request`
 	);
 
-function safeTarget(dir: string, name: string): string {
+/** Where an uploaded file goes; 400 for a name or folder that is not allowed. */
+export function safeTarget(dir: string, name: string): string {
 	try {
 		return joinUploadPath(dir, sanitizeUploadName(name));
 	} catch (error) {
@@ -65,10 +64,10 @@ function safeTarget(dir: string, name: string): string {
  * (which awaits it before reading more) gets real backpressure: at most one
  * chunk is in flight per upload.
  */
-class ChunkSender {
+export class ChunkSender {
 	private readonly parts: Buffer[] = [];
 	private buffered = 0;
-	offset = 0;
+	offset: number;
 	private readonly hub: Pick<TunnelHub, "call">;
 	private readonly serverId: string;
 	private readonly uploadId: string;
@@ -76,8 +75,10 @@ class ChunkSender {
 	constructor(
 		hub: Pick<TunnelHub, "call">,
 		serverId: string,
-		uploadId: string
+		uploadId: string,
+		offset = 0
 	) {
+		this.offset = offset;
 		this.hub = hub;
 		this.serverId = serverId;
 		this.uploadId = uploadId;

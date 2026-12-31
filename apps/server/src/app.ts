@@ -9,6 +9,7 @@ import {
 	scrubSecrets,
 	shortErrorId,
 } from "@alchemy/shared/tracing";
+import { UPLOAD_PART_MAX_BYTES } from "@alchemy/shared/upload-parts";
 import type { BetterAuthInstance } from "evlog/better-auth";
 import { createAuthMiddleware } from "evlog/better-auth";
 import { createFsDrain } from "evlog/fs";
@@ -95,9 +96,10 @@ const MIB = 1024 * 1024;
 /** Default request body cap; Bun's server-wide cap (~2 GiB) exists only for uploads. */
 const DEFAULT_BODY_LIMIT = MIB;
 const UPLOAD_PATH = /\/files\/upload$/;
-/** Larger bodies: the text editor (5M chars as JSON) and AI chat history. */
+/** Larger bodies: the text editor (5M chars as JSON), a part of a file, AI chat history. */
 const BODY_LIMITS: readonly [RegExp, number][] = [
 	[/\/files\/content$/, 32 * MIB],
+	[/\/files\/uploads\/[^/]+$/, UPLOAD_PART_MAX_BYTES],
 	[/\/ai$/, 8 * MIB],
 ];
 

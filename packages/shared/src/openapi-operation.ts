@@ -186,6 +186,12 @@ function requestBody(spec: ApiRoute): JsonSchema | null {
 			required: true,
 		};
 	}
+	if (spec.binaryBody) {
+		return {
+			content: { "application/octet-stream": { schema: BINARY } },
+			required: true,
+		};
+	}
 	if (!spec.body) {
 		return null;
 	}

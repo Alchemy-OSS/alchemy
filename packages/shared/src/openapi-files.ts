@@ -19,6 +19,15 @@ import {
 } from "./openapi-route";
 import { FolderQuerySchema } from "./route-queries";
 import { SftpServerInfoDtoSchema } from "./sftp";
+import {
+	StartUploadInputSchema,
+	StartUploadResponseSchema,
+	UploadPartQuerySchema,
+} from "./upload-parts";
+
+const UPLOAD_STEP = {
+	deny: "One step of an upload of raw file bytes; agents use write_file for text or pull_file_from_url for a link.",
+} as const;
 
 /** File manager routes and the SFTP details of a server, in table order. */
 export const FILE_ROUTES: readonly ApiRoute[] = [
@@ -189,6 +198,53 @@ export const FILE_ROUTES: readonly ApiRoute[] = [
 		responseKind: "multipart",
 		since: "v1",
 		summary: "Upload files (multipart field `files`)",
+		tag: "Files",
+	}),
+	route({
+		access: "files.write",
+		agent: UPLOAD_STEP,
+		auth: "user",
+		body: StartUploadInputSchema,
+		method: "POST",
+		path: `${S}/files/uploads`,
+		response: StartUploadResponseSchema,
+		since: "v7",
+		summary: "Start the upload of a large file in parts",
+		tag: "Files",
+	}),
+	route({
+		access: "files.write",
+		agent: UPLOAD_STEP,
+		auth: "user",
+		binaryBody: true,
+		method: "PUT",
+		path: `${S}/files/uploads/{uploadId}`,
+		query: UploadPartQuerySchema,
+		response: Ok,
+		since: "v7",
+		summary: "Upload one part of a large file",
+		tag: "Files",
+	}),
+	route({
+		access: "files.write",
+		agent: UPLOAD_STEP,
+		auth: "user",
+		method: "POST",
+		path: `${S}/files/uploads/{uploadId}/finish`,
+		response: z.object({ ok: z.literal(true), uploaded: z.array(z.string()) }),
+		since: "v7",
+		summary: "Finish an upload in parts",
+		tag: "Files",
+	}),
+	route({
+		access: "files.write",
+		agent: UPLOAD_STEP,
+		auth: "user",
+		method: "DELETE",
+		path: `${S}/files/uploads/{uploadId}`,
+		response: Ok,
+		since: "v7",
+		summary: "Cancel an upload in parts",
 		tag: "Files",
 	}),
 	route({

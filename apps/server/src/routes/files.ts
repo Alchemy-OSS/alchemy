@@ -1,4 +1,3 @@
-import { MAX_CONCURRENT_UPLOADS_PER_USER } from "@alchemy/shared/api";
 import { FILE_ACTION_MAX_PATHS } from "@alchemy/shared/file-limits";
 import {
 	FileSearchQuerySchema,
@@ -8,6 +7,7 @@ import { WriteFileInputSchema } from "@alchemy/shared/file-write";
 import { LongTasksQuerySchema } from "@alchemy/shared/long-tasks-dto";
 import { FILE_CHUNK_BYTES } from "@alchemy/shared/protocol";
 import { FolderQuerySchema } from "@alchemy/shared/route-queries";
+import { UPLOAD_FILE_MAX_BYTES } from "@alchemy/shared/upload-parts";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -30,13 +30,12 @@ import { requireUser } from "../services/session";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
 import { uploadMultipart } from "./multipart-upload";
+import { addUploadPartRoutes, takeUploadSlot } from "./upload-part-routes";
 
-export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
+export const MAX_UPLOAD_BYTES = UPLOAD_FILE_MAX_BYTES;
 /** Multipart framing overhead allowance on top of the file bytes. */
 const MULTIPART_OVERHEAD = 1024 * 1024;
 
-/** Nobody knows when a running upload ends: the wait a 429 names. */
-const UPLOAD_RETRY_SECONDS = 3;
 const COPY_DELETE_TIMEOUT_MS = 5 * 60_000;
 const MODE_PATTERN = /^[0-7]{3,4}$/;
 const HTTP_URL = /^https?:\/\//i;
@@ -387,15 +386,7 @@ export function createFileRoutes(deps: AppDeps) {
 				new RpcError("agent_offline", "Agent is not connected")
 			);
 		}
-		const release = deps.uploads.acquire(userId);
-		if (!release) {
-			throw new ApiHttpError(
-				429,
-				"upload_limit",
-				`At most ${MAX_CONCURRENT_UPLOADS_PER_USER} uploads can run at the same time`,
-				{ retryAfterSeconds: UPLOAD_RETRY_SECONDS }
-			);
-		}
+		const release = takeUploadSlot(deps, userId);
 		try {
 			const { total, uploaded } = await uploadMultipart({
 				body,
@@ -421,6 +412,8 @@ export function createFileRoutes(deps: AppDeps) {
 			release();
 		}
 	});
+
+	addUploadPartRoutes(app, deps);
 
 	app.get("/:id/files/download", async (c) => {
 		const { serverId } = await readable(c);
