@@ -15,24 +15,10 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@alchemy/ui/components/alert-dialog";
-import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
-import { Switch } from "@alchemy/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	Copy,
-	Loader2,
-	Pause,
-	Pencil,
-	Play,
-	Plus,
-	Search,
-	ShieldOff,
-	Trash2,
-	Users,
-	X,
-} from "lucide-react";
+import { Pause, Play, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -42,13 +28,11 @@ import { api } from "@/lib/api";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
 import { errorMessage } from "@/lib/errors";
 import { panelKeys } from "@/lib/panel/queries";
+import { mergeSchedule } from "@/lib/panel/schedule-steps";
 import {
-	mergeSchedule,
-	scheduleCreatorLabel,
-	scheduleDisabledReason,
-	stepSummary,
-} from "@/lib/panel/schedule-steps";
-import type { TemplateOption } from "@/lib/panel/schedule-templates";
+	stepsNotAllowedReason,
+	type TemplateOption,
+} from "@/lib/panel/schedule-templates";
 import {
 	duplicateScheduleInput,
 	filterSchedules,
@@ -58,14 +42,13 @@ import { shortcutStore } from "@/lib/shortcuts";
 import { usePageKeys } from "../backups/use-page-keys";
 import { usePanel } from "../panel-context";
 import { PermissionGate } from "../state-screens";
-import { LastRun } from "./last-run";
 import { useNow } from "./next-runs";
 import {
 	ScheduleEditor,
 	type TemplateSelection,
 	templateSelection,
 } from "./schedule-editor";
-import { ScheduleWhen } from "./schedule-when";
+import { ScheduleItem } from "./schedule-item";
 import { setScheduleEnabled } from "./set-schedule-enabled";
 import { SAMPLE_SCHEDULES } from "./skeleton-samples";
 import { TemplateList, useTemplateOptions } from "./template-picker";
@@ -85,166 +68,8 @@ const SHORTCUTS = {
 	order: 100,
 } as const;
 
-function ScheduleItem({
-	canDuplicate,
-	duplicating,
-	now,
-	schedule,
-	onDuplicate,
-	onEdit,
-	onDelete,
-	nameOf,
-}: {
-	canDuplicate: boolean;
-	duplicating: boolean;
-	now: number;
-	schedule: ScheduleDto;
-	onDuplicate: (schedule: ScheduleDto) => void;
-	onEdit: (schedule: ScheduleDto) => void;
-	onDelete: (schedule: ScheduleDto) => void;
-	/** Name of another schedule of this server (for "After 'X' succeeds"). */
-	nameOf: (id: string) => string | null;
-}) {
-	const { server } = usePanel();
-	const queryClient = useQueryClient();
-	const key = panelKeys.schedules(server.id);
-	const setSchedule = useCallback(
-		(next: ScheduleDto) =>
-			queryClient.setQueryData<SchedulesResponse>(key, (prev) =>
-				mergeSchedule(prev, next)
-			),
-		[key, queryClient]
-	);
-	const toggle = useMutation({
-		mutationFn: (next: boolean) =>
-			setScheduleEnabled(server.id, schedule, next),
-		onError: (error) => toast.error(`Could not update: ${errorMessage(error)}`),
-		onSuccess: setSchedule,
-	});
-	const run = useMutation({
-		mutationFn: () => api.schedules.run(server.id, schedule.id),
-		onError: (error) => toast.error(`Run failed: ${errorMessage(error)}`),
-		onSuccess: (next) => {
-			setSchedule(next);
-			toast.success(`Running "${schedule.name}"`);
-		},
-	});
-	const onToggle = useCallback(
-		(checked: boolean) => toggle.mutate(checked),
-		[toggle]
-	);
-	const onRun = useCallback(() => run.mutate(), [run]);
-	const edit = useCallback(() => onEdit(schedule), [onEdit, schedule]);
-	const remove = useCallback(() => onDelete(schedule), [onDelete, schedule]);
-	const duplicate = useCallback(
-		() => onDuplicate(schedule),
-		[onDuplicate, schedule]
-	);
-	const running = schedule.lastRun?.status === "running";
-	const disabledReason = scheduleDisabledReason(schedule);
-	const creator = scheduleCreatorLabel(schedule);
-	const enabled = toggle.isPending
-		? Boolean(toggle.variables)
-		: schedule.enabled;
-
-	return (
-		<li className="grid gap-3 rounded-xl bg-card p-4">
-			<div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-				<div className="min-w-0 flex-1 space-y-1">
-					<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
-						{schedule.name}
-						{schedule.onlyWhenEmpty ? (
-							<Badge title="Only runs when nobody is online" variant="outline">
-								<Users /> empty only
-							</Badge>
-						) : null}
-						{disabledReason ? (
-							<Badge variant="destructive">
-								<ShieldOff /> {disabledReason}
-							</Badge>
-						) : null}
-					</p>
-					{disabledReason ? (
-						<p className="text-muted-foreground text-xs">
-							Whoever created this schedule no longer has every permission its
-							steps need, so it was switched off. Review the steps and turn it
-							back on to resume.
-						</p>
-					) : null}
-					<ScheduleWhen
-						creator={creator}
-						nameOf={nameOf}
-						now={now}
-						schedule={schedule}
-					/>
-					<p className="mt-1 text-muted-foreground text-xs">
-						{schedule.steps
-							.map((step, index) => `${index + 1}. ${stepSummary(step)}`)
-							.join("  →  ")}
-					</p>
-				</div>
-				<div className="flex shrink-0 items-center gap-1">
-					<Switch
-						aria-label={enabled ? "Disable schedule" : "Enable schedule"}
-						checked={enabled}
-						disabled={toggle.isPending}
-						onCheckedChange={onToggle}
-					/>
-					<Button
-						disabled={running || run.isPending}
-						onClick={onRun}
-						size="sm"
-						variant="outline"
-					>
-						{running || run.isPending ? (
-							<Loader2 className="animate-spin" />
-						) : (
-							<Play />
-						)}
-						Run now
-					</Button>
-					<Button
-						aria-label={`Edit ${schedule.name}`}
-						onClick={edit}
-						size="icon-sm"
-						title="Edit"
-						variant="ghost"
-					>
-						<Pencil />
-					</Button>
-					<Button
-						aria-label={`Duplicate ${schedule.name}`}
-						disabled={!canDuplicate || duplicating}
-						onClick={duplicate}
-						size="icon-sm"
-						title={
-							canDuplicate
-								? "Duplicate (the copy starts paused)"
-								: "All schedules are used"
-						}
-						variant="ghost"
-					>
-						{duplicating ? <Loader2 className="animate-spin" /> : <Copy />}
-					</Button>
-					<Button
-						aria-label={`Delete ${schedule.name}`}
-						disabled={running}
-						onClick={remove}
-						size="icon-sm"
-						title="Delete"
-						variant="ghost"
-					>
-						<Trash2 />
-					</Button>
-				</div>
-			</div>
-			<LastRun schedule={schedule} />
-		</li>
-	);
-}
-
 function SchedulesPanel() {
-	const { server } = usePanel();
+	const { can, server } = usePanel();
 	const queryClient = useQueryClient();
 	const key = panelKeys.schedules(server.id);
 	const query = useQuery({
@@ -440,8 +265,10 @@ function SchedulesPanel() {
 			});
 		}
 		for (const schedule of schedules) {
+			const notAllowed = stepsNotAllowedReason(schedule.steps, can);
 			list.push({
-				disabled: schedule.lastRun?.status === "running",
+				disabled: schedule.lastRun?.status === "running" || notAllowed !== null,
+				hint: notAllowed ?? undefined,
 				icon: <Play />,
 				id: `schedules-run-${schedule.id}`,
 				keywords: "schedule start trigger",
@@ -449,6 +276,8 @@ function SchedulesPanel() {
 				run: () => runFromPalette(schedule),
 			});
 			list.push({
+				disabled: notAllowed !== null,
+				hint: notAllowed ?? undefined,
 				icon: schedule.enabled ? <Pause /> : <Play />,
 				id: `schedules-toggle-${schedule.id}`,
 				keywords: "schedule enable disable resume",
@@ -459,7 +288,7 @@ function SchedulesPanel() {
 			});
 		}
 		return list;
-	}, [focusSearch, full, runFromPalette, schedules, toggleFromPalette]);
+	}, [can, focusSearch, full, runFromPalette, schedules, toggleFromPalette]);
 	useEffect(
 		() =>
 			paletteStore.register({

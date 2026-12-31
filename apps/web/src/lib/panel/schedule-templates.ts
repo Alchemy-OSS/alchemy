@@ -10,6 +10,7 @@ import {
 	scheduleTemplatesFor,
 } from "@alchemy/shared/schedule-templates";
 import {
+	requiredStepPermissions,
 	type ScheduleStep,
 	ScheduleStepSchema,
 } from "@alchemy/shared/schedules";
@@ -60,6 +61,20 @@ export function missingPermissionsReason(
 	);
 	const noun = labels.length === 1 ? "permission" : "permissions";
 	return `Needs the ${labels.join(" and ")} ${noun}`;
+}
+
+/**
+ * Why the caller may not run, switch or copy a schedule with these steps;
+ * null when they may. The API checks the same.
+ */
+export function stepsNotAllowedReason(
+	steps: Parameters<typeof requiredStepPermissions>[0],
+	can: (permission: Permission) => boolean
+): string | null {
+	const missing = requiredStepPermissions(steps).filter(
+		(permission) => !can(permission)
+	);
+	return missing.length > 0 ? missingPermissionsReason(missing) : null;
 }
 
 /**

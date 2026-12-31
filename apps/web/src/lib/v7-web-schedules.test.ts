@@ -23,9 +23,31 @@ import {
 	PartialSaveError,
 	remainingDrafts,
 	saveSequentially,
+	stepsNotAllowedReason,
 	templateContext,
 	templateOptions,
 } from "./panel/schedule-templates";
+
+describe("schedules with steps the member may not do", () => {
+	test("names the missing permissions", () => {
+		const steps = [
+			{ type: "command" },
+			{ type: "wait" },
+			{ type: "power" },
+		] as const;
+		expect(stepsNotAllowedReason(steps, () => false)).toBe(
+			"Needs the Run commands and Power permissions"
+		);
+		expect(stepsNotAllowedReason(steps, (p) => p === "power")).toBe(
+			"Needs the Run commands permission"
+		);
+	});
+
+	test("nothing to say when every step is allowed", () => {
+		expect(stepsNotAllowedReason([{ type: "power" }], () => true)).toBeNull();
+		expect(stepsNotAllowedReason([{ type: "wait" }], () => false)).toBeNull();
+	});
+});
 
 describe("pause and turn on", () => {
 	test("restates the trigger of schedules that do not run on cron", () => {
