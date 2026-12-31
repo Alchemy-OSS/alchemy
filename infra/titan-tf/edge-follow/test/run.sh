@@ -16,7 +16,7 @@ wait200() {
 	done
 	echo never; return 1
 }
-fail() { echo "::error::$*"; docker ps -a; sudo journalctl -u alchemy-edge-follow --no-pager | tail -30; exit 1; }
+fail() { echo "::error::$*"; docker ps -a; sudo journalctl -u docker --no-pager | grep -iE "alchemy|limit|restart|fail" | tail -15; sudo journalctl -u alchemy-edge-follow --no-pager | tail -30; exit 1; }
 restarts() { sudo journalctl -u alchemy-edge-follow --no-pager | grep -c 'restarting edge'; }
 visitor() { [ "$(curl -s -m 2 -H 'X-Forwarded-For: 203.0.113.7' $URL | cut -d' ' -f2)" = 203.0.113.7 ] || fail "the API does not see the visitor address"; }
 install_watcher() {
@@ -29,8 +29,16 @@ install_watcher() {
 api_alone() { docker restart alchemy-api-1 >/dev/null; }
 # A crash: the process dies by itself, so docker's restart policy starts the container again.
 api_crash() { sudo kill -9 "$(docker inspect -f '{{.State.Pid}}' alchemy-api-1)"; sleep 1; }
-docker_restart() { sudo systemctl restart docker; }
-docker_crash() { sudo kill -9 "$(cat /run/docker.pid)"; sleep 3; }
+# docker.service allows 3 starts a minute; reset-failed clears that count, so the test can restart it more often.
+docker_restart() { sudo systemctl reset-failed docker; sudo systemctl restart docker || fail "docker does not start: $(sudo journalctl -u docker --no-pager -n 5)"; }
+# After a crash of docker itself, docker may leave api stopped. The watcher cannot help there, so the test starts api
+# (as a person would) and checks that edge follows.
+docker_crash() {
+	sudo systemctl reset-failed docker; sudo kill -9 "$(cat /run/docker.pid)"
+	for _ in $(seq 1 50); do docker info >/dev/null 2>&1 && break; sleep 0.3; done
+	sleep 3; echo "after the crash: api $(docker inspect -f '{{.State.Status}}' alchemy-api-1), edge $(docker inspect -f '{{.State.Status}}' alchemy-edge-1)"
+	docker start alchemy-api-1 >/dev/null
+}
 
 echo "docker $(docker version -f '{{.Server.Version}}'), compose $(docker compose version --short), $(systemctl --version | head -1)"
 docker pull -q python:3-alpine >/dev/null & docker pull -q nginx:stable-alpine >/dev/null & wait
