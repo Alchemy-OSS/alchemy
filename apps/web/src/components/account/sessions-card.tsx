@@ -35,6 +35,7 @@ import {
 	sessionRows,
 } from "@/lib/account-security";
 import { api } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";

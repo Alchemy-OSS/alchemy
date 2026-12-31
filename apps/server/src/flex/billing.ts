@@ -193,7 +193,7 @@ export class FlexBilling {
 	 */
 	async payFirstHour(serverId: string): Promise<FlexHourOutcome> {
 		let outcome = await this.payNextHour(serverId);
-		for (let i = 0; i < BUSY_RETRIES && outcome.kind === "busy"; i++) {
+		for (let i = 0; i < BUSY_RETRIES && outcome.kind === "busy"; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after another
 			outcome = await this.payNextHour(serverId);
 		}

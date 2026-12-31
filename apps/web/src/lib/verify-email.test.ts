@@ -3,8 +3,8 @@ import type { Route } from "next";
 
 import {
 	isEmailNotVerified,
-	readLinkError,
 	RESEND_COOLDOWN_SECONDS,
+	readLinkError,
 	resendErrorMessage,
 	verificationCallbackURL,
 } from "./verify-email";
