@@ -21,7 +21,7 @@ import { SkeletonOf } from "@/components/skullet";
 import { firstLoadFailed } from "@/lib/account-load";
 import { authClient } from "@/lib/auth-client";
 import { withConfirm } from "@/lib/confirm-identity";
-import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
+import { isUnsupportedRoute } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { useAccount } from "@/lib/use-billing";
 
@@ -136,6 +136,10 @@ export function SignInSettings() {
 		refetchAccount();
 		refetchOptions();
 	}, [refetchAccount, refetchOptions]);
+	const { refetch: refetchPasskeys } = passkeys.list;
+	const onRetryPasskeys = useCallback(() => {
+		refetchPasskeys();
+	}, [refetchPasskeys]);
 
 	if (!options.data && isUnsupportedRoute(options.error)) {
 		return (
@@ -206,9 +210,12 @@ export function SignInSettings() {
 							}}
 						/>
 						{passkeyError ? (
-							<p className="text-muted-foreground text-sm">
-								Couldn't load your passkeys: {errorMessage(passkeyError)}
-							</p>
+							<LoadFailure
+								busy={passkeys.list.isFetching}
+								error={passkeyError}
+								onRetry={onRetryPasskeys}
+								title="Couldn't load your passkeys"
+							/>
 						) : null}
 					</div>
 				)}
