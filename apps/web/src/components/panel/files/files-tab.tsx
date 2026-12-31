@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { SkeletonBox } from "skullet/react";
 
-import { AgentGate } from "../state-screens";
+import { AgentGate } from "../agent-gate";
 import { FileManager } from "./file-manager";
 
 export function FilesTab() {

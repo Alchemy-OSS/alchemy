@@ -61,10 +61,9 @@ import {
 } from "@/lib/panel/sections";
 import type { ConsoleListener } from "@/lib/panel/use-console-buffer";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
-
+import { AgentGate } from "../agent-gate";
 import { CrashBanner } from "../crash-banner";
 import { usePanel } from "../panel-context";
-import { AgentGate } from "../state-screens";
 import { CommandBox, useCommandBoxKeys } from "./command-box";
 import {
 	ConnectionStatus,

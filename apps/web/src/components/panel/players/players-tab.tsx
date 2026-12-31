@@ -80,9 +80,9 @@ import { selectionState, toggleSelected } from "@/lib/panel/players-pro-rows";
 import { panelKeys } from "@/lib/panel/queries";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { shortcutStore } from "@/lib/shortcuts";
-
+import { AgentGate } from "../agent-gate";
 import { usePanel } from "../panel-context";
-import { AgentGate, PermissionGate } from "../state-screens";
+import { PermissionGate } from "../state-screens";
 import {
 	OnlineCount,
 	onlineNotice,

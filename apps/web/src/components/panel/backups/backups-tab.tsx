@@ -39,9 +39,8 @@ import { formatBytes } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 import { shortcutStore } from "@/lib/shortcuts";
 import { useFeatures } from "@/lib/use-billing";
-
+import { AgentGate } from "../agent-gate";
 import { usePanel } from "../panel-context";
-import { AgentGate } from "../state-screens";
 import type { BackupConfirm } from "./backup-confirm";
 import {
 	BulkDeleteDialogBody,

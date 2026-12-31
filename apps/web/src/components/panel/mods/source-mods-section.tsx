@@ -48,7 +48,7 @@ import {
 	packageVersionLabel,
 	pluginTitle,
 } from "@/lib/panel/source-mods";
-
+import { useAgentView } from "../agent-gate";
 import { agentAvailable, usePanel } from "../panel-context";
 import { PluginUpload } from "./plugin-upload";
 import { SAMPLE_SOURCE_MODS } from "./skeleton-samples";
@@ -309,6 +309,7 @@ function PluginsCard({
 export function SourceModsSection() {
 	const { server } = usePanel();
 	const [change, setChange] = useState<SourceModChange | null>(null);
+	const { view } = useAgentView();
 	const query = useQuery({
 		enabled: agentAvailable(server),
 		queryFn: () => api.sourceMods.list(server.id),
@@ -320,7 +321,7 @@ export function SourceModsSection() {
 		setChange
 	);
 
-	if (!agentAvailable(server)) {
+	if (view === "closed") {
 		return (
 			<Alert>
 				<Puzzle />

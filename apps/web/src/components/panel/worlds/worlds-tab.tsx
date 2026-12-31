@@ -67,9 +67,9 @@ import {
 	worldFileAccept,
 	worldNameFromFile,
 } from "@/lib/panel/worlds";
-
+import { AgentGate } from "../agent-gate";
 import { usePanel } from "../panel-context";
-import { AgentGate, PermissionGate } from "../state-screens";
+import { PermissionGate } from "../state-screens";
 import { SAMPLE_WORLDS } from "./skeleton-samples";
 import { useWorldsMutation } from "./use-worlds-mutation";
 

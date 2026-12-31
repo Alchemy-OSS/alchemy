@@ -47,7 +47,7 @@ import { useBillingEnabled } from "@/lib/use-billing";
 import { CompletePaymentButton } from "./complete-payment-button";
 import { HelpLink } from "./help-link";
 import { HibernatedScreen } from "./hibernated-screen";
-import { agentAvailable, usePanel } from "./panel-context";
+import { usePanel } from "./panel-context";
 import { ScreenFrame } from "./screen-frame";
 import { SuspendedScreen } from "./suspended-screen";
 import { usePanelActions } from "./use-panel-actions";
@@ -358,25 +358,6 @@ export function stateScreenFor(server: GameServerDto): ReactNode | null {
 		default:
 			return null;
 	}
-}
-
-/**
- * Wraps tabs that need a live agent (console, files, backups). Renders the
- * matching state screen when the machine is asleep, being set up, etc.
- */
-export function AgentGate({ children }: { children: ReactNode }) {
-	const { server } = usePanel();
-	const screen = stateScreenFor(server);
-	if (screen) {
-		return screen;
-	}
-	if (!agentAvailable(server)) {
-		if (server.status === "installing") {
-			return <ProvisioningScreen />;
-		}
-		return <UnreachableScreen />;
-	}
-	return children;
 }
 
 /** Thin banner shown above every tab when the live connection is degraded. */

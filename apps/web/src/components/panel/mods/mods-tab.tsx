@@ -44,7 +44,7 @@ import {
 } from "@/lib/panel/mods";
 import { panelKeys } from "@/lib/panel/queries";
 import { supportsSourceMods } from "@/lib/panel/source-mods";
-
+import { useAgentView } from "../agent-gate";
 import { agentAvailable, usePanel } from "../panel-context";
 import { VariablesCard } from "../settings/variables-card";
 import { PermissionGate } from "../state-screens";
@@ -97,6 +97,7 @@ function ModrinthSection() {
 		null
 	);
 	const [needed, setNeeded] = useState<RequiredProject[]>([]);
+	const { view } = useAgentView();
 	const query = useQuery({
 		enabled: agentAvailable(server),
 		queryFn: () => api.mods.list(server.id),
@@ -151,7 +152,7 @@ function ModrinthSection() {
 		[update]
 	);
 
-	if (!agentAvailable(server)) {
+	if (view === "closed") {
 		return (
 			<Alert>
 				<Puzzle />

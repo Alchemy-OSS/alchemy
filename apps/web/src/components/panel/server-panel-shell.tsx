@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { useEndEarlyView } from "@/lib/early-view";
 import { errorMessage } from "@/lib/errors";
+import { pollInterval } from "@/lib/panel/agent-view";
 import { panelSocketEnabled } from "@/lib/panel/live-socket";
 import {
 	readPlanHint,
@@ -26,7 +27,6 @@ import {
 } from "@/lib/panel/use-server-socket";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
-import { TRANSITIONAL_STATUSES } from "@/lib/server-status";
 import { isSigningOut, useSignOutEnded } from "@/lib/sign-out";
 import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { useSessionRecheck } from "@/lib/use-session-likely";
@@ -40,24 +40,6 @@ import { PanelNav } from "./panel-nav";
 import { SAMPLE_PANEL } from "./skeleton-samples";
 import { ConnectionBanner, DiskBanner } from "./state-screens";
 import { TrialBanner } from "./trial-banner";
-
-function pollInterval(
-	server: GameServerDto | undefined,
-	socketConnected: boolean
-): number | false {
-	if (!server || server.status === "deleted") {
-		return false;
-	}
-	const busy =
-		TRANSITIONAL_STATUSES.has(server.status) ||
-		server.status === "pending_payment" ||
-		server.status === "unreachable";
-	if (socketConnected) {
-		// Server frames keep us up to date; poll slowly as a safety net during transitions.
-		return busy ? 10_000 : false;
-	}
-	return busy ? 4000 : 30_000;
-}
 
 function fatalStatus(error: unknown): number | null {
 	if (

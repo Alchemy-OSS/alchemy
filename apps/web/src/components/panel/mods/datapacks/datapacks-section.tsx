@@ -21,7 +21,7 @@ import {
 	installedVersionIds,
 } from "@/lib/panel/datapacks";
 import { datapacksApi } from "@/lib/panel/datapacks-api";
-
+import { useAgentView } from "../../agent-gate";
 import { agentAvailable, usePanel } from "../../panel-context";
 import { SAMPLE_INSTALLED_DATAPACKS } from "../skeleton-samples";
 import { DatapackSearch } from "./datapack-search";
@@ -48,6 +48,7 @@ export function DatapacksSection() {
 		versionId: string | null;
 	} | null>(null);
 	const [versionsFor, setVersionsFor] = useState<ModSearchHit | null>(null);
+	const { view } = useAgentView();
 	const query = useQuery({
 		enabled: agentAvailable(server),
 		queryFn: () => datapacksApi.list(server.id),
@@ -105,7 +106,7 @@ export function DatapacksSection() {
 	);
 	const versionIds = useMemo(() => installedVersionIds(installed), [installed]);
 
-	if (!agentAvailable(server)) {
+	if (view === "closed") {
 		return (
 			<Alert>
 				<MapIcon />
