@@ -30,7 +30,8 @@ from the catalog and ask for a yes before creating anything.
 ## 2. Create
 
 Creating needs an owner key scoped to all servers. The MCP server cannot create
-servers, so use the SDK (or `POST /api/servers`):
+servers, so use the SDK (or `POST /api/servers`). The SDK is not on npm yet, so
+installing it fails for now; until then, use `POST /api/servers`.
 
 ```ts
 import { Alchemy } from "@amajorai/alchemy-sdk";

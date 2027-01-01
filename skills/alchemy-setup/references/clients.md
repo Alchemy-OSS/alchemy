@@ -3,6 +3,10 @@
 Replace `https://api.example.com` with the user's API address. The user, not
 the agent, puts the key in.
 
+**Not on npm yet:** the MCP server has no release on npm, so these settings do
+not work for now. Until then, use the REST API as described in step 2 of the
+skill.
+
 ## VS Code
 
 Command palette, **MCP: Open User Configuration**. VS Code asks for the key on

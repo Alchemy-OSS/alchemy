@@ -35,6 +35,12 @@ Tell the user:
 3. Copy the key (shown once). The card **Connect an AI agent** on the same page
    shows the API address and ready config snippets.
 
+**Not on npm yet:** the MCP server and the SDK have no release on npm, so the
+install lines in steps 3 and 4 fail for now. Until then, use the REST API: send
+the key as `Authorization: Bearer $ALCHEMY_API_KEY` to
+`$ALCHEMY_API_URL/api/...`. Every route is described in
+`$ALCHEMY_API_URL/api/openapi.json`.
+
 ## 3. Add the MCP server
 
 The server runs with `npx -y @amajorai/alchemy-mcp` and needs Node.js 22 or
