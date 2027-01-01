@@ -1,5 +1,6 @@
 "use client";
 
+import { swipeTabs } from "@alchemy/ui/lib/touch";
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
@@ -17,6 +18,7 @@ function Tabs({
 			)}
 			data-orientation={orientation}
 			data-slot="tabs"
+			ref={orientation === "horizontal" ? swipeTabs : undefined}
 			{...props}
 		/>
 	);

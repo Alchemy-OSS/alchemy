@@ -164,7 +164,7 @@ export function VersionListDialog({
 				return versions.length === 0 ? (
 					<p className="text-muted-foreground text-sm">{empty}</p>
 				) : (
-					<ul className="grid max-h-[55vh] gap-1.5 overflow-y-auto pr-1">
+					<ul className="grid gap-1.5 md:max-h-[55vh] md:overflow-y-auto md:pr-1">
 						{versions.map((version) => (
 							<VersionRow
 								details={detailsOf(version)}

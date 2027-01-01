@@ -161,7 +161,7 @@ export function PanelTabBar({
 					</li>
 				</ul>
 			</nav>
-			<Sheet onOpenChange={setOpen} open={open}>
+			<Sheet onOpenChange={setOpen} open={open} side="bottom">
 				<SheetContent className={BOTTOM_SHEET} side="bottom">
 					<SheetHeader>
 						<SheetTitle className="truncate pr-8 text-[15px]">

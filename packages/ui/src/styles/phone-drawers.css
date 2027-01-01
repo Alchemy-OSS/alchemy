@@ -4,8 +4,11 @@
  * The shared components mark their parts with data-phone-drawer; Base UI
  * still runs them (focus, keyboard, dismissal), only the placement changes.
  * The card is held off the left, right and bottom edges by --drawer-gap and
- * clear of the home bar, rounded on all four corners, never taller than half
- * the screen, and its list scrolls inside it. From md up nothing changes.
+ * clear of the home bar and the keyboard, rounded on all four corners. A
+ * list longer than half the screen (data-tall) opens at half and is pulled up
+ * to nearly all of it (data-full), where it scrolls; lib/phone-popup.ts
+ * follows the finger. A short menu keeps its own height. From md up nothing
+ * changes.
  */
 @media (width < 48rem) {
 	/* biome-ignore-start lint/complexity/noImportantStyles: Base UI places the positioner with inline styles; these win over them on a phone. */
@@ -13,7 +16,11 @@
 		--drawer-gap: 0.5rem;
 		position: fixed !important;
 		inset: auto var(--drawer-gap)
-			calc(var(--drawer-gap) + env(safe-area-inset-bottom, 0px)) !important;
+			calc(
+				var(--drawer-gap) +
+				env(safe-area-inset-bottom, 0px) +
+				var(--drawer-keyboard-inset, 0px)
+			) !important;
 		width: auto !important;
 		min-width: 0 !important;
 		max-width: none !important;
@@ -33,14 +40,56 @@
 		width: 100%;
 		min-width: 0;
 		max-width: none;
-		max-height: 50dvh;
-		overflow-y: auto;
+		max-height: min(
+			50dvh,
+			calc(100dvh - var(--drawer-keyboard-inset, 0px) - 1rem)
+		);
+		overflow-y: hidden;
 		overscroll-behavior: contain;
 		border-radius: var(--radius-xl);
 		box-shadow:
 			0 20px 25px -5px rgb(0 0 0 / 0.1),
 			0 8px 10px -6px rgb(0 0 0 / 0.1);
 		transform-origin: bottom center;
+		transition-property: max-height, translate;
+	}
+
+	[data-phone-drawer="popup"][data-full] {
+		max-height: min(
+			94dvh,
+			calc(
+				100dvh -
+				var(--drawer-keyboard-inset, 0px) -
+				1rem -
+				env(safe-area-inset-top, 0px)
+			)
+		);
+		overflow-y: auto;
+	}
+
+	/* The handle of a card that grows: pull it, or tap it for the other height. */
+	[data-phone-drawer="popup"][data-tall]::before {
+		--bar: color-mix(in oklab, var(--muted-foreground) 30%, var(--popover));
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		display: block;
+		flex-shrink: 0;
+		height: 1.25rem;
+		content: "";
+		background:
+			linear-gradient(var(--bar), var(--bar)) center / 2rem 0.25rem no-repeat,
+			radial-gradient(circle closest-side, var(--bar) 90%, transparent)
+			calc(50% - 1rem) 50% / 0.25rem 0.25rem no-repeat,
+			radial-gradient(circle closest-side, var(--bar) 90%, transparent)
+			calc(50% + 1rem) 50% / 0.25rem 0.25rem no-repeat,
+			var(--popover);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-phone-drawer="popup"] {
+			transition-property: none;
+		}
 	}
 
 	/* Rows a thumb can hit: 44px, the platform minimum. */
@@ -94,12 +143,16 @@
 		-1.25rem 0 0 var(--popover),
 		1.25rem 0 0 var(--popover);
 }
+/* At half a drag on a command list moves the card, as anywhere else on it. */
+[data-drawer-body="half"] [data-slot="command-list"] {
+	overflow: hidden;
+}
 /* Room for the close button; a confirmation has none and is centred. */
 [data-drawer-body] > [data-slot="dialog-header"]:first-child {
 	padding-right: 2rem;
 }
 [data-drawer-body]
-	> :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
+	:is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
 	position: sticky;
 	bottom: 0;
 	z-index: 10;

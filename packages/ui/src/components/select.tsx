@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
+import { phonePopup } from "@alchemy/ui/lib/phone-popup";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
@@ -83,6 +84,7 @@ function SelectContent({
 				alignOffset={alignOffset}
 				className="isolate z-50"
 				data-phone-drawer="positioner"
+				ref={phonePopup}
 				side={side}
 				sideOffset={sideOffset}
 			>

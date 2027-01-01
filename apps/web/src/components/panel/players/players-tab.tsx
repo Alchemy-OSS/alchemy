@@ -32,13 +32,13 @@ import {
 	TableHeader,
 	TableRow,
 } from "@alchemy/ui/components/table";
+import { holdForMenu } from "@alchemy/ui/lib/touch";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Loader2,
 	Megaphone,
 	MessageSquare,
 	MoreHorizontal,
-	RefreshCw,
 	Search,
 	UserPlus,
 	X,
@@ -46,7 +46,6 @@ import {
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
 import { Keys } from "@/components/keys";
 import { api } from "@/lib/api";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
@@ -80,6 +79,7 @@ import { selectionState, toggleSelected } from "@/lib/panel/players-pro-rows";
 import { panelKeys } from "@/lib/panel/queries";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { shortcutStore } from "@/lib/shortcuts";
+import { RefreshButton } from "../../refresh-button";
 import { AgentGate } from "../agent-gate";
 import { usePanel } from "../panel-context";
 import { PermissionGate } from "../state-screens";
@@ -217,7 +217,11 @@ function PlayerRow({
 		[onMessage, player.name]
 	);
 	return (
-		<TableRow data-state={checked ? "selected" : undefined}>
+		<TableRow
+			className={columns.actions ? "max-md:select-none" : undefined}
+			data-state={checked ? "selected" : undefined}
+			ref={columns.actions ? holdForMenu : undefined}
+		>
 			{columns.select ? (
 				<TableCell className="w-8 pr-0">
 					<Checkbox
@@ -671,17 +675,11 @@ function OnlinePlayers({
 							<Keys className="hidden lg:inline-flex" keys={["M"]} />
 						</Button>
 					) : null}
-					<Button
-						aria-label="Refresh players"
-						disabled={playersQuery.isFetching}
-						onClick={refetch}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<RefreshCw
-							className={playersQuery.isFetching ? "animate-spin" : undefined}
-						/>
-					</Button>
+					<RefreshButton
+						busy={playersQuery.isFetching}
+						label="Refresh players"
+						onRefresh={refetch}
+					/>
 				</CardAction>
 			</CardHeader>
 			<CardContent className="py-4">

@@ -44,6 +44,7 @@ import Link from "next/link";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PriorityBadge } from "@/components/priority-badge";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { RemoveGoneServer } from "@/components/remove-gone-server";
 import { LoadingPart, SkeletonOf, useIsSample } from "@/components/skullet";
 import {
@@ -426,6 +427,7 @@ export function AdminView() {
 								<RefreshCw />
 							)}
 						</Button>
+						<PullToRefresh onRefresh={refresh} />
 						<ComplimentaryServerLink />
 						<Button onClick={openRedeploy} size="sm">
 							<Rocket /> Redeploy fleet

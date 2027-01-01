@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
+import { phonePopup } from "@alchemy/ui/lib/phone-popup";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import type * as React from "react";
@@ -45,6 +46,7 @@ function PopoverContent({
 				alignOffset={alignOffset}
 				className="isolate z-50"
 				data-phone-drawer="positioner"
+				ref={phonePopup}
 				side={side}
 				sideOffset={sideOffset}
 			>

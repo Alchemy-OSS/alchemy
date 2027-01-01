@@ -2,7 +2,6 @@
 
 import type { AccountWebhookDelivery } from "@alchemy/shared/account-webhook";
 import { Badge } from "@alchemy/ui/components/badge";
-import { Button } from "@alchemy/ui/components/button";
 import {
 	Card,
 	CardAction,
@@ -12,7 +11,6 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
 
@@ -29,6 +27,7 @@ import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
+import { RefreshButton } from "../refresh-button";
 import { SAMPLE_WEBHOOK_DELIVERIES } from "./skeleton-samples";
 
 function DeliveryRow({
@@ -122,19 +121,13 @@ export function AccountWebhookDeliveries() {
 					again for about two and a half days.
 				</CardDescription>
 				<CardAction>
-					<Button
-						aria-label="Refresh deliveries"
+					<RefreshButton
+						busy={query.isFetching}
 						className="max-md:size-11"
-						disabled={query.isFetching}
-						onClick={refresh}
-						size="icon-sm"
+						label="Refresh deliveries"
+						onRefresh={refresh}
 						title="Refresh"
-						variant="ghost"
-					>
-						<RefreshCw
-							className={query.isFetching ? "animate-spin" : undefined}
-						/>
-					</Button>
+					/>
 				</CardAction>
 			</CardHeader>
 			<CardContent>

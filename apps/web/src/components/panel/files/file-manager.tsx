@@ -1,15 +1,13 @@
 "use client";
 
 import type { FileEntry } from "@alchemy/shared/protocol";
-import { Button } from "@alchemy/ui/components/button";
 import {
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
 } from "@alchemy/ui/components/context-menu";
-import { cn } from "@alchemy/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -64,6 +62,7 @@ import { useUploads } from "@/lib/panel/use-uploads";
 import { FILES_FRESH_MS } from "@/lib/query-client";
 import { shortcutStore } from "@/lib/shortcuts";
 
+import { RefreshButton } from "../../refresh-button";
 import { usePanel } from "../panel-context";
 import { useOpenDir } from "./dir-navigation";
 import {
@@ -816,15 +815,7 @@ function FileBrowser({
 							onPull={openPull}
 						/>
 					) : null}
-					<Button
-						aria-label="Refresh"
-						disabled={listing.isFetching}
-						onClick={onRefresh}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<RefreshCw className={cn(listing.isFetching && "animate-spin")} />
-					</Button>
+					<RefreshButton busy={listing.isFetching} onRefresh={onRefresh} />
 				</div>
 			</div>
 			<QuickAccess base={base} quick={quick} recent={recentShown} />

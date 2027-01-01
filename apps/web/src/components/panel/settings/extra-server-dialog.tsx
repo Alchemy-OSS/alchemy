@@ -149,7 +149,7 @@ export function ExtraServerDialog({
 							value={query}
 						/>
 						{shown.length ? (
-							<div className="grid max-h-60 gap-1.5 overflow-y-auto overscroll-contain rounded-lg p-0.5">
+							<div className="grid gap-1.5 rounded-lg p-0.5 md:max-h-60 md:overflow-y-auto md:overscroll-contain">
 								{shown.map((candidate) => (
 									<ChoiceCard
 										checked={game === candidate.id}

@@ -74,13 +74,16 @@ export async function expectBottomDrawer(
 ): Promise<void> {
 	const height = page.viewportSize()?.height ?? 0;
 	await expect(dialog).toBeVisible();
+	// A dialog's own box has the full height; its card is the part that shows.
+	const inner = dialog.locator("[data-slot=drawer-card]");
+	const card = (await inner.count()) > 0 ? inner.first() : dialog;
 	// The drawer slides in: wait until it rests on the bottom edge.
 	await expect
 		.poll(async () => {
-			const box = await dialog.boundingBox();
+			const box = await card.boundingBox();
 			return box ? height - (box.y + box.height) : Number.NaN;
 		})
 		.toBeLessThanOrEqual(MAX_DRAWER_GAP);
-	const box = await dialog.boundingBox();
+	const box = await card.boundingBox();
 	expect(box?.height).toBeLessThanOrEqual(height * MAX_DRAWER_SHARE);
 }

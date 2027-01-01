@@ -38,6 +38,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { LoadingPart, SkeletonOf } from "@/components/skullet";
 import {
 	formatCost,
@@ -312,6 +313,7 @@ export function PriceWatchView() {
 						>
 							<RefreshCw className={cn(view.isFetching && "animate-spin")} />
 						</Button>
+						<PullToRefresh onRefresh={refresh} />
 						<Button disabled={run.isPending} onClick={runNow} variant="outline">
 							{run.isPending ? <Loader2 className="animate-spin" /> : <Play />}
 							Run now

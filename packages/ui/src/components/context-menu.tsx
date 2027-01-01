@@ -1,5 +1,6 @@
 "use client";
 
+import { phonePopup } from "@alchemy/ui/lib/phone-popup";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
 import { cn } from "cn";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
@@ -62,6 +63,7 @@ function MenuContent({
 				alignOffset={alignOffset}
 				className="isolate z-50 outline-none"
 				data-phone-drawer="positioner"
+				ref={phonePopup}
 				side={side}
 				sideOffset={sideOffset}
 			>

@@ -1,12 +1,26 @@
 "use client";
 
 import { Button } from "@alchemy/ui/components/button";
+import { classOf, DrawerCard, DrawerRoot } from "@alchemy/ui/components/drawer";
+import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
+import type { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
+/**
+ * `side` is the side of its SheetContent. On a phone a sheet from the bottom
+ * is the shared drawer (drawer.tsx), so it is pulled up and down like one.
+ */
+function Sheet({
+	side,
+	...props
+}: SheetPrimitive.Root.Props & { side?: "bottom" }) {
+	const phone = useIsMobile();
+	if (phone && side === "bottom") {
+		return <DrawerRoot {...(props as DrawerPrimitive.Root.Props)} />;
+	}
 	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
 
@@ -65,6 +79,19 @@ function SheetContent({
 	side?: "top" | "right" | "bottom" | "left";
 	showCloseButton?: boolean;
 }) {
+	const phone = useIsMobile();
+	if (phone && side === "bottom") {
+		return (
+			<DrawerCard
+				bodyClassName={cn("flex flex-col p-0", classOf(className))}
+				bodyProps={{ "data-slot": "sheet-body" }}
+				showCloseButton={showCloseButton}
+				{...(props as DrawerPrimitive.Popup.Props)}
+			>
+				{children}
+			</DrawerCard>
+		);
+	}
 	return (
 		<SheetPortal>
 			<SheetOverlay />

@@ -301,7 +301,7 @@ function GamesSheet({
 	}, [matches, onOpenChange, router]);
 	const onClear = useCallback(() => setQuery(""), []);
 	return (
-		<Sheet onOpenChange={onOpenChange} open={open}>
+		<Sheet onOpenChange={onOpenChange} open={open} side="bottom">
 			<SheetContent className={SHEET} side="bottom">
 				<SheetHeader>
 					<SheetTitle className="text-[15px]">Games</SheetTitle>
@@ -360,7 +360,7 @@ function MoreSheet({
 	open: boolean;
 }) {
 	return (
-		<Sheet onOpenChange={onOpenChange} open={open}>
+		<Sheet onOpenChange={onOpenChange} open={open} side="bottom">
 			<SheetContent className={SHEET} side="bottom">
 				<SheetHeader>
 					<SheetTitle className="text-[15px]">More</SheetTitle>

@@ -23,7 +23,11 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { Download, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -54,6 +58,7 @@ import { anyText, oneOf } from "@/lib/url-param";
 import { useUrlParam } from "@/lib/use-url-param";
 import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
+import { RefreshButton } from "../../refresh-button";
 import { usePageKeys } from "../backups/use-page-keys";
 import { usePanel } from "../panel-context";
 import { ActivityItem } from "./activity-item";
@@ -149,6 +154,18 @@ export function ActivityTab() {
 		refetch();
 		return true;
 	}, [refetch]);
+	const queryClient = useQueryClient();
+	const refreshPage = useCallback(
+		() =>
+			Promise.all([
+				refetch(),
+				queryClient.refetchQueries({
+					queryKey: panelKeys.crashes(server.id),
+					type: "active",
+				}),
+			]),
+		[queryClient, refetch, server.id]
+	);
 	const showMore = useCallback(() => setLimit(MAX_ENTRIES), []);
 	const focusSearch = useCallback(() => {
 		const input = searchRef.current;
@@ -357,18 +374,12 @@ export function ActivityTab() {
 						>
 							<Download />
 						</Button>
-						<Button
-							aria-label="Refresh"
-							disabled={query.isFetching}
-							onClick={onRefresh}
-							size="icon-sm"
+						<RefreshButton
+							busy={query.isFetching}
+							onPull={refreshPage}
+							onRefresh={onRefresh}
 							title="Refresh (R)"
-							variant="ghost"
-						>
-							<RefreshCw
-								className={query.isFetching ? "animate-spin" : undefined}
-							/>
-						</Button>
+						/>
 					</CardAction>
 				</CardHeader>
 				<CardContent className="grid gap-4">
