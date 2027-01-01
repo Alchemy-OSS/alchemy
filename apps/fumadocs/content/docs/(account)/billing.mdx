@@ -86,9 +86,10 @@ servers.
   the hour ends, so that its automatic backup is ready in time. **Sleep** by hand
   is still immediate.
 - **Monthly minimum:** usage invoices are at least <Fact name="usageMinimumMonthly" /> a month
-  per account. After you delete your last server, the rest of the minimum for that
-  month is on the last invoice. If you come back in the same month, new usage
-  is billed on top of it.
+  per account. After you delete your last server or cancel the subscription, the
+  rest of the minimum for that month is on the last invoice. If you come back or
+  resume the subscription in the same month after it was charged, new usage is
+  billed on top of it.
 - **Monthly cap:** a server never pays more for its running and asleep time than
   its plan's **Monthly** price in one billing month, and the Static IP never more
   than its own monthly price. The billing month is the UTC calendar month (the

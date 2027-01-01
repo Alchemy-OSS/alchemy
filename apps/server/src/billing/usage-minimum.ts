@@ -1,5 +1,8 @@
 import type { PolarClient } from "@alchemy/auth/lib/payments";
-import { GameServer } from "@alchemy/db/models/game-server.model";
+import {
+	AccountAddon,
+	type AccountAddonLean,
+} from "@alchemy/db/models/account-addon.model";
 import {
 	UsageMinimum,
 	type UsageMinimumFields,
@@ -13,6 +16,7 @@ import {
 	getPlan,
 	PRICE_ZONES,
 	type PriceZoneId,
+	priceZoneOf,
 	USAGE_MINIMUM_EVENT_NAME,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 	usageRateCents,
@@ -21,19 +25,21 @@ import type { Types } from "mongoose";
 
 import { ADDON_METERS } from "../addons/meters";
 import { createLogger, errorMessage } from "../lib/logger";
-import { accountAddonCentsByUser } from "./account-addon-store";
+import {
+	accountAddonCentsByUser,
+	accountAddonRangeCents,
+} from "./account-addon-store";
+import {
+	type LeavingAccounts,
+	leavingAccounts,
+	serverRest,
+} from "./usage-ending";
 import { bucketZone, serverLocations } from "./usage-zones";
 
 const log = createLogger("billing.usage-minimum");
 
 /** A month is settled this long after it ended (late meter ticks). */
 export const SETTLE_AFTER_MONTH_END_MS = 60 * 60_000;
-/**
- * #241: the minimum of an account that leaves is sent this long before its
- * subscription ends: time for a few retries, late enough that an owner who
- * comes back first is settled with the month as usual.
- */
-export const SETTLE_BEFORE_END_MS = 3 * 60 * 60_000;
 /** Shortfall rows ingested per call. */
 const MINIMUM_BATCH = 100;
 /** Retry backoff after a failed ingest: 30 min · 2^attempts, capped at 12 h. */
@@ -133,8 +139,16 @@ export async function settleUsageMinimums(
 	return await settleMonth(month);
 }
 
-/** Adds the missing shortfall rows of `month`, of all users or `userIds`. */
-async function settleMonth(month: string, userIds?: string[]): Promise<number> {
+/**
+ * Adds the missing shortfall rows of `month`, of all users or `userIds`.
+ * `rest`: cents per user that the month can still add to what is metered;
+ * they are not charged as shortfall.
+ */
+async function settleMonth(
+	month: string,
+	userIds?: string[],
+	rest: ReadonlyMap<string, number> = new Map()
+): Promise<number> {
 	const { end, start } = monthRange(month);
 	const records = await UsageRecord.find({
 		periodStart: { $gte: start, $lt: end },
@@ -171,7 +185,7 @@ async function settleMonth(month: string, userIds?: string[]): Promise<number> {
 	}
 	let created = 0;
 	for (const [userId, metered] of byUser) {
-		const shortfall = minimumShortfallCents(metered);
+		const shortfall = minimumShortfallCents(metered + (rest.get(userId) ?? 0));
 		if (shortfall <= 0) {
 			continue;
 		}
@@ -194,43 +208,87 @@ async function settleMonth(month: string, userIds?: string[]): Promise<number> {
 }
 
 /**
+ * #241: cents per user that `servers` and the account add-ons of their
+ * owners can still add to `month` before the subscription ends (`endsAt`).
+ */
+async function restCentsByUser(
+	month: string,
+	{ endsAt, servers }: LeavingAccounts,
+	now: Date
+): Promise<Map<string, number>> {
+	const { end, start } = monthRange(month);
+	const until = (userId: string) =>
+		Math.min(endsAt.get(userId) ?? 0, end.getTime());
+	const rest = new Map<string, number>();
+	const add = (userId: string, cents: number) =>
+		rest.set(userId, (rest.get(userId) ?? 0) + cents);
+	for (const server of servers) {
+		const usage = serverRest(server, start, until(server.userId), now);
+		if (usage) {
+			add(server.userId, recordCents(usage, priceZoneOf(server.location).id));
+		}
+	}
+	const addons = await AccountAddon.find({
+		accountId: { $in: [...rest.keys()] },
+		status: { $in: ["active", "ended"] },
+	})
+		.lean<AccountAddonLean[]>()
+		.exec();
+	for (const row of addons) {
+		const last = Math.min(
+			until(row.accountId),
+			row.endedAt?.getTime() ?? Number.POSITIVE_INFINITY
+		);
+		const unmetered = {
+			...row,
+			meteredThrough: new Date(last),
+			startedAt: row.meteredThrough,
+		};
+		add(row.accountId, accountAddonRangeCents(unmetered, start, end));
+	}
+	return rest;
+}
+
+/**
  * #241: settles the accounts whose usage subscription ends soon, without
  * waiting for the end of the month. Polar bills usage on the subscription's
  * last invoice up to the moment it ends; a shortfall sent later is on no
- * invoice. Only accounts whose servers are all deleted: their usage is
- * final. The month's own settlement then finds their row. Returns rows
- * created.
+ * invoice. The usage of an account without servers is final; for one that
+ * still has servers, what they can use until the end is taken off. The
+ * month's own settlement then finds their row. Returns rows created.
  */
 export async function settleEndingAccounts(now = new Date()): Promise<number> {
-	const ending = await GameServer.distinct("userId", {
-		$expr: {
-			$eq: ["$billing.endingSubscriptionId", "$billing.subscriptionId"],
-		},
-		"billing.currentPeriodEnd": {
-			$gt: now,
-			$lte: new Date(now.getTime() + SETTLE_BEFORE_END_MS),
-		},
-		"billing.endingSubscriptionId": { $type: "string" },
-		"billing.mode": "usage",
-		status: "deleted",
+	const leaving = await leavingAccounts(now);
+	const userIds = [...leaving.endsAt.keys()];
+	const thisMonth = monthKey(now);
+	// Only a leaving account has a row before its month is over. Not sent yet
+	// and no longer leaving (resumed): the month settles it as usual. The
+	// event id stays the same, so Polar never counts a resend twice.
+	await UsageMinimum.deleteMany({
+		month: thisMonth,
+		status: "pending",
+		userId: { $nin: userIds },
 	}).exec();
-	if (ending.length === 0) {
+	if (userIds.length === 0) {
 		return 0;
 	}
-	const staying = new Set(
-		await GameServer.distinct("userId", {
-			"billing.mode": "usage",
-			status: { $ne: "deleted" },
-			userId: { $in: ending },
-		}).exec()
-	);
-	const leaving = ending.filter((userId) => !staying.has(userId));
-	if (leaving.length === 0) {
-		return 0;
-	}
+	let created = 0;
 	// The month before too: it is not settled yet in the hour after its end.
-	const before = await settleMonth(previousMonth(now), leaving);
-	return before + (await settleMonth(monthKey(now), leaving));
+	for (const month of [previousMonth(now), thisMonth]) {
+		const rest = await restCentsByUser(month, leaving, now);
+		created += await settleMonth(month, userIds, rest);
+	}
+	// No backoff here: a failed report is tried again on every tick, since
+	// after the end it is too late.
+	await UsageMinimum.updateMany(
+		{
+			nextAttemptAt: { $ne: null },
+			status: "pending",
+			userId: { $in: userIds },
+		},
+		{ $set: { nextAttemptAt: null } }
+	).exec();
+	return created;
 }
 
 /** Ingest pending shortfalls into Polar (deduplicated by event id). */

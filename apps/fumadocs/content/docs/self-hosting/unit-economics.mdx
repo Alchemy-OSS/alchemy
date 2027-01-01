@@ -467,7 +467,10 @@ at $0.01 per unit. After a month closes, the API sends the shortfall (the minimu
 the metered usage) once per user for that month, deduplicated by
 `minimum:<userId>:<month>`. Users at or above the minimum get no event. For a user
 who deleted all their servers, it is sent in the last 3 hours before their
-subscription ends, because Polar does not invoice events sent after that.
+subscription ends, because Polar does not invoice events sent after that. For a
+user who cancels and still has servers, it is sent in the last hour, minus the most
+those servers can still use until the end. Such an invoice can be below the minimum
+by up to about two hours of running time per server.
 
 Do not set any separate monthly minimum in Polar. The shortfall event already covers
 it, so a Polar minimum would charge the shortfall twice.

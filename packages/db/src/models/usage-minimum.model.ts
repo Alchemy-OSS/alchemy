@@ -18,7 +18,10 @@ export interface UsageMinimumFields {
 	month: string;
 	nextAttemptAt: Date | null;
 	reportedAt: Date | null;
-	/** Charged on top: minimum − metered, in USD cents. */
+	/**
+	 * Charged on top: minimum − metered, in USD cents. Sent before a
+	 * subscription ends, also − what its servers can still use (#241).
+	 */
 	shortfallCents: number;
 	status: "pending" | "sent";
 	userId: string;

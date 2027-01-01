@@ -7,11 +7,16 @@ import { UsageMinimum } from "@alchemy/db/models/usage-minimum.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { ADDON_PRICES, addonHourlyCents } from "@alchemy/shared/addon-prices";
 import {
+	PLANS,
 	USAGE_MINIMUM_EVENT_NAME,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 } from "@alchemy/shared/plans";
 import mongoose from "mongoose";
 import { openedRow } from "../src/billing/account-addon-store";
+import {
+	SETTLE_BEFORE_END_MS,
+	SETTLE_WITH_SERVERS_BEFORE_END_MS,
+} from "../src/billing/usage-ending";
 import {
 	BACKOFF_BASE_MS,
 	BACKOFF_MAX_MS,
@@ -20,7 +25,6 @@ import {
 	recordCents,
 	reportUsageMinimums,
 	SETTLE_AFTER_MONTH_END_MS,
-	SETTLE_BEFORE_END_MS,
 	settleAndReportMinimums,
 	settleUsageMinimums,
 } from "../src/billing/usage-minimum";
@@ -293,19 +297,26 @@ describe("#241: the minimum of an account that leaves", () => {
 	const beforeEnd = (ms: number) => new Date(PERIOD_END.getTime() - ms);
 
 	/** An hour of August usage on a server of a subscription set to end. */
-	async function endingAccount(userId: string, status = "deleted") {
+	async function endingAccount(
+		userId: string,
+		status = "deleted",
+		billing: Record<string, unknown> = {},
+		minutesRunning = 60
+	) {
 		await createGameServer(userId, {
 			billing: {
 				currentPeriodEnd: PERIOD_END,
 				endingSubscriptionId: `sub_${userId}`,
 				mode: "usage",
 				subscriptionId: `sub_${userId}`,
+				...billing,
 			},
+			planId: "spark",
 			status,
 		});
 		await UsageRecord.create({
 			minutesHibernated: 0,
-			minutesRunning: 60,
+			minutesRunning,
 			periodStart: new Date("2026-08-10T10:00:00Z"),
 			planId: "spark",
 			serverId: new mongoose.Types.ObjectId(),
@@ -332,16 +343,133 @@ describe("#241: the minimum of an account that leaves", () => {
 		expect(calls).toHaveLength(1);
 	});
 
-	itMongo("waits for the month while the account has a server", async () => {
+	/** Cents of `minutes` of a running `spark` server. */
+	const running = (minutes: number) =>
+		(minutes * PLANS.spark.priceHourlyCents) / 60;
+	const lastHour = beforeEnd(SETTLE_WITH_SERVERS_BEFORE_END_MS);
+
+	itMongo("is sent for servers that still exist, less their rest", async () => {
+		// Metered up to 20 minutes before the tick.
+		await endingAccount("running", "active", {
+			meteredThrough: new Date(lastHour.getTime() - 20 * 60_000),
+		});
+		await endingAccount("asleep", "hibernated", { meteredThrough: lastHour });
+		const { calls, polar } = fakePolar();
+		expect(
+			await settleAndReportMinimums(polar, new Date(lastHour.getTime() - 1))
+		).toBe(0);
+		expect(await settleAndReportMinimums(polar, lastHour)).toBe(2);
+		const events = calls[0]?.events ?? [];
+		const cents = (userId: string) =>
+			Number(
+				events.find((event) => event.externalCustomerId === userId)?.metadata
+					.cents
+			);
+		// 60 minutes used, 80 left to the end, and a started hour.
+		const most = running(60 + 80 + 60);
+		expect(cents("running")).toBe(minimumShortfallCents(most));
+		// It can be woken: counted as awake.
+		expect(cents("asleep")).toBe(minimumShortfallCents(running(60 + 60 + 60)));
+		// Whatever it still uses: not above the minimum (whole cents).
+		expect(most + cents("running")).toBeLessThan(
+			USAGE_MINIMUM_MONTHLY_CENTS + 1
+		);
+		for (const event of events) {
+			expect(event.timestamp.getTime()).toBeLessThan(PERIOD_END.getTime());
+		}
+		// Once: not on the next tick, not with the month.
+		expect(await settleAndReportMinimums(polar, beforeEnd(60_000))).toBe(0);
+		expect(await settleUsageMinimums(AUGUST_SETTLED, "2026-08")).toBe(0);
+		expect(calls).toHaveLength(1);
+	});
+
+	itMongo("is not sent when the rest can reach the minimum", async () => {
+		// An hour of running below the minimum.
+		const minutes = Math.floor(USAGE_MINIMUM_MONTHLY_CENTS / running(1)) - 60;
+		await endingAccount(
+			"close",
+			"active",
+			{ meteredThrough: lastHour },
+			minutes
+		);
+		const { calls, polar } = fakePolar();
+		expect(await settleAndReportMinimums(polar, lastHour)).toBe(0);
+		expect(calls).toHaveLength(0);
+		expect(await UsageMinimum.countDocuments()).toBe(0);
+	});
+
+	itMongo("counts an account add-on until the end", async () => {
+		await endingAccount("support", "hibernated", { meteredThrough: lastHour });
+		await AccountAddon.create(
+			openedRow("support", "priority-support", 1, lastHour)
+		);
+		const { calls, polar } = fakePolar();
+		expect(await settleAndReportMinimums(polar, lastHour)).toBe(1);
+		expect(calls[0]?.events[0]?.metadata.cents).toBe(
+			minimumShortfallCents(
+				running(60 + 60 + 60) +
+					addonHourlyCents(ADDON_PRICES["priority-support"])
+			)
+		);
+	});
+
+	itMongo("counts the rest of the month only, not of the next", async () => {
+		const now = new Date("2026-08-31T23:45:00Z");
+		await endingAccount("edge", "active", {
+			currentPeriodEnd: new Date("2026-09-01T00:30:00Z"),
+			meteredThrough: now,
+		});
+		const { calls, polar } = fakePolar();
+		expect(await settleAndReportMinimums(polar, now)).toBe(1);
+		const event = calls[0]?.events[0];
+		expect(event?.externalId).toBe("minimum:edge:2026-08");
+		expect(event?.metadata.cents).toBe(
+			minimumShortfallCents(running(60 + 15 + 60))
+		);
+	});
+
+	itMongo("a failed report is repeated on the next tick", async () => {
+		await endingAccount("retry", "active", { meteredThrough: lastHour });
+		const down = fakePolar(new Error("polar down"));
+		expect(await settleAndReportMinimums(down.polar, lastHour)).toBe(0);
+		const { calls, polar } = fakePolar();
+		const next = new Date(lastHour.getTime() + 5 * 60_000);
+		expect(await settleAndReportMinimums(polar, next)).toBe(1);
+		const first = down.calls[0]?.events[0];
+		const second = calls[0]?.events[0];
+		expect(first?.externalId).toBe("minimum:retry:2026-08");
+		expect(second).toEqual({ ...first, timestamp: next } as typeof second);
+	});
+
+	itMongo("is dropped when the owner resumes before it was sent", async () => {
+		await endingAccount("resumes", "active", { meteredThrough: lastHour });
+		const down = fakePolar(new Error("polar down"));
+		await settleAndReportMinimums(down.polar, lastHour);
+		expect(await UsageMinimum.countDocuments({ status: "pending" })).toBe(1);
+		await GameServer.updateMany(
+			{ userId: "resumes" },
+			{ $set: { "billing.endingSubscriptionId": null } }
+		);
+		const { calls, polar } = fakePolar();
+		// Past the backoff of the failed report.
+		const later = new Date(lastHour.getTime() + BACKOFF_BASE_MS);
+		expect(await settleAndReportMinimums(polar, later)).toBe(0);
+		expect(calls).toHaveLength(0);
+		// The month settles it as usual, on what was really used.
+		expect(await settleUsageMinimums(AUGUST_SETTLED, "2026-08")).toBe(1);
+		const row = await UsageMinimum.findOne({ userId: "resumes" }).lean();
+		expect(row?.shortfallCents).toBe(minimumShortfallCents(running(60)));
+	});
+
+	itMongo("waits for the month while a subscription goes on", async () => {
 		await endingAccount("stays");
 		await createGameServer("stays", {
 			billing: { mode: "usage", subscriptionId: "sub_new" },
 			status: "active",
 		});
-		await endingAccount("running", "active");
 		const { calls, polar } = fakePolar();
 		expect(await settleAndReportMinimums(polar, beforeEnd(60_000))).toBe(0);
 		expect(calls).toHaveLength(0);
-		expect(await settleUsageMinimums(AUGUST_SETTLED, "2026-08")).toBe(2);
+		expect(await settleUsageMinimums(AUGUST_SETTLED, "2026-08")).toBe(1);
 	});
 });
