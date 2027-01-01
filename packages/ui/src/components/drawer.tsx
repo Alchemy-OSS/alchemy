@@ -226,7 +226,7 @@ function DrawerCard({
 							<DrawerHandle growable={growable} />
 							<DrawerPrimitive.Content
 								className={cn(
-									"grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain p-5 pt-1",
+									"grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain p-5 pt-1",
 									bodyClassName,
 									"max-h-none! w-auto! max-w-none!",
 									atHalf && "overflow-y-hidden!"

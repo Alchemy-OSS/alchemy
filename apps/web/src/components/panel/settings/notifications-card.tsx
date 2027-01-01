@@ -146,13 +146,13 @@ function KindPicker({
 	return (
 		<fieldset className="grid gap-1.5">
 			<legend className="mb-1.5 font-medium text-sm">Send to</legend>
-			<div className="inline-flex w-fit rounded-md bg-card p-0.5 dark:bg-background">
+			<div className="inline-flex w-fit rounded-md bg-card p-0.5 max-md:w-full dark:bg-background">
 				{DELIVERABLE_NOTIFICATION_KINDS.map((kind) => {
 					const Icon = KIND_ICONS[kind];
 					return (
 						<label
 							className={cn(
-								"flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] transition-colors has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
+								"flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] transition-colors has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background max-md:grow max-md:justify-center max-md:px-2",
 								value === kind
 									? "bg-foreground font-medium text-background"
 									: "text-muted-foreground hover:text-foreground"
@@ -167,7 +167,7 @@ function KindPicker({
 								type="radio"
 								value={kind}
 							/>
-							<Icon aria-hidden className="size-3.5" />
+							<Icon aria-hidden className="size-3.5 max-[23rem]:hidden" />
 							{KIND_INFO[kind].label}
 						</label>
 					);

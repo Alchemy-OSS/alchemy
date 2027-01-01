@@ -60,11 +60,11 @@ export function swipeTabs(root: HTMLElement | null) {
 		"touchstart",
 		(event) => {
 			const [touch] = event.touches;
-			const inside =
-				touch.clientX > EDGE && touch.clientX < window.innerWidth - EDGE;
 			from =
+				touch &&
 				event.touches.length === 1 &&
-				inside &&
+				touch.clientX > EDGE &&
+				touch.clientX < window.innerWidth - EDGE &&
 				onPhone() &&
 				!movesSideways(event.target as Element, root)
 					? { at: event.timeStamp, x: touch.clientX, y: touch.clientY }
@@ -77,10 +77,10 @@ export function swipeTabs(root: HTMLElement | null) {
 		(event) => {
 			const start = from;
 			from = null;
-			if (!start || event.timeStamp - start.at > SWIPE_MS) {
+			const [touch] = event.changedTouches;
+			if (!(start && touch) || event.timeStamp - start.at > SWIPE_MS) {
 				return;
 			}
-			const [touch] = event.changedTouches;
 			const dx = touch.clientX - start.x;
 			const dy = touch.clientY - start.y;
 			if (Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dx) > 2 * Math.abs(dy)) {
@@ -118,14 +118,16 @@ export function holdForMenu(row: HTMLElement | null) {
 			const trigger = row.querySelector<HTMLButtonElement>(
 				"[aria-haspopup=menu]"
 			);
-			if (event.touches.length > 1 || !(trigger && onPhone())) {
+			const [touch] = event.touches;
+			if (event.touches.length > 1 || !(touch && trigger && onPhone())) {
 				return;
 			}
-			const [touch] = event.touches;
 			from = { x: touch.clientX, y: touch.clientY };
 			timer = window.setTimeout(() => {
 				if (!trigger.disabled) {
 					held = true;
+					// A context menu around the list waits for a hold as well.
+					row.dispatchEvent(new Event("touchcancel", { bubbles: true }));
 					navigator.vibrate?.(BUZZ_MS);
 					trigger.click();
 				}
@@ -137,8 +139,10 @@ export function holdForMenu(row: HTMLElement | null) {
 		"touchmove",
 		(event) => {
 			const [touch] = event.touches;
-			const moved = Math.hypot(touch.clientX - from.x, touch.clientY - from.y);
-			if (moved > HOLD_SLOP) {
+			if (
+				!touch ||
+				Math.hypot(touch.clientX - from.x, touch.clientY - from.y) > HOLD_SLOP
+			) {
 				cancel();
 			}
 		},
@@ -156,16 +160,15 @@ export function holdForMenu(row: HTMLElement | null) {
 		{ passive: false, signal }
 	);
 	row.addEventListener("touchcancel", cancel, { signal });
-	// The phone's own menu for the text or link under the finger.
-	row.addEventListener(
-		"contextmenu",
-		(event) => {
-			if (held) {
-				event.preventDefault();
-			}
-		},
-		{ signal }
-	);
+	// A hold is also how a phone opens its own menu or starts to drag a row.
+	const keep = (event: Event) => {
+		if (held) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	};
+	row.addEventListener("contextmenu", keep, { signal });
+	row.addEventListener("dragstart", keep, { signal });
 	return () => {
 		cancel();
 		stop.abort();

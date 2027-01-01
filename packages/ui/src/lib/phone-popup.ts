@@ -250,6 +250,25 @@ export function phonePopup(positioner: HTMLElement | null) {
 		{ signal }
 	);
 
+	// A held finger opens a menu under itself: letting go picks nothing.
+	let pressed = false;
+	const letGo = (event: MouseEvent) => {
+		if (!pressed && event.detail > 0) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	};
+	const early = { capture: true, signal };
+	positioner.addEventListener(
+		"pointerdown",
+		() => {
+			pressed = true;
+		},
+		early
+	);
+	positioner.addEventListener("mouseup", letGo, early);
+	positioner.addEventListener("click", letGo, early);
+
 	// The handle shows on a card that grows; a short menu stays as it is.
 	const mark = () => {
 		if (!popup.hasAttribute("data-full")) {

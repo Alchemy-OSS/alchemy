@@ -146,15 +146,13 @@ test.describe("on a phone", () => {
 			await page.setViewportSize(PHONE);
 		});
 
-		await test.step("a file's menu keeps its height", async () => {
+		await test.step("a short menu keeps its height", async () => {
 			await page.goto(`${serverUrl}/files`);
-			const more = page.getByRole("button", {
-				name: "Actions for server.properties",
-			});
-			await more.tap();
+			await page.getByRole("button", { exact: true, name: "New" }).tap();
 			const menu = page.getByRole("menu");
 			await expect(menu).toBeVisible();
-			expect(await restingShare(page, menu)).toBeLessThan(HALF.max);
+			expect(await restingShare(page, menu)).toBeLessThan(HALF.min - 0.1);
+			await expect(menu).not.toHaveAttribute("data-tall");
 			await shoot(page, "short-menu");
 			const from = await pointOn(menu, 30);
 			await finger.drag(from, { x: from.x, y: from.y + 260 });
@@ -193,9 +191,22 @@ test.describe("on a phone", () => {
 			await page.goto(`${serverUrl}/files`);
 			const row = page.getByRole("row", { name: /server\.properties/ }).first();
 			await expect(row).toBeVisible();
+			await row.evaluate((node) => node.scrollIntoView({ block: "center" }));
 			await finger.hold(await pointOn(row));
-			await expect(menu).toBeVisible();
+			await expect(menu.getByText("Rename")).toBeVisible();
 			await shoot(page, "hold-file");
+			await page.keyboard.press("Escape");
+			await expect(menu).toHaveCount(0);
+		});
+
+		await test.step("holding the list itself opens the folder's menu", async () => {
+			const head = page.getByRole("columnheader").nth(1);
+			await finger.hold(await pointOn(head));
+			await expect(menu.getByText("New folder")).toBeVisible();
+			await shoot(page, "hold-folder");
+			// Letting go did not pick what came up under the finger.
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await expect(menu).toBeVisible();
 			await page.keyboard.press("Escape");
 			await expect(menu).toHaveCount(0);
 		});

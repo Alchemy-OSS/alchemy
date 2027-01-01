@@ -15,6 +15,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@alchemy/ui/components/table";
+import { holdForMenu } from "@alchemy/ui/lib/touch";
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowDown, ArrowUp, CornerLeftUp, MoreHorizontal } from "lucide-react";
 import { memo, type ReactNode, useCallback, useRef } from "react";
@@ -220,7 +221,7 @@ const FileRow = memo(function FileRowInner({
 	return (
 		<TableRow
 			className={cn(
-				"group outline-none focus-visible:bg-foreground/[0.05]",
+				"group outline-none focus-visible:bg-foreground/[0.05] max-md:select-none",
 				cursor &&
 					"bg-foreground/[0.03] [&>td:first-child]:shadow-[inset_2px_0_0_var(--foreground)]",
 				selected && "bg-foreground/[0.06]",
@@ -237,6 +238,7 @@ const FileRow = memo(function FileRowInner({
 			onDragStart={onDragStart}
 			onFocus={onFocus}
 			onMouseDown={onMouseDown}
+			ref={holdForMenu}
 			tabIndex={tabIndex}
 			{...{
 				[DROP_PATH_ATTR]: isDir ? entry.path : undefined,
