@@ -1,0 +1,65 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+/** How long a drawer may take to come to rest where it should. */
+const SETTLE_MS = 15_000;
+
+/** The share of the screen a drawer rests at, with the gap under it. */
+export const HALF = { max: 0.52, min: 0.45 };
+
+/** The same screen in light and in dark, as `<name>-<scheme>.png`. */
+export async function shoot(page: Page, name: string): Promise<void> {
+	for (const colorScheme of ["dark", "light"] as const) {
+		await page.emulateMedia({ colorScheme });
+		await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+		await page.screenshot({
+			path: test.info().outputPath(`${name}-${colorScheme}.png`),
+		});
+	}
+}
+
+/** The share of the screen's height an element takes, once it rests. */
+export async function restingShare(page: Page, card: Locator): Promise<number> {
+	const screen = page.viewportSize()?.height ?? 0;
+	let last = -1;
+	await expect
+		.poll(async () => {
+			const box = await card.boundingBox();
+			const now = box ? box.height + box.y * 10_000 : 0;
+			const still = now === last;
+			last = now;
+			return still;
+		})
+		.toBe(true);
+	const box = await card.boundingBox();
+	return (box?.height ?? 0) / screen;
+}
+
+export async function expectHalf(page: Page, card: Locator): Promise<void> {
+	await expect(async () => {
+		const share = await restingShare(page, card);
+		expect(share).toBeGreaterThan(HALF.min);
+		expect(share).toBeLessThan(HALF.max);
+	}).toPass({ timeout: SETTLE_MS });
+}
+
+export async function expectTallerThanHalf(
+	page: Page,
+	card: Locator,
+	least: number
+): Promise<void> {
+	await expect(async () => {
+		const share = await restingShare(page, card);
+		expect(share).toBeGreaterThan(least);
+		expect(share).toBeLessThanOrEqual(0.95);
+	}).toPass({ timeout: SETTLE_MS });
+}
+
+export function drawerOf(page: Page) {
+	const dialog = page.getByRole("dialog");
+	return {
+		body: dialog.locator("[data-drawer-body]"),
+		card: dialog.locator("[data-slot=drawer-card]"),
+		dialog,
+		handle: dialog.locator("[data-slot=drawer-handle]"),
+	};
+}

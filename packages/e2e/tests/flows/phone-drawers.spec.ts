@@ -1,6 +1,14 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { test } from "../../src/fixtures";
+import {
+	drawerOf,
+	expectHalf,
+	expectTallerThanHalf,
+	HALF,
+	restingShare,
+	shoot,
+} from "../../src/lib/drawer";
 import { Finger, pointOn } from "../../src/lib/finger";
 import { expectTerminal, sendConsoleCommand } from "../../src/lib/terminal";
 
@@ -11,69 +19,9 @@ const DESKTOP = { height: 900, width: 1440 };
 const PHONE = { height: 844, width: 390 };
 /** A phone so short that the form is longer than its full drawer. */
 const SHORT_PHONE = { height: 568, width: 390 };
-/** The share of the screen a drawer rests at, with the gap under it. */
-const HALF = { max: 0.52, min: 0.45 };
 
 /** The address the file list is read from. */
 const FILE_LIST = /\/api\/servers\/[^/]+\/files(\?|$)/;
-
-/** The same screen in light and in dark, as `<name>-<scheme>.png`. */
-async function shoot(page: Page, name: string): Promise<void> {
-	for (const colorScheme of ["dark", "light"] as const) {
-		await page.emulateMedia({ colorScheme });
-		await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
-		await page.screenshot({
-			path: test.info().outputPath(`${name}-${colorScheme}.png`),
-		});
-	}
-}
-
-/** The share of the screen's height an element takes, once it rests. */
-async function restingShare(page: Page, card: Locator): Promise<number> {
-	const screen = page.viewportSize()?.height ?? 0;
-	let last = -1;
-	await expect
-		.poll(async () => {
-			const box = await card.boundingBox();
-			const now = box ? box.height + box.y * 10_000 : 0;
-			const still = now === last;
-			last = now;
-			return still;
-		})
-		.toBe(true);
-	const box = await card.boundingBox();
-	return (box?.height ?? 0) / screen;
-}
-
-async function expectHalf(page: Page, card: Locator): Promise<void> {
-	await expect(async () => {
-		const share = await restingShare(page, card);
-		expect(share).toBeGreaterThan(HALF.min);
-		expect(share).toBeLessThan(HALF.max);
-	}).toPass();
-}
-
-async function expectTallerThanHalf(
-	page: Page,
-	card: Locator,
-	least: number
-): Promise<void> {
-	await expect(async () => {
-		const share = await restingShare(page, card);
-		expect(share).toBeGreaterThan(least);
-		expect(share).toBeLessThanOrEqual(0.95);
-	}).toPass();
-}
-
-function drawerOf(page: Page) {
-	const dialog = page.getByRole("dialog");
-	return {
-		body: dialog.locator("[data-drawer-body]"),
-		card: dialog.locator("[data-slot=drawer-card]"),
-		dialog,
-		handle: dialog.locator("[data-slot=drawer-handle]"),
-	};
-}
 
 async function openForm(page: Page, serverUrl: string): Promise<void> {
 	await page.goto(`${serverUrl}/settings`);
