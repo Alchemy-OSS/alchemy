@@ -2,11 +2,12 @@
 
 import { Button } from "@alchemy/ui/components/button";
 import { classOf, DrawerCard, DrawerRoot } from "@alchemy/ui/components/drawer";
-import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
+import { PhoneShape, usePhoneShape } from "@alchemy/ui/hooks/use-phone-shape";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import type { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import type * as React from "react";
+import { use } from "react";
 
 /**
  * A centred alert dialog from `md` up; on a phone the bottom drawer
@@ -14,16 +15,20 @@ import type * as React from "react";
  * the explicit actions and a swipe down (the same as Cancel) do.
  */
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-	const phone = useIsMobile();
-	if (phone) {
-		return (
-			<DrawerRoot
-				disablePointerDismissal
-				{...(props as DrawerPrimitive.Root.Props)}
-			/>
-		);
-	}
-	return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+	const { onOpenChange, phone } = usePhoneShape(props);
+	const root = { ...props, onOpenChange };
+	return (
+		<PhoneShape value={phone}>
+			{phone ? (
+				<DrawerRoot
+					disablePointerDismissal
+					{...(root as DrawerPrimitive.Root.Props)}
+				/>
+			) : (
+				<AlertDialogPrimitive.Root data-slot="alert-dialog" {...root} />
+			)}
+		</PhoneShape>
+	);
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
@@ -61,7 +66,7 @@ function AlertDialogContent({
 }: AlertDialogPrimitive.Popup.Props & {
 	size?: "default" | "sm";
 }) {
-	const phone = useIsMobile();
+	const phone = use(PhoneShape);
 	if (phone) {
 		return (
 			<DrawerCard
@@ -81,7 +86,7 @@ function AlertDialogContent({
 			<AlertDialogOverlay />
 			<AlertDialogPrimitive.Popup
 				className={cn(
-					"group/alert-dialog-content data-open:fade-in-0 data-open:zoom-in-96 data-closed:fade-out-0 data-closed:zoom-out-96 fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-popover p-5 text-popover-foreground text-sm shadow-2xl outline-none duration-250 ease-smooth data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-closed:animate-out data-open:animate-in data-closed:duration-150 data-[size=default]:sm:max-w-sm",
+					"group/alert-dialog-content data-open:fade-in-0 data-open:zoom-in-96 data-closed:fade-out-0 data-closed:zoom-out-96 fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-popover p-5 text-popover-foreground text-sm shadow-2xl outline-none duration-250 ease-smooth data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-closed:animate-out data-open:animate-in data-closed:duration-150 max-md:max-h-[calc(100dvh-2rem)] max-md:overflow-y-auto data-[size=default]:sm:max-w-sm",
 					className
 				)}
 				data-size={size}

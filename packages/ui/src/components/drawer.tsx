@@ -29,7 +29,8 @@ import {
  * closes it. A tap on the handle switches heights, and a text field that
  * gets focus makes it full, above the phone keyboard. Content that fits in
  * half the screen keeps its own height. The close button, a dialog's header
- * and its footer stay pinned at both heights.
+ * and its footer stay pinned at both heights. One that was open when the
+ * window grew past `md` stays a drawer, no wider than a large phone.
  *
  * Base UI measures the popup and runs the finger, so the popup itself is a
  * clear box of the full height; the card stands on its bottom edge and takes
@@ -64,7 +65,7 @@ const HIDDEN =
  * half the whole box moves down instead of getting smaller.
  */
 const BOX =
-	"group/drawer pointer-events-none relative grid max-h-[min(94dvh,calc(100dvh-var(--drawer-keyboard-inset,0px)-2*var(--drawer-gap)-env(safe-area-inset-top)))] w-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] outline-none transition-[translate] duration-400 ease-smooth [--drawer-half:min(100%,50dvh)] [--drawer-rest:var(--drawer-half)] [--drawer-shift:calc(var(--drawer-snap-point-offset,0px)_+_var(--drawer-swipe-movement-y,0px))] data-full:[--drawer-rest:100%] data-swiping:select-none data-swiping:[translate:0_max(0px,calc(var(--drawer-shift)_-_100%_+_var(--drawer-half)))] data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*350ms)] data-swiping:duration-0 motion-reduce:transition-none";
+	"group/drawer pointer-events-none relative grid max-h-[min(94dvh,calc(100dvh-var(--drawer-keyboard-inset,0px)-2*var(--drawer-gap)-env(safe-area-inset-top)))] w-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] outline-none md:max-w-xl transition-[translate] duration-400 ease-smooth [--drawer-half:min(100%,50dvh)] [--drawer-rest:var(--drawer-half)] [--drawer-shift:calc(var(--drawer-snap-point-offset,0px)_+_var(--drawer-swipe-movement-y,0px))] data-full:[--drawer-rest:100%] data-swiping:select-none data-swiping:[translate:0_max(0px,calc(var(--drawer-shift)_-_100%_+_var(--drawer-half)))] data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*350ms)] data-swiping:duration-0 motion-reduce:transition-none";
 
 const CARD =
 	"pointer-events-auto relative col-start-1 row-start-1 flex h-(--drawer-rest) w-full flex-col self-end overflow-hidden rounded-xl border bg-popover bg-clip-padding text-popover-foreground text-sm shadow-2xl transition-[height] duration-400 ease-smooth group-data-swiping/drawer:h-[max(var(--drawer-half),calc(100%_-_var(--drawer-shift)))] group-data-starting-style/drawer:duration-0 group-data-swiping/drawer:duration-0 motion-reduce:transition-none";

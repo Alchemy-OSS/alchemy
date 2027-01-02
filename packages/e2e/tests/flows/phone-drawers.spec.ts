@@ -292,3 +292,74 @@ test("an iPad and a desktop keep the centred dialog", async ({
 	}).toPass();
 	await shoot(page, isMobile ? "ipad" : "desktop");
 });
+
+test("an open dialog stays when the window crosses the phone's width", async ({
+	isMobile,
+	page,
+	serverUrl,
+}) => {
+	const [other, own] = isMobile ? [IPAD, PHONE] : [PHONE, DESKTOP];
+	const shape = isMobile ? "phone" : "desktop";
+	await page.setViewportSize(own);
+
+	await test.step("a form keeps what was typed", async () => {
+		await openForm(page, serverUrl);
+		const field = page.getByRole("dialog").getByRole("textbox").first();
+		await field.fill("Kept text");
+		for (const size of [other, own]) {
+			await page.setViewportSize(size);
+			await expect(field).toHaveValue("Kept text");
+			await expect(field).toBeInViewport();
+			await shoot(page, `crossed-form-${shape}-${size.width}`);
+		}
+		await page.keyboard.press("Escape");
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+	});
+
+	await test.step("closed, it takes the new shape", async () => {
+		await page.setViewportSize(other);
+		await page.getByRole("button", { name: "Add channel" }).first().click();
+		const { card, dialog } = drawerOf(page);
+		await expect(dialog).toBeVisible();
+		await expect(card).toHaveCount(isMobile ? 0 : 1);
+		await page.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+		await page.setViewportSize(own);
+	});
+
+	await test.step("an alert dialog", async () => {
+		await page.goto(`${serverUrl}/files`);
+		await page
+			.getByRole("button", { name: "Actions for server.properties" })
+			.click();
+		await page.getByRole("menuitem", { name: "Delete" }).click();
+		const alert = page.getByRole("alertdialog");
+		const cancel = alert.getByRole("button", { name: "Cancel" });
+		for (const size of [other, own]) {
+			await page.setViewportSize(size);
+			await expect(cancel).toBeInViewport({ ratio: 1 });
+			await shoot(page, `crossed-alert-${shape}-${size.width}`);
+		}
+		await cancel.click();
+		await expect(alert).toHaveCount(0);
+	});
+
+	// Its button is there on a phone only.
+	await test.step("a bottom sheet", async () => {
+		await page.setViewportSize(PHONE);
+		await page.goto(serverUrl);
+		await page
+			.getByRole("navigation", { exact: true, name: "Server sections" })
+			.getByRole("button")
+			.last()
+			.click();
+		const { card, dialog } = drawerOf(page);
+		for (const size of [IPAD, PHONE]) {
+			await page.setViewportSize(size);
+			await expect(card).toBeInViewport();
+			await shoot(page, `crossed-sheet-${shape}-${size.width}`);
+		}
+		await page.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+	});
+});

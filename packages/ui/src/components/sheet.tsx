@@ -2,12 +2,13 @@
 
 import { Button } from "@alchemy/ui/components/button";
 import { classOf, DrawerCard, DrawerRoot } from "@alchemy/ui/components/drawer";
-import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
+import { PhoneShape, usePhoneShape } from "@alchemy/ui/hooks/use-phone-shape";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import type { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
+import { use } from "react";
 
 /**
  * `side` is the side of its SheetContent. On a phone a sheet from the bottom
@@ -17,11 +18,18 @@ function Sheet({
 	side,
 	...props
 }: SheetPrimitive.Root.Props & { side?: "bottom" }) {
-	const phone = useIsMobile();
-	if (phone && side === "bottom") {
-		return <DrawerRoot {...(props as DrawerPrimitive.Root.Props)} />;
-	}
-	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+	const { onOpenChange, phone } = usePhoneShape(props);
+	const root = { ...props, onOpenChange };
+	const drawer = phone && side === "bottom";
+	return (
+		<PhoneShape value={drawer}>
+			{drawer ? (
+				<DrawerRoot {...(root as DrawerPrimitive.Root.Props)} />
+			) : (
+				<SheetPrimitive.Root data-slot="sheet" {...root} />
+			)}
+		</PhoneShape>
+	);
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
@@ -79,8 +87,8 @@ function SheetContent({
 	side?: "top" | "right" | "bottom" | "left";
 	showCloseButton?: boolean;
 }) {
-	const phone = useIsMobile();
-	if (phone && side === "bottom") {
+	const drawer = use(PhoneShape);
+	if (drawer) {
 		return (
 			<DrawerCard
 				bodyClassName={cn("flex flex-col p-0", classOf(className))}
