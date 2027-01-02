@@ -54,8 +54,8 @@ export interface FileTableHandlers {
 	onUp: () => void;
 }
 
-/** Stuck below the 44px tab strip. */
-const STICKY_HEADER = "sticky top-[44px] z-20 bg-card";
+/** Stuck below the 44px tab strip, which phones do not have. */
+const STICKY_HEADER = "sticky top-0 z-20 bg-card md:top-[44px]";
 const CELL = "py-2.5 sm:py-2";
 const INTERACTIVE = "button, a, input, [role=checkbox], [role=menuitem]";
 
