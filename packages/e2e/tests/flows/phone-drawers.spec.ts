@@ -191,7 +191,9 @@ test.describe("on a phone", () => {
 			await page.goto(`${serverUrl}/files`);
 			const row = page.getByRole("row", { name: /server\.properties/ }).first();
 			await expect(row).toBeVisible();
-			await row.evaluate((node) => node.scrollIntoView({ block: "center" }));
+			await row.evaluate((node) =>
+				node.scrollIntoView({ behavior: "instant", block: "center" })
+			);
 			await finger.hold(await pointOn(row));
 			await expect(menu.getByText("Rename")).toBeVisible();
 			await shoot(page, "hold-file");
@@ -212,7 +214,12 @@ test.describe("on a phone", () => {
 		});
 
 		await test.step("pulling the page down loads the files again", async () => {
-			await page.evaluate(() => window.scrollTo(0, 0));
+			// The site scrolls smoothly: a finger that lands earlier meets a page
+			// that is still moving, and a pull only counts at the very top.
+			await page.evaluate(() =>
+				window.scrollTo({ behavior: "instant", top: 0 })
+			);
+			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 			const mark = page.locator("[data-slot=pull-to-refresh]");
 			const again = page.waitForResponse((response) =>
 				FILE_LIST.test(response.url())
@@ -235,6 +242,9 @@ test.describe("on a phone", () => {
 			await page.goto(`${serverUrl}/players`);
 			const row = page.getByRole("row", { name: /Steve/ }).first();
 			await expect(row).toBeVisible({ timeout: PLAYER_LIST_TIMEOUT_MS });
+			await row.evaluate((node) =>
+				node.scrollIntoView({ behavior: "instant", block: "center" })
+			);
 			await finger.hold(await pointOn(row));
 			await expect(menu).toBeVisible();
 			await shoot(page, "hold-player");
@@ -243,7 +253,9 @@ test.describe("on a phone", () => {
 
 			const tabs = page.getByRole("tablist").last().getByRole("tab");
 			const panel = page.getByRole("tabpanel");
-			await panel.scrollIntoViewIfNeeded();
+			await panel.evaluate((node) =>
+				node.scrollIntoView({ behavior: "instant", block: "center" })
+			);
 			await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
 			const at = await pointOn(panel);
 			await finger.drag(
