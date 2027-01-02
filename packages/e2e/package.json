@@ -12,6 +12,7 @@
     "e2e:v6": "playwright test --project=v6",
     "e2e:v7": "playwright test --project=v7",
     "live": "playwright test -c playwright.live.config.ts",
+    "polar": "playwright test -c playwright.polar.config.ts",
     "speed": "playwright test -c playwright.speed.config.ts",
     "stack": "bun src/stack/main.ts",
     "test": "SKIP_MONGO=1 bun test src",

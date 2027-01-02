@@ -89,6 +89,16 @@ function secret(): string {
 	return randomBytes(32).toString("hex");
 }
 
+const billing: Record<string, string> = {
+	BILLING_MODE: "disabled",
+	POLAR_PRODUCTS: "{}",
+};
+
+/** Turns billing on for a stack not started yet (the Polar sandbox run). */
+export function setBilling(values: Record<string, string>): void {
+	Object.assign(billing, values);
+}
+
 /** API env: local provisioner, billing off, e2e seams on, fresh secrets per run. */
 export function apiValues(input: {
 	caBundlePath: string;
@@ -101,7 +111,6 @@ export function apiValues(input: {
 		AGENT_LOG_LEVEL: "info",
 		BETTER_AUTH_SECRET: secret(),
 		BETTER_AUTH_URL: API_URL,
-		BILLING_MODE: "disabled",
 		CORS_ORIGIN: WEB_URL,
 		DATABASE_URL: input.databaseUrl,
 		E2E_MAIL_SINK_URL: `${MAIL_SINK_URL}/`,
@@ -111,7 +120,6 @@ export function apiValues(input: {
 		// Trusts the stack's self-signed webhook receiver (plus the host's CAs).
 		NODE_EXTRA_CA_CERTS: input.caBundlePath,
 		NOTIFY_ALLOW_PRIVATE_HOSTS: "1",
-		POLAR_PRODUCTS: "{}",
 		POLAR_SUCCESS_URL: `${WEB_URL}/success`,
 		PORT: String(apiPort),
 		PROVISIONER_DRAIN_MS: "0",
@@ -123,6 +131,7 @@ export function apiValues(input: {
 		// its trial specs (static IP refused on a trial, the trial card) need it.
 		TRIAL_ENABLED: "1",
 		WAKER_TOKEN: secret(),
+		...billing,
 	};
 }
 

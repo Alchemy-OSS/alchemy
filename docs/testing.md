@@ -246,6 +246,25 @@ where to where, are in the run's artifact `speed-signed-in`.
 gh workflow run speed.yml --ref main
 ```
 
+### Real checkouts in Polar's sandbox
+
+`tests/polar` pays on Polar's own checkout page, in the sandbox, with a test
+card. It has its own config, runs only by hand and needs the Actions secret
+`ALCHEMY_POLAR_SANDBOX_TOKEN` (products, subscriptions, checkouts, customers,
+webhooks and refunds: write; orders: read).
+
+`src/polar/main.ts` makes two fixed-price products and a webhook for the run,
+opens a tunnel to `src/polar/relay.ts` and starts the stack with subscription
+billing. The relay lets in only the webhooks of the run's own buyers. Polar
+signs for new webhooks in a new way; when the API refuses that signature, the
+relay signs again in the old way, so the other tests still run, and the test
+of the signature fails. `src/polar/cleanup.ts` ends and deletes what the run
+made, also after a failure.
+
+```bash
+gh workflow run polar-sandbox.yml --ref main
+```
+
 ### Node loads the specs
 
 Playwright loads the specs, and what they import from `@alchemy/shared`,
@@ -480,6 +499,9 @@ requests labelled `e2e` and is required for those by convention.
 | platform-scheduled.yml | Mondays 04:41 | `check-unit-economics`: live Hetzner prices, margin on every price. |
 | speed.yml | Mondays 05:23 | How fast the live public pages are on a phone (`scripts/measure-speed.mjs`), and the signed-in pages of `main` on the e2e stack. |
 | Dependabot | Mondays 05:23 | One grouped PR bumping GitHub Actions majors. |
+
+polar-sandbox.yml has no schedule: it pays in Polar's sandbox when somebody
+starts it.
 
 A failing scheduled platform check opens or updates one issue labelled
 `ops-alert`, and the next green run closes it. Every workflow can also be

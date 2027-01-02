@@ -25,9 +25,12 @@ const SessionSchema = z
 	.object({ user: z.object({ email: z.string(), id: z.string() }) })
 	.nullable();
 
+/** Polar refuses example.com, so its run names a domain that takes mail. */
+const EMAIL_DOMAIN = process.env.E2E_EMAIL_DOMAIN || "example.com";
+
 /** A unique address per call, so specs never share accounts. */
 export function uniqueEmail(tag: string): string {
-	return `e2e-${tag}-${randomUUID().slice(0, 8)}@example.com`;
+	return `e2e-${tag}-${randomUUID().slice(0, 8)}@${EMAIL_DOMAIN}`;
 }
 
 export function newAccount(tag: string, name = "E2E Tester"): Account {

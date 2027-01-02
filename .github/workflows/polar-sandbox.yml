@@ -1,0 +1,107 @@
+name: Polar sandbox
+
+# Real checkouts on Polar's own payment page, in Polar's sandbox with a test
+# card (#20; packages/e2e/tests/polar). By hand only: each run makes customers,
+# subscriptions, products and a webhook in the sandbox, and removes them again
+# in "Clean up in Polar". See docs/testing.md.
+#
+# Only screenshots are kept. The stack's logs, traces and reports are not:
+# they can hold addresses and headers.
+
+on:
+  workflow_dispatch:
+    inputs:
+      email_domain:
+        description: Domain of the test buyers' addresses (Polar refuses domains without mail, such as example.com)
+        required: false
+        default: mailinator.com
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polar-sandbox
+  cancel-in-progress: false
+
+env:
+  BUN_VERSION: 1.4.5
+  CLOUDFLARED_SHA256: 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2
+  CLOUDFLARED_VERSION: 2026.12.2
+  MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
+  NEXT_TELEMETRY_DISABLED: "1"
+  REQUIRE_MONGO: "1"
+
+jobs:
+  checkout:
+    if: github.repository == 'Alchemy-OSS/alchemy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CI: "true"
+      E2E_API_PORT: "3100"
+      E2E_DOCS_URL: http://localhost:4000
+      E2E_MAIL_SINK_PORT: "3102"
+      E2E_POLAR_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+      E2E_WEB_MODE: start
+      E2E_WEB_PORT: "3101"
+      # The launcher, the specs and the clean-up stop on any other value.
+      POLAR_SERVER: sandbox
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Cache the mongod binary
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: mongodb-binaries-${{ runner.os }}-
+      - name: Require mongod
+        run: bun packages/e2e/src/ci/require-mongod.ts
+      - name: Install Chromium for Playwright
+        working-directory: packages/e2e
+        run: bunx playwright install --with-deps chromium
+      - name: Install cloudflared
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --location --silent --show-error --retry 3 \
+            --output "$RUNNER_TEMP/bin/cloudflared" \
+            "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_VERSION/cloudflared-linux-amd64"
+          echo "$CLOUDFLARED_SHA256  $RUNNER_TEMP/bin/cloudflared" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/bin/cloudflared"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Production web build pointed at the e2e API
+        working-directory: apps/web
+        env:
+          ALLOW_LOCAL_DOCS_URL: "1"
+          NEXT_PUBLIC_DOCS_URL: http://localhost:4000
+          NEXT_PUBLIC_SERVER_URL: http://localhost:3100
+          NEXT_PUBLIC_SITE_URL: http://localhost:3101
+        run: bun run build
+      - name: Pay in Polar's sandbox
+        working-directory: packages/e2e
+        env:
+          E2E_EMAIL_DOMAIN: ${{ inputs.email_domain }}
+          E2E_POLAR_SANDBOX_TOKEN: ${{ secrets.ALCHEMY_POLAR_SANDBOX_TOKEN }}
+        run: bun run polar
+      - name: Clean up in Polar
+        if: always()
+        working-directory: packages/e2e
+        env:
+          E2E_POLAR_SANDBOX_TOKEN: ${{ secrets.ALCHEMY_POLAR_SANDBOX_TOKEN }}
+        run: bun src/polar/cleanup.ts
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: polar-sandbox-screenshots
+          path: packages/e2e/test-results/polar/**/*.png
+          if-no-files-found: ignore
+          retention-days: 14
