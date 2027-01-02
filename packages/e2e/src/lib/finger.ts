@@ -8,6 +8,8 @@ export interface Point {
 /** About one frame, the pace at which a touch screen reports a finger. */
 const FRAME_MS = 16;
 const STEPS = 14;
+/** A flick is over in a moment, on a slow test machine too. */
+const FLICK_STEPS = 5;
 /** Longer than a tap, as long as the phone waits before a hold counts. */
 const HOLD_MS = 700;
 /** A finger that stops this long before it lifts does not flick. */
@@ -41,12 +43,13 @@ export class Finger {
 
 	/** Puts the finger down, moves it over and lifts it after a short rest. */
 	async drag(from: Point, to: Point, { flick = false } = {}): Promise<void> {
+		const steps = flick ? FLICK_STEPS : STEPS;
 		await this.send("touchStart", from);
-		for (let step = 1; step <= STEPS; step += 1) {
+		for (let step = 1; step <= steps; step += 1) {
 			await pause(FRAME_MS);
 			await this.send("touchMove", {
-				x: from.x + ((to.x - from.x) * step) / STEPS,
-				y: from.y + ((to.y - from.y) * step) / STEPS,
+				x: from.x + ((to.x - from.x) * step) / steps,
+				y: from.y + ((to.y - from.y) * step) / steps,
 			});
 		}
 		if (!flick) {
