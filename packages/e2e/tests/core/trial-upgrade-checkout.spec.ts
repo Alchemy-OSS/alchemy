@@ -46,26 +46,23 @@ async function sellPlansByTheMonth(
 			});
 		}
 	);
-	await page.route(
-		`${API_URL}/api/servers/${serverId}/plan`,
-		async (route) => {
-			chosen.push(route.request().postDataJSON());
-			await route.fulfill({
-				headers: {
-					"access-control-allow-credentials": "true",
-					"access-control-allow-origin": WEB_URL,
+	await page.route(`${API_URL}/api/servers/${serverId}/plan`, async (route) => {
+		chosen.push(route.request().postDataJSON());
+		await route.fulfill({
+			headers: {
+				"access-control-allow-credentials": "true",
+				"access-control-allow-origin": WEB_URL,
+			},
+			json: {
+				error: {
+					code: "checkout_required",
+					details: { checkoutUrl: CHECKOUT_URL, planId: "ember" },
+					message: "Complete the checkout to upgrade from the free trial",
 				},
-				json: {
-					error: {
-						code: "checkout_required",
-						details: { checkoutUrl: CHECKOUT_URL, planId: "ember" },
-						message: "Complete the checkout to upgrade from the free trial",
-					},
-				},
-				status: 402,
-			});
-		}
-	);
+			},
+			status: 402,
+		});
+	});
 	await page.route(CHECKOUT_URL, (route) =>
 		route.fulfill({
 			body: "<!doctype html><title>Checkout</title><h1>Checkout page</h1>",
