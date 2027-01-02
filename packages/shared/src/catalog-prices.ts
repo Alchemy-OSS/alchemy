@@ -73,15 +73,33 @@ let billingMode: CatalogBillingMode | null = null;
 const listeners = new Set<() => void>();
 let stamp = 0;
 
-/** The installed prices, pauses and open locations. */
+let current: InstalledCatalogPrices | null = null;
+
+/**
+ * The installed prices, pauses and open locations. The same object until one
+ * of them changes, so a React view can use it as its `useSyncExternalStore`
+ * snapshot.
+ */
 export function currentCatalogPrices(): InstalledCatalogPrices {
-	return {
-		billingMode,
-		openLocations: currentOpenLocations(),
-		priceBook: currentPriceBook(),
-		salePauses: currentSalePauses(),
-		staticIpOffered,
-	};
+	const openLocations = currentOpenLocations();
+	const priceBook = currentPriceBook();
+	const salePauses = currentSalePauses();
+	if (
+		current?.billingMode !== billingMode ||
+		current.openLocations !== openLocations ||
+		current.priceBook !== priceBook ||
+		current.salePauses !== salePauses ||
+		current.staticIpOffered !== staticIpOffered
+	) {
+		current = {
+			billingMode,
+			openLocations,
+			priceBook,
+			salePauses,
+			staticIpOffered,
+		};
+	}
+	return current;
 }
 
 function samePauses(a: SalePauses, b: SalePauses): boolean {

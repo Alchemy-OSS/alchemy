@@ -80,6 +80,30 @@ describe("installCatalogPrices", () => {
 		expect(currentCatalogPrices().staticIpOffered).toBe(false);
 	});
 
+	it("gives one object until a value changes, then a new one", () => {
+		installCatalogPrices({ billingMode: "usage" });
+		const before = currentCatalogPrices();
+		expect(installCatalogPrices({ billingMode: "usage" })).toBe(before);
+		expect(currentCatalogPrices()).toBe(before);
+		for (const change of [
+			() => installCatalogPrices({ billingMode: "subscription" }),
+			() => installCatalogPrices({ features: { staticIpAddon: true } }),
+			() => installCatalogPrices({ features: { staticIpAddon: false } }),
+			() => installPriceBook(raisedBook),
+			() =>
+				installSalePauses({
+					addons: [],
+					plans: [{ planId: "spark", zone: "sin" }],
+				}),
+			() => installOpenLocations(["sin"]),
+		]) {
+			const old = currentCatalogPrices();
+			change();
+			expect(currentCatalogPrices()).not.toBe(old);
+			expect(currentCatalogPrices()).toBe(currentCatalogPrices());
+		}
+	});
+
 	it("keeps the billing mode the catalog reports", () => {
 		installCatalogPrices({ billingMode: "usage" });
 		expect(currentCatalogPrices().billingMode).toBe("usage");

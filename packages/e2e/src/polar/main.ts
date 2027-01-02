@@ -46,7 +46,7 @@ writeFileSync(SETUP_FILE, JSON.stringify({ products } satisfies PolarSetup));
 const relay = startRelay();
 const tunnel = await openTunnel(relay.port);
 const secret = await polar.createWebhook(`${tunnel}${WEBHOOK_PATH}`);
-relay.useSecret(secret);
+relay.acceptSecret(secret);
 
 setBilling({
 	BILLING_MODE: "subscription",

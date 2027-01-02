@@ -2,7 +2,6 @@
 
 import type { CatalogFeatures } from "@alchemy/shared/api";
 import {
-	catalogPricesStamp,
 	currentCatalogPrices,
 	type InstalledCatalogPrices,
 	installCatalogPrices,
@@ -44,16 +43,17 @@ export function useCatalog() {
 /**
  * The installed price book and sale pauses; re-renders when a catalog
  * load changes them. Views that show a price or a "temporarily
- * unavailable" state call it (it also loads the catalog).
+ * unavailable" state call it (it also loads the catalog). The values come
+ * from the store itself: React Compiler would keep the first answer of a
+ * plain `currentCatalogPrices()` call.
  */
 export function useLivePrices(): InstalledCatalogPrices {
 	useCatalog();
-	useSyncExternalStore(
+	return useSyncExternalStore(
 		subscribeCatalogPrices,
-		catalogPricesStamp,
-		catalogPricesStamp
+		currentCatalogPrices,
+		currentCatalogPrices
 	);
-	return currentCatalogPrices();
 }
 
 /**

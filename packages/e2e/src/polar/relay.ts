@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { appendFileSync } from "node:fs";
 
+import { serve } from "bun";
 import { z } from "zod";
 
 import { API_URL } from "../stack/config";
@@ -109,10 +110,10 @@ async function relay(request: Request, secret: string): Promise<Response> {
 /** Starts the relay; it answers 503 until it knows the webhook's secret. */
 export function startRelay(): {
 	port: number;
-	useSecret: (secret: string) => void;
+	acceptSecret: (secret: string) => void;
 } {
 	let secret: string | null = null;
-	const server = Bun.serve({
+	const server = serve({
 		fetch: (request) => {
 			if (
 				request.method !== "POST" ||
@@ -131,7 +132,7 @@ export function startRelay(): {
 	});
 	return {
 		port: Number(server.port),
-		useSecret: (value) => {
+		acceptSecret: (value) => {
 			secret = value;
 		},
 	};

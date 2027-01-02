@@ -21,6 +21,8 @@ const POLAR_ACCESS = /\bnew Polar\(|\bapi\.polar\.sh/;
 const PINNED_FILES = [
 	"packages/auth/src/lib/payments.ts",
 	"packages/auth/src/lib/polar-http.ts",
+	// Tests only, against Polar's sandbox; `call` sends the version each time.
+	"packages/e2e/src/polar/api.ts",
 	"scripts/plan-addon-products.ts",
 ];
 

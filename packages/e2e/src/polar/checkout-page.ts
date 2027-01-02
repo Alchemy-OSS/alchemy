@@ -69,6 +69,7 @@ class CheckoutForm {
 		}).toPass({ timeout: FIELD_MS });
 	}
 
+	/** By its full name: typed, "United States" can land on another "United". */
 	private async choose(
 		testId: string,
 		name: string,
@@ -79,8 +80,8 @@ class CheckoutForm {
 			await this.page.keyboard.press("Escape");
 			await trigger.click();
 			await this.page.getByRole("listbox").waitFor({ timeout: SAVE_MS });
-			await this.page.keyboard.type(name);
-			await this.page.keyboard.press("Enter");
+			const option = this.page.getByRole("option", { exact: true, name });
+			await option.press("Enter", { timeout: SAVE_MS });
 			await this.expectSaved(saved);
 		}).toPass({ timeout: FIELD_MS });
 	}
