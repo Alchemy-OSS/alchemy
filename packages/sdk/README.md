@@ -1,21 +1,75 @@
-# @amajorai/alchemy-sdk
+<p align="center">
+  <a href="https://alchemy.titan.tf">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Alchemy-OSS/alchemy-sdk/main/.github/banner-dark.png" />
+      <img src="https://raw.githubusercontent.com/Alchemy-OSS/alchemy-sdk/main/.github/banner.png" alt="Alchemy SDK: run your game servers from code. Three lines that wake a server and greet its players, between a slime that sleeps and one that is awake" width="100%" />
+    </picture>
+  </a>
+</p>
 
-TypeScript SDK and CLI for the Alchemy API: run your game servers from code.
+<h1 align="center">Alchemy SDK</h1>
+
+<p align="center">
+  Run your game servers from TypeScript: start, stop, sleep, wake and resize them, send console commands, and watch players and the console live.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Alchemy-OSS/alchemy-sdk/actions/workflows/ci.yml"><img src="https://shieldcn.dev/github/ci/Alchemy-OSS/alchemy-sdk.svg?workflow=ci.yml&branch=main" alt="Checks" /></a>&nbsp;
+  <a href="https://alchemy-docs.titan.tf/docs/api/sdk"><img src="https://shieldcn.dev/badge/Read-the_docs-18181B.svg?logo=lucide:book-open&logoColor=white" alt="Read the docs" /></a>&nbsp;
+  <a href="./LICENSE"><img src="https://shieldcn.dev/badge/License-MIT.svg?logo=opensourceinitiative" alt="MIT" /></a>
+</p>
 
 ## Install
 
+Build it once with [Bun](https://bun.sh):
+
 ```bash
-bun add @amajorai/alchemy-sdk
-# or: npm install @amajorai/alchemy-sdk
+git clone https://github.com/Alchemy-OSS/alchemy-sdk
+cd alchemy-sdk && bun install && bun run build
 ```
 
-Create an API key in the panel under **Account → API keys** and set it as
-`ALCHEMY_API_KEY`. Give the key only the servers and permissions your program
-needs. Set `ALCHEMY_API_URL` to the address of your Alchemy API, for example
-`https://api.example.com`. There is no built-in address: the client throws
-when it is missing, so your key is only ever sent where you point it.
+Then add it to your project, here in a folder next to it:
 
-## Use
+```bash
+mkdir ../my-servers && cd ../my-servers
+bun add ../alchemy-sdk
+```
+
+## First example
+
+This one needs no key. Save it as `status.mjs` in your project:
+
+```js
+import { Alchemy } from "@amajorai/alchemy-sdk";
+
+const client = new Alchemy({ baseUrl: "https://alchemy-api.titan.tf" });
+const { components } = await client.platform.status();
+for (const { label, status } of components) {
+  console.log(`${label}: ${status}`);
+}
+```
+
+Run it with `node status.mjs` or `bun status.mjs`:
+
+```text
+Dashboard and API: operational
+Server creation and changes: operational
+Wake on connect: operational
+```
+
+## Your own servers
+
+Create an API key in the [panel](https://alchemy.titan.tf) under
+**Account → API keys**. Give it only the servers and permissions your program
+needs, and set two variables:
+
+```bash
+export ALCHEMY_API_URL=https://alchemy-api.titan.tf # or the address of your own Alchemy
+export ALCHEMY_API_KEY=agc_...
+```
+
+There is no built-in address: the client throws when it is missing, so your
+key is only ever sent where you point it.
 
 ```ts
 import { Alchemy } from "@amajorai/alchemy-sdk";
@@ -29,6 +83,8 @@ await client.servers.wake(serverId);
 await client.servers.waitFor(serverId, (s) => s.powerState === "running");
 await client.servers.command(serverId, "say Welcome back");
 ```
+
+The [SDK page of the docs](https://alchemy-docs.titan.tf/docs/api/sdk) has more.
 
 Related: the [Alchemy MCP server](https://github.com/Alchemy-OSS/alchemy-mcp),
 which lets an AI assistant use this SDK for you, and
@@ -167,14 +223,15 @@ if (event.event === "server.crashed") {
 
 ## CLI
 
+The package brings a command, `alchemy-sdk`. In a project that has it, and with
+the two variables from above:
+
 ```bash
-export ALCHEMY_API_URL=https://api.example.com
-export ALCHEMY_API_KEY=agc_...
-bunx @amajorai/alchemy-sdk servers
-bunx @amajorai/alchemy-sdk status lobby
-bunx @amajorai/alchemy-sdk wake lobby --wait
-bunx @amajorai/alchemy-sdk cmd lobby say Restart in 5 minutes
-bunx @amajorai/alchemy-sdk logs lobby -f
+bun run alchemy-sdk servers
+bun run alchemy-sdk status lobby
+bun run alchemy-sdk wake lobby --wait
+bun run alchemy-sdk cmd lobby say Restart in 5 minutes
+bun run alchemy-sdk logs lobby -f
 ```
 
 Add `--json` to any command for output a script can read. JSON is also the

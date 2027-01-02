@@ -1,32 +1,44 @@
-# @amajorai/alchemy-mcp
+<p align="center">
+  <a href="https://alchemy.titan.tf">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Alchemy-OSS/alchemy-mcp/main/.github/banner-dark.png" />
+      <img src="https://raw.githubusercontent.com/Alchemy-OSS/alchemy-mcp/main/.github/banner.png" alt="Alchemy MCP: your AI assistant looks after your game servers. What it can always look at, and what it can do when you allow it" width="100%" />
+    </picture>
+  </a>
+</p>
 
-Lets an AI assistant (Claude Desktop, Claude Code, Cursor) look at your
-Alchemy game servers, and act on them when you allow it.
+<h1 align="center">Alchemy MCP</h1>
+
+<p align="center">
+  Lets an AI assistant such as Claude Desktop, Claude Code or Cursor look at your Alchemy game servers, and act on them when you allow it.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Alchemy-OSS/alchemy-mcp/actions/workflows/ci.yml"><img src="https://shieldcn.dev/github/ci/Alchemy-OSS/alchemy-mcp.svg?workflow=ci.yml&branch=main" alt="Checks" /></a>&nbsp;
+  <a href="https://alchemy-docs.titan.tf/docs/ai-agents/mcp"><img src="https://shieldcn.dev/badge/Read-the_docs-18181B.svg?logo=lucide:book-open&logoColor=white" alt="Read the docs" /></a>&nbsp;
+  <a href="./LICENSE"><img src="https://shieldcn.dev/badge/License-MIT.svg?logo=opensourceinitiative" alt="MIT" /></a>
+</p>
 
 ## Install
 
-There is nothing to install by hand. Your assistant starts the program for you
-with `npx`, which comes with [Node.js](https://nodejs.org/) (version 22 or
-newer). You only add a few lines to the assistant's settings:
+You need [Node.js](https://nodejs.org/) 22 or newer and [Bun](https://bun.sh).
+Build the program once, together with the SDK it uses:
 
-```json
-{
-  "mcpServers": {
-    "alchemy": {
-      "command": "npx",
-      "args": ["-y", "@amajorai/alchemy-mcp"],
-      "env": {
-        "ALCHEMY_API_URL": "https://api.example.com",
-        "ALCHEMY_API_KEY": "agc_your_key_here"
-      }
-    }
-  }
-}
+```bash
+git clone https://github.com/Alchemy-OSS/alchemy-sdk
+git clone https://github.com/Alchemy-OSS/alchemy-mcp
+cd alchemy-sdk && bun install && bun run build
+cd ../alchemy-mcp && bun add ../alchemy-sdk && bun run build
 ```
 
-Replace `https://api.example.com` with the address of your Alchemy API and
-`agc_your_key_here` with your own key. Then ask the assistant something like "Which of my servers are running?" or
-"Why did my Minecraft server crash last night?".
+Check that it runs, which prints its version:
+
+```bash
+node dist/index.mjs --version
+```
+
+Then [add it to your assistant](#set-it-up) and ask something like "Which of my
+servers are running?" or "Why did my Minecraft server crash last night?".
 
 Related: the [Alchemy SDK](https://github.com/Alchemy-OSS/alchemy-sdk) this
 program is built on, and [Alchemy](https://github.com/Alchemy-OSS/alchemy)
@@ -52,26 +64,26 @@ Copy the key. It starts with `agc_`.
 
 ### 2. Find the address of your Alchemy API
 
-This program has no built-in address, so it only ever sends your key where
-you tell it to. The address starts with `https://`. Whoever runs your Alchemy
-knows it: your host, or you if you run Alchemy yourself (it is the address
-your API answers on). The examples below use `https://api.example.com` in its
-place.
+On [alchemy.titan.tf](https://alchemy.titan.tf) it is
+`https://alchemy-api.titan.tf`. If you run Alchemy yourself, it is the address
+your own API answers on. This program has no built-in address, so it only ever
+sends your key where you tell it to.
 
 ### 3. Add both to your assistant
 
 **Claude Desktop.** Open the Claude menu, choose **Settings**, then
 **Developer**, then **Edit Config**. This opens a file named
-`claude_desktop_config.json`. Put this in it, with your own address and key:
+`claude_desktop_config.json`. Put this in it, with your own key and the full
+path of the `alchemy-mcp` folder:
 
 ```json
 {
   "mcpServers": {
     "alchemy": {
-      "command": "npx",
-      "args": ["-y", "@amajorai/alchemy-mcp"],
+      "command": "node",
+      "args": ["/full/path/to/alchemy-mcp/dist/index.mjs"],
       "env": {
-        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_URL": "https://alchemy-api.titan.tf",
         "ALCHEMY_API_KEY": "agc_your_key_here"
       }
     }
@@ -81,25 +93,26 @@ place.
 
 Save the file, then quit Claude Desktop completely and open it again.
 
-**Claude Code.** Run this once in a terminal, with your own address and key:
+**Claude Code.** Run this once in the `alchemy-mcp` folder, with your own
+key:
 
 ```bash
-claude mcp add --env ALCHEMY_API_URL=https://api.example.com --env ALCHEMY_API_KEY=agc_your_key_here --transport stdio alchemy -- npx -y @amajorai/alchemy-mcp
+claude mcp add --env ALCHEMY_API_URL=https://alchemy-api.titan.tf --env ALCHEMY_API_KEY=agc_your_key_here --transport stdio alchemy -- node "$PWD/dist/index.mjs"
 ```
 
 **Cursor.** Create a file named `mcp.json` in the `.cursor` folder of your
 home folder (for every project) or of one project. Put this in it, with your
-own address and key:
+own key and the full path of the `alchemy-mcp` folder:
 
 ```json
 {
   "mcpServers": {
     "alchemy": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@amajorai/alchemy-mcp"],
+      "command": "node",
+      "args": ["/full/path/to/alchemy-mcp/dist/index.mjs"],
       "env": {
-        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_URL": "https://alchemy-api.titan.tf",
         "ALCHEMY_API_KEY": "agc_your_key_here"
       }
     }
@@ -133,7 +146,7 @@ If you want the assistant to change things too, add one more line to the
 
 ```json
 "env": {
-  "ALCHEMY_API_URL": "https://api.example.com",
+  "ALCHEMY_API_URL": "https://alchemy-api.titan.tf",
   "ALCHEMY_API_KEY": "agc_your_key_here",
   "ALCHEMY_MCP_ACTIONS": "1"
 }
@@ -164,7 +177,7 @@ them, add a second line and restart the assistant:
 
 ```json
 "env": {
-  "ALCHEMY_API_URL": "https://api.example.com",
+  "ALCHEMY_API_URL": "https://alchemy-api.titan.tf",
   "ALCHEMY_API_KEY": "agc_your_key_here",
   "ALCHEMY_MCP_ACTIONS": "1",
   "ALCHEMY_MCP_PURCHASES": "1"
