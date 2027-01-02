@@ -77,6 +77,9 @@ The docs run on their own host but read as the same product as `apps/web`:
 - `src/components/site/docs-shell.tsx` puts the header above the docs layout and
   the footer below it. The sidebar carries the realm picker and the pages of
   the open realm; the logo, search and theme switch live in the header.
+- `src/components/tabs.tsx` is `<Tabs items>` and `<Tab value>` in MDX: the
+  Fumadocs tabs, which slide on a phone like the site's own. Check them with
+  `bun run docs` in `packages/e2e`, on a build of this app.
 - The game icons in `src/assets/games` are copies of `apps/web/src/assets/games`.
 
 ## Pictures in the pages

@@ -15,7 +15,8 @@
     "jsx": "react-jsx",
     "incremental": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@alchemy/ui/*": ["../../packages/ui/src/*"]
     },
     "plugins": [
       {

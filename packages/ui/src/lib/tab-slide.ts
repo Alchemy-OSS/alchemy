@@ -1,4 +1,12 @@
 import {
+	between,
+	markStyle,
+	mix,
+	type Place,
+	pressed,
+	px,
+} from "@alchemy/ui/lib/tab-mark";
+import {
 	addMove,
 	type Move,
 	movesSideways,
@@ -37,18 +45,13 @@ const FLICK = 0.3;
 /** At the first and last tab the content moves this much less. */
 const GIVE = 4;
 
-interface Place {
-	left: number;
-	/** How far the row of this tab is below the first row. */
-	row: number;
-	width: number;
-}
-
 interface Drag {
 	/** Height of the content when it started to move. */
 	base: number;
 	moved: number;
 	moving: boolean;
+	/** The frame's own padding, which a pane's height does not have. */
+	pad: number;
 	recent: Move[];
 	/** Where the bar stood when it started to scroll along. */
 	scrolled: number | null;
@@ -70,17 +73,7 @@ export interface TabSlideParts {
 	tabs: () => readonly string[];
 }
 
-const mix = (from: number, to: number, share: number) =>
-	from + (to - from) * share;
-const px = (value: number) => `${value}px`;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** The look of a mark that is at `place`. */
-const markStyle = ({ left, row, width }: Place) => ({
-	left: px(left),
-	marginTop: px(row),
-	width: px(width),
-});
 
 export function createTabSlide(parts: TabSlideParts) {
 	let frame: HTMLElement | null = null;
@@ -88,6 +81,8 @@ export function createTabSlide(parts: TabSlideParts) {
 	let lifted = false;
 	/** The pane beside the open one while a finger moves it. */
 	let next: string | null = null;
+	/** A finger moves the content now, so the browser may not scroll with it. */
+	let held = false;
 
 	const track = () => frame?.firstElementChild as HTMLElement;
 	const width = () => frame?.clientWidth || 1;
@@ -130,20 +125,7 @@ export function createTabSlide(parts: TabSlideParts) {
 		}
 		const share = Math.min(1, Math.abs(x) / width());
 		const there = placeOf(toward(x));
-		if (there) {
-			return {
-				left: mix(here.left, there.left, share),
-				row: mix(here.row, there.row, share),
-				width: mix(here.width, there.width, share),
-			};
-		}
-		// Nothing on that side: the mark is pressed against the end of the bar.
-		const less = here.width * share;
-		return {
-			...here,
-			left: here.left + (x < 0 ? less : 0),
-			width: here.width - less,
-		};
+		return there ? between(here, there, share) : pressed(here, share, x > 0);
 	}
 
 	/** What scrolls the bar to the side, and how far so `place` is in its middle. */
@@ -345,10 +327,12 @@ export function createTabSlide(parts: TabSlideParts) {
 			return false;
 		}
 		drag.moving = true;
+		held = true;
 		drag.start = drag.x + Math.sign(touch.clientX - drag.x) * SLOP;
 		if (!still()) {
 			tidy();
 			drag.base = frame.offsetHeight;
+			drag.pad = drag.base - track().offsetHeight;
 			lift();
 		}
 		return true;
@@ -385,7 +369,7 @@ export function createTabSlide(parts: TabSlideParts) {
 		track().style.transform = `translateX(${px(drag.moved)})`;
 		// A longer pane makes room for itself on the way in.
 		const other = side ? pane(side) : undefined;
-		const needs = other ? other.offsetTop + other.offsetHeight : 0;
+		const needs = other ? other.offsetTop + other.offsetHeight + drag.pad : 0;
 		frame.style.height = px(Math.max(drag.base, mix(drag.base, needs, share)));
 		const mark = parts.mark();
 		const at = markAt(drag.moved);
@@ -426,6 +410,7 @@ export function createTabSlide(parts: TabSlideParts) {
 			base: 0,
 			moved: 0,
 			moving: false,
+			pad: 0,
 			recent: [{ at: event.timeStamp, x }],
 			scrolled: null,
 			start: x,
@@ -456,6 +441,7 @@ export function createTabSlide(parts: TabSlideParts) {
 				return;
 			}
 			drag.stop.abort();
+			held = false;
 			if (drag.moving) {
 				letGo(drag, e.timeStamp, done);
 			}
@@ -468,13 +454,26 @@ export function createTabSlide(parts: TabSlideParts) {
 		frame.addEventListener("touchcancel", end, quiet);
 	}
 
+	/**
+	 * A box inside that could scroll to the side but fits, such as a short code
+	 * line, makes the browser wait for that scroll; touch-action stops at it.
+	 * Here from the start: Safari skips a listener added during a touch.
+	 */
+	function onTouchMove(event: TouchEvent) {
+		if (held && event.cancelable) {
+			event.preventDefault();
+		}
+	}
+
 	return {
 		/** Gives the slide its frame; returns what takes it away again. */
 		attach(el: HTMLElement) {
 			frame = el;
 			el.addEventListener("touchstart", onTouchStart, { passive: true });
+			el.addEventListener("touchmove", onTouchMove, { passive: false });
 			return () => {
 				el.removeEventListener("touchstart", onTouchStart);
+				el.removeEventListener("touchmove", onTouchMove);
 				for (const animation of running) {
 					animation.onfinish = null;
 					animation.cancel();
@@ -483,6 +482,7 @@ export function createTabSlide(parts: TabSlideParts) {
 				// The tabs can stay when their content goes in the middle of a slide.
 				dropBar();
 				lifted = false;
+				held = false;
 				next = null;
 				frame = null;
 			};

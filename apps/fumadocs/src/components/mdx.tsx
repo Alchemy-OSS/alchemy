@@ -3,7 +3,6 @@ import { Callout } from "fumadocs-ui/components/callout";
 import { Card, type CardProps, Cards } from "fumadocs-ui/components/card";
 import { File, Files, Folder } from "fumadocs-ui/components/files";
 import { Step, Steps } from "fumadocs-ui/components/steps";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
@@ -29,6 +28,7 @@ import {
   PlatformAlertsTable,
   StatusComponentsTable,
 } from "@/components/observability";
+import { Tab, Tabs } from "@/components/tabs";
 import { CrashSignaturesTable, ScheduleTemplatesTable } from "@/components/v7";
 import { isSiteHref } from "@/lib/site";
 

@@ -9,6 +9,8 @@ export interface Sliding {
 	/** Where a finger lands below the top of the content, when not half way. */
 	down?: number;
 	frame: Locator;
+	/** Where the bar is put on the screen, when a header covers more. */
+	top?: number;
 }
 
 interface Span {
@@ -135,11 +137,11 @@ export async function expectAtRest(
 }
 
 /** Puts the bar near the top of the screen; the page does not glide there. */
-async function bringUp({ bar }: Sliding): Promise<void> {
-	await bar.evaluate((el, top) => {
+export async function bringUp({ bar, top = BAR_TOP }: Sliding): Promise<void> {
+	await bar.evaluate((el, at) => {
 		const from = el.getBoundingClientRect().top + window.scrollY;
-		window.scrollTo({ behavior: "instant", top: from - top });
-	}, BAR_TOP);
+		window.scrollTo({ behavior: "instant", top: from - at });
+	}, top);
 }
 
 /** A place in the content where a finger can land. */

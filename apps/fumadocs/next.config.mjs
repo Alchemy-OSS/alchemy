@@ -24,8 +24,8 @@ const config = {
     return [{ headers: securityHeaders, source: "/:path*" }];
   },
   // Generated tables (plans, ports, variables, locations) read the shared
-  // catalog, which ships TypeScript sources.
-  transpilePackages: ["@alchemy/shared"],
+  // catalog, and the tabs the shared UI package. Both ship TypeScript sources.
+  transpilePackages: ["@alchemy/shared", "@alchemy/ui"],
   // The per-route endpoint pages (`/docs/api/explorer/<tag>/<route>`) became
   // one reference page per tag (`/docs/api/reference/<tag>`).
   async redirects() {

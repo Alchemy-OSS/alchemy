@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "check-types": "tsc --noEmit",
+    "docs": "playwright test -c playwright.docs.config.ts",
     "e2e": "playwright test",
     "e2e:core": "playwright test --project=core",
     "e2e:report": "playwright show-report",

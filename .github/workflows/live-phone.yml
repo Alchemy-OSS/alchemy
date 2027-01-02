@@ -1,7 +1,7 @@
 name: Live phone
 
-# Opens the live site's phone drawers and slides its tabs with real touch
-# input, and takes pictures at 390 px in light and dark
+# Opens the live site's phone drawers and slides its tabs and those of the
+# live docs with real touch input, and takes pictures at 390 px in light and dark
 # (packages/e2e/tests/live). Signed out and read-only. Run it after a deploy; the pictures are an artifact of the run.
 
 on:

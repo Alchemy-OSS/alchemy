@@ -82,10 +82,15 @@
 
 /*
  * Tabs: the tab names on the card grey, the open panel inset on the canvas,
- * concentric with the frame. Code-block tabs do the same with their code.
+ * concentric with the frame. The space around the panel is padding of what it
+ * slides in on a phone (components/tabs.tsx). Code-block tabs do the same with
+ * their code.
  */
-.overflow-hidden.rounded-xl.border.bg-fd-secondary > .prose-no-margin {
-  margin: 0 0.25rem 0.25rem;
+.overflow-hidden.rounded-xl.border.bg-fd-secondary
+  > [data-slot="slide-frame"] {
+  padding: 0 0.25rem 0.25rem;
+}
+[data-slot="slide-frame"] > * > .prose-no-margin {
   border-radius: var(--radius);
   --docs-surface: var(--color-fd-card);
   --docs-pill: var(--color-fd-muted);

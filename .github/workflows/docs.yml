@@ -4,19 +4,31 @@ name: Docs
 # is generated with fumadocs-openapi from the route registry in
 # packages/shared/src/openapi.ts by apps/fumadocs/scripts/generate-openapi.ts.
 # This job fails when a route or schema changed without regenerating the
-# pages, then builds the docs site.
+# pages, then builds the docs site and slides its tabs on a phone with real
+# touch input (packages/e2e/tests/docs). The pictures are an artifact.
 
 on:
   pull_request:
     paths:
       - "packages/shared/**"
       - "apps/fumadocs/**"
+      - "packages/ui/src/hooks/**"
+      - "packages/ui/src/lib/**"
+      - "packages/e2e/src/lib/docs-tabs.ts"
+      - "packages/e2e/src/lib/slide.ts"
+      - "packages/e2e/tests/docs/**"
       - ".github/workflows/docs.yml"
   push:
     branches: [main]
     paths:
       - "packages/shared/**"
       - "apps/fumadocs/**"
+      - "packages/ui/src/hooks/**"
+      - "packages/ui/src/lib/**"
+      - "packages/e2e/src/lib/docs-tabs.ts"
+      - "packages/e2e/src/lib/slide.ts"
+      - "packages/e2e/tests/docs/**"
+      - ".github/workflows/docs.yml"
 
 permissions:
   contents: read
@@ -39,3 +51,18 @@ jobs:
       - name: Build docs
         working-directory: apps/fumadocs
         run: bun run build
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install Chromium for Playwright
+        working-directory: packages/e2e
+        run: bunx playwright install --with-deps chromium
+      - name: Tabs on a phone
+        working-directory: packages/e2e
+        run: bun run docs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: docs-tabs
+          path: packages/e2e/test-results/**/*.png
+          retention-days: 14
