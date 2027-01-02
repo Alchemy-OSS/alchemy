@@ -96,7 +96,7 @@ jobs:
         working-directory: packages/e2e
         run: |
           cat .stack/polar/deliveries.jsonl || true
-          grep -hE 'billing|polar|webhook' .stack/logs/api.log | grep -E 'warn|error' | cut -c1-600 | tail -n 60 || true
+          grep -hE 'billing|polar|webhook|refund' .stack/logs/api.log | grep -E 'warn|error' | cut -c1-600 | tail -n 60 || true
       - name: Clean up in Polar
         if: always()
         working-directory: packages/e2e

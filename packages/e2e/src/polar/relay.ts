@@ -17,7 +17,8 @@ import { BUYER_PREFIX, DELIVERIES_FILE, type Delivery } from "./run";
  * does (the key is the decoded part after `whsec_`), and before with the bytes
  * of the whole secret. When the API refuses the first kind, the relay signs
  * the same body the old way, so a run still tests the rest. The spec
- * `webhook-signature` fails then.
+ * `webhook-signature` fails then. An event whose handler failed is no refused
+ * signature: Polar gets the 400 and sends the event again, as it does live.
  * https://polar.sh/docs/integrate/webhooks/delivery
  */
 
@@ -27,6 +28,8 @@ const SECRET_PREFIX = "whsec_";
 const MAX_BODY_BYTES = 1_000_000;
 const IDLE_SECONDS = 120;
 const REFUSED = 400;
+/** In the answer when the signature was good but handling the event failed. */
+const HANDLER_FAILED = "See server logs";
 
 const EventSchema = z.object({
 	data: z.object({
@@ -98,7 +101,10 @@ async function relay(request: Request, secret: string): Promise<Response> {
 		});
 	let response = await forward(sent.join(" "));
 	let resigned = false;
-	if (response.status === REFUSED) {
+	if (
+		response.status === REFUSED &&
+		!(await response.text()).includes(HANDLER_FAILED)
+	) {
 		const again = await forward(oldSignature);
 		resigned = again.status !== REFUSED;
 		response = again;

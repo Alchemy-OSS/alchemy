@@ -630,7 +630,9 @@ describe("F1 notifications", () => {
 		expect(new SecretBox("t".repeat(32), "test").open(sealed)).toBeNull();
 		expect(new SecretBox(SECRET, "other").open(sealed)).toBeNull();
 		const parts = sealed.split(".");
-		parts[3] = `${parts[3]?.slice(0, -2)}AA`;
+		// The first character always changes a byte; the last may hold spare bits.
+		const body = parts[3] ?? "";
+		parts[3] = `${body.startsWith("A") ? "B" : "A"}${body.slice(1)}`;
 		expect(box.open(parts.join("."))).toBeNull();
 		expect(box.open("garbage")).toBeNull();
 	});
