@@ -10,9 +10,8 @@ import {
 /*
  * Tabs that slide on a phone. The content and the mark on the active tab
  * follow the finger, and a tap slides the same way. Places are measured, so
- * tabs may have any width and their bar may scroll to the side.
- *
- * At rest nothing is left on the page: no transform, no clip, no second pane.
+ * tabs may have any width and their bar may scroll to the side. At rest
+ * nothing is left on the page: no transform, no clip, no second pane.
  *
  * Markup (components/tab-slide.tsx has the parts):
  *   bar    position: relative. Holds the tabs, each with data-tab="<tab>",
@@ -263,24 +262,23 @@ export function createTabSlide(parts: TabSlideParts) {
 		frame.style.removeProperty("height");
 		dropMark();
 		const end = frame.offsetHeight;
-		const to = placeOf(parts.tab());
+		const place = placeOf(parts.tab());
 		const main = track().animate(
 			[{ transform: `translateX(${px(x)})` }, { transform: "translateX(0)" }],
 			timing
 		);
 		running = [main];
-		if (mark && from && to) {
-			running.push(mark.animate([from, to].map(markStyle), timing));
+		if (mark && from && place) {
+			running.push(mark.animate([from, place].map(markStyle), timing));
 		}
 		if (Math.abs(end - height) > 1) {
 			running.push(
 				frame.animate([{ height: px(height) }, { height: px(end) }], timing)
 			);
 		}
-		// Measured without its height the page was shorter for a moment, which can
-		// move it up. It is long again now.
+		// Without its height the page was shorter for a moment, and may have moved.
 		box.scrollTo({ behavior: "instant", top: scroll });
-		const view = inView(to);
+		const view = inView(place);
 		view?.box.scrollTo({ behavior: "smooth", left: view.left });
 		main.onfinish = () => {
 			if (running[0] === main) {
@@ -356,6 +354,16 @@ export function createTabSlide(parts: TabSlideParts) {
 		return true;
 	}
 
+	/** Brings the tab the finger goes to into view on its bar. */
+	function moveBar(drag: Drag, side: string | null, share: number) {
+		const view = inView(placeOf(side ?? undefined));
+		if (view) {
+			drag.scrolled ??= view.box.scrollLeft;
+			const left = mix(drag.scrolled, view.left, share);
+			view.box.scrollTo({ behavior: "instant", left });
+		}
+	}
+
 	/** Puts the pane beside, the height, the mark and the bar where the finger is. */
 	function follow(drag: Drag, way: number) {
 		if (!frame) {
@@ -379,20 +387,12 @@ export function createTabSlide(parts: TabSlideParts) {
 		const other = side ? pane(side) : undefined;
 		const needs = other ? other.offsetTop + other.offsetHeight : 0;
 		frame.style.height = px(Math.max(drag.base, mix(drag.base, needs, share)));
-
 		const mark = parts.mark();
 		const at = markAt(drag.moved);
 		if (mark && at) {
 			Object.assign(mark.style, markStyle(at), { transition: "none" });
 		}
-		const view = inView(placeOf(side ?? undefined));
-		if (view) {
-			drag.scrolled ??= view.box.scrollLeft;
-			view.box.scrollTo({
-				behavior: "instant",
-				left: mix(drag.scrolled, view.left, share),
-			});
-		}
+		moveBar(drag, side, share);
 	}
 
 	function letGo({ moved, recent }: Drag, at: number, done: boolean) {

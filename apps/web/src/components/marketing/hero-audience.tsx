@@ -130,7 +130,7 @@ export function HeroAudience({
 						className={cn(
 							"h-8 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring max-md:transition-none",
 							audience === tab.id
-								? "bg-background font-medium text-foreground shadow-xs in-data-sliding:bg-transparent in-data-sliding:shadow-none dark:bg-foreground/15 dark:in-data-sliding:bg-transparent"
+								? "bg-background in-data-sliding:bg-transparent font-medium text-foreground in-data-sliding:shadow-none shadow-xs dark:bg-foreground/15 dark:in-data-sliding:bg-transparent"
 								: "text-muted-foreground hover:text-foreground"
 						)}
 						data-audience={tab.id}

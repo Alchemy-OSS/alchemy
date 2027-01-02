@@ -191,16 +191,19 @@ export function ModSearch({
 	);
 
 	const kindLabel = target.kind === "plugin" ? "plugins" : "mods";
-	const card = (hit: ModSearchHit) => (
-		<SearchResultCard
-			categories={hit.categories.filter((category) => !loaders.has(category))}
-			hit={hit}
-			installed={installedProjects.has(projectKey(hit))}
-			installing={installingProjectId === hit.projectId}
-			key={hit.projectId}
-			onInstall={quickInstall}
-			onVersions={setVersionsFor}
-		/>
+	const card = useCallback(
+		(hit: ModSearchHit) => (
+			<SearchResultCard
+				categories={hit.categories.filter((category) => !loaders.has(category))}
+				hit={hit}
+				installed={installedProjects.has(projectKey(hit))}
+				installing={installingProjectId === hit.projectId}
+				key={hit.projectId}
+				onInstall={quickInstall}
+				onVersions={setVersionsFor}
+			/>
+		),
+		[installedProjects, installingProjectId, loaders, quickInstall]
 	);
 	const toolbar = (
 		<SearchToolbar

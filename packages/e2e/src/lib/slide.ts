@@ -117,8 +117,7 @@ async function now(sliding: Sliding): Promise<Moment> {
 	return moment;
 }
 
-const tabIn = (bar: Locator, tab: string) =>
-	bar.locator(`[data-tab="${tab}"]`);
+const tabIn = (bar: Locator, tab: string) => bar.locator(`[data-tab="${tab}"]`);
 
 /** The page is as it was before any slide, with `tab` open. */
 export async function expectAtRest(
@@ -192,10 +191,7 @@ async function tapAndWatch(sliding: Sliding, tab: string): Promise<Moment[]> {
 	const target = tabIn(sliding.bar, tab);
 	// Its bar may have to scroll to it first, which takes time of its own.
 	await target.scrollIntoViewIfNeeded();
-	const [moments] = await Promise.all([
-		watch(sliding, WATCH_MS),
-		target.tap(),
-	]);
+	const [moments] = await Promise.all([watch(sliding, WATCH_MS), target.tap()]);
 	return moments;
 }
 

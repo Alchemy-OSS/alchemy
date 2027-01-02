@@ -93,7 +93,7 @@ const tabsListVariants = cva(
  * which moves with the content.
  */
 const TAB_INDICATOR = cn(
-	"absolute top-(--active-tab-top) left-(--active-tab-left) z-0 h-(--active-tab-height) w-(--active-tab-width) rounded-sm bg-background shadow-xs transition-[left,top,width,height] duration-250 ease-smooth in-data-sliding:transition-none dark:bg-foreground/15",
+	"absolute top-(--active-tab-top) left-(--active-tab-left) z-0 h-(--active-tab-height) w-(--active-tab-width) rounded-sm bg-background shadow-xs in-data-sliding:transition-none transition-[left,top,width,height] duration-250 ease-smooth dark:bg-foreground/15",
 	"group-data-[variant=line]/tabs-list:top-auto group-data-[variant=line]/tabs-list:-bottom-px group-data-[variant=line]/tabs-list:h-0.5 group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:bg-foreground group-data-[variant=line]/tabs-list:shadow-none",
 	"group-data-vertical/tabs:group-data-[variant=line]/tabs-list:top-(--active-tab-top) group-data-vertical/tabs:group-data-[variant=line]/tabs-list:-right-1 group-data-vertical/tabs:group-data-[variant=line]/tabs-list:left-auto group-data-vertical/tabs:group-data-[variant=line]/tabs-list:h-(--active-tab-height) group-data-vertical/tabs:group-data-[variant=line]/tabs-list:w-0.5"
 );
@@ -123,11 +123,7 @@ function TabsList({
 	);
 }
 
-function TabsTrigger({
-	className,
-	value,
-	...props
-}: TabsPrimitive.Tab.Props) {
+function TabsTrigger({ className, value, ...props }: TabsPrimitive.Tab.Props) {
 	return (
 		<TabsPrimitive.Tab
 			className={cn(
@@ -158,7 +154,11 @@ function TabsPanels({
 /** For the closed pane that is on the page next to the open one. */
 const BESIDE = { hidden: false, keepMounted: true };
 
-function TabsContent({ className, value, ...props }: TabsPrimitive.Panel.Props) {
+function TabsContent({
+	className,
+	value,
+	...props
+}: TabsPrimitive.Panel.Props) {
 	const { beside } = useTabsSlide();
 	return (
 		<TabsPrimitive.Panel

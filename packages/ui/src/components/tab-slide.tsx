@@ -68,7 +68,7 @@ function SlideMark({
 		<span
 			aria-hidden
 			className={cn(
-				"pointer-events-none absolute -z-10 hidden in-data-sliding:block",
+				"pointer-events-none absolute -z-10 in-data-sliding:block hidden",
 				className
 			)}
 			data-slot="slide-mark"

@@ -281,7 +281,7 @@ export function PanelScreens() {
 									key={screen.id}
 									role="tabpanel"
 								>
-									<div className="max-md:mx-auto max-sm:aspect-[390/780] max-sm:max-w-[390px] sm:max-md:aspect-[1280/800] max-md:overflow-hidden max-md:rounded-xl max-md:bg-card">
+									<div className="max-sm:aspect-[390/780] max-sm:max-w-[390px] max-md:mx-auto max-md:overflow-hidden max-md:rounded-xl max-md:bg-card sm:max-md:aspect-[1280/800]">
 										<div className="sm:hidden">
 											<MediaThumb
 												className="rounded-xl"
