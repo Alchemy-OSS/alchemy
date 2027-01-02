@@ -12,12 +12,14 @@ import {
 } from "@alchemy/ui/components/dialog";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { errorMessage } from "@/lib/errors";
+import { usePageRestored } from "@/lib/use-page-restored";
 
+import { creditCheckoutBusy, creditCheckoutOptions } from "./credit-checkout";
 import { PackChoice } from "./pack-choice";
-import { useCreditPacks, walletApi } from "./wallet-api";
+import { useCreditPacks } from "./wallet-api";
 
 /** Choose a pack, then pay on Polar's checkout page. */
 function AddCreditsDialog({
@@ -31,23 +33,11 @@ function AddCreditsDialog({
 }) {
 	const [chosen, setChosen] = useState<string | null>(null);
 	const packId = chosen ?? packs[0]?.id ?? "";
-	const checkout = useMutation({
-		mutationFn: walletApi.checkout,
-		onSuccess: ({ checkoutUrl }) => window.location.assign(checkoutUrl),
-	});
-	// Stays busy after the answer: the browser is leaving for the checkout.
-	const busy = checkout.isPending || checkout.isSuccess;
+	const checkout = useMutation(creditCheckoutOptions());
+	const busy = creditCheckoutBusy(checkout);
 	const { mutate, reset } = checkout;
 	// Back from the checkout page (back-forward cache): the form is live again.
-	useEffect(() => {
-		const onShow = (event: PageTransitionEvent) => {
-			if (event.persisted) {
-				reset();
-			}
-		};
-		window.addEventListener("pageshow", onShow);
-		return () => window.removeEventListener("pageshow", onShow);
-	}, [reset]);
+	usePageRestored(reset);
 	const onSubmit = useCallback(
 		(event: React.FormEvent) => {
 			event.preventDefault();
