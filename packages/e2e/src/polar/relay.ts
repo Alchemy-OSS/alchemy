@@ -131,9 +131,9 @@ export function startRelay(): {
 		port: 0,
 	});
 	return {
-		port: Number(server.port),
 		acceptSecret: (value) => {
 			secret = value;
 		},
+		port: Number(server.port),
 	};
 }
