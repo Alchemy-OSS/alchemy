@@ -2,7 +2,7 @@
   <a href="https://alchemy.titan.tf">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Alchemy-OSS/alchemy-mcp/main/.github/banner-dark.png" />
-      <img src="https://raw.githubusercontent.com/Alchemy-OSS/alchemy-mcp/main/.github/banner.png" alt="Alchemy MCP: your AI assistant looks after your game servers. What it can always look at, and what it can do when you allow it" width="100%" />
+      <img src="https://raw.githubusercontent.com/Alchemy-OSS/alchemy-mcp/main/.github/banner.png" alt="Alchemy MCP: your AI looks after your game servers. What it can always look at, and what it can do when you allow it" width="100%" />
     </picture>
   </a>
 </p>
@@ -28,7 +28,9 @@ Build the program once, together with the SDK it uses:
 git clone https://github.com/Alchemy-OSS/alchemy-sdk
 git clone https://github.com/Alchemy-OSS/alchemy-mcp
 cd alchemy-sdk && bun install && bun run build
-cd ../alchemy-mcp && bun add ../alchemy-sdk && bun run build
+cd ../alchemy-mcp
+npm pkg set "dependencies.@amajorai/alchemy-sdk=file:../alchemy-sdk"
+bun install && bun run build
 ```
 
 Check that it runs, which prints its version:

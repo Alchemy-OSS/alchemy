@@ -40,8 +40,8 @@ function slime({ fill, asleep = false, bubble = true, look = 0, extra = "" }) {
 const at = (left, top, width, inside) => `<div class="r ch" style="left:${left}px;top:${top}px;width:${width}px">${inside}</div>`;
 const dot = (left, top, size, fill) => `<div class="r" style="left:${left}px;top:${top}px;width:${size}px;height:${size}px;border-radius:50%;background:${fill}"></div>`;
 const zzz = (left, top) => `<div class="r z" style="left:${left}px;top:${top + 28}px;font-size:30px">z</div><div class="r z" style="left:${left + 24}px;top:${top}px;font-size:21px">z</div>`;
-const headset = `<path d="M9 39C9 17 55 17 55 39" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><rect x="4.5" y="35" width="8" height="13" rx="4" fill="${INK}"/><rect x="51.5" y="35" width="8" height="13" rx="4" fill="${INK}"/>`;
-const cap = `<path d="M17 19.5V26c0 5 30 5 30 0v-6.500Z" fill="${INK}"/><path d="M32 6.500 58 16.500 32 26.500 6 16.500Z" fill="#26262b"/><path d="M52 18.500V29" stroke="${C.yellow}" stroke-width="2.400" stroke-linecap="round"/><circle cx="52" cy="31" r="2.600" fill="${C.yellow}"/>`;
+const headset = `<path d="M9 39C9 17 55 17 55 39" fill="none" style="stroke:var(--gear)" stroke-width="4" stroke-linecap="round"/><rect x="4.5" y="35" width="8" height="13" rx="4" style="fill:var(--gear)"/><rect x="51.5" y="35" width="8" height="13" rx="4" style="fill:var(--gear)"/>`;
+const cap = `<path d="M17 19.5V26c0 5 30 5 30 0v-6.500Z" fill="${INK}"/><path d="M32 6.500 58 16.500 32 26.500 6 16.500Z" style="fill:var(--cap)"/><path d="M52 18.500V29" stroke="${C.yellow}" stroke-width="2.400" stroke-linecap="round"/><circle cx="52" cy="31" r="2.600" fill="${C.yellow}"/>`;
 const says = (left, top, width, fill, flip, text) => `<div class="r says" style="left:${left}px;top:${top}px;width:${width}px;background:${fill}">${text}<svg viewBox="0 0 24 20" style="${flip ? "left:22px;transform:scaleX(-1)" : "right:22px"}"><path d="M0 0H24C22 8 16 16 2 20C8 13 6 6 0 0Z" fill="${fill}"/></svg></div>`;
 
 const escaped = (text) => text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -99,7 +99,7 @@ const BANNERS = {
 	},
 	"alchemy-mcp": {
 		name: "Alchemy MCP",
-		line: ["Your AI assistant looks after", "your game servers"],
+		line: ["Your AI looks after", "your game servers"],
 		stage: [C.purple, C.coral, C.blue],
 		inside: tools,
 		slimes: at(84, 58, 150, slime({ fill: C.blue, look: 1.2, bubble: false, extra: headset })) + at(1050, 58, 150, slime({ fill: C.green, look: -1.2 })) + dot(1026, 60, 16, C.green) + dot(1004, 30, 10, C.green) + at(300, 205, 66, slime({ fill: C.yellow, look: 1.4 })),
@@ -121,6 +121,7 @@ function html(repo, { name, line, stage, inside, slimes }, dark) {
 	return `<!doctype html><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600;700;800&display=block" rel="stylesheet">
 <style>
+:root{--gear:${dark ? "#f4f4f5" : INK};--cap:${dark ? "#4a4a53" : "#26262b"}}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:1280px;height:640px;overflow:hidden;background:${t.bg};font-family:Geist,sans-serif;color:${t.ink}}
 .r{position:absolute}
@@ -137,7 +138,7 @@ html,body{width:1280px;height:640px;overflow:hidden;background:${t.bg};font-fami
 .url svg{height:12px;width:auto}
 .z{font-weight:800;color:${t.mute}}
 .ch svg{width:100%;height:auto;display:block;overflow:visible}
-.code{padding:46px 52px;font-size:31px;font-weight:600;letter-spacing:-.025em;line-height:1.72;white-space:nowrap}
+.code{padding:44px 52px;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:2.1;white-space:nowrap}
 .code i{font-style:normal;font-weight:500;color:${t.mute}}
 .code b{font-weight:600;color:${t.code[0]}} .code em{font-style:normal;color:${t.code[1]}} .code u{text-decoration:none;color:${t.code[2]}}
 .tools{display:flex;gap:16px;padding:18px;height:382px}
