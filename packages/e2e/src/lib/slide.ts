@@ -6,6 +6,8 @@ import type { Finger, Point } from "./finger";
 /** A bar of tabs on a page and the frame its content slides in. */
 export interface Sliding {
 	bar: Locator;
+	/** Where a finger lands below the top of the content, when not half way. */
+	down?: number;
 	frame: Locator;
 }
 
@@ -141,12 +143,13 @@ async function bringUp({ bar }: Sliding): Promise<void> {
 }
 
 /** A place in the content where a finger can land. */
-async function startIn({ frame }: Sliding, x: number): Promise<Point> {
+async function startIn({ down, frame }: Sliding, x: number): Promise<Point> {
 	const box = await frame.boundingBox();
 	if (!box) {
 		throw new Error("The content is not on the screen");
 	}
-	return { x, y: Math.max(box.y, 0) + Math.min(box.height / 2, 200) };
+	const below = down ?? Math.min(box.height / 2, 200);
+	return { x, y: Math.max(box.y, 0) + below };
 }
 
 /** The content and the mark are as far on their way from `from` to `to`. */

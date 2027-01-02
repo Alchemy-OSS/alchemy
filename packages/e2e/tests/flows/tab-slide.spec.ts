@@ -70,7 +70,8 @@ test.describe("on a phone", () => {
 		await proveSlide(
 			page,
 			finger,
-			{ bar: clients, frame: framesIn(page).last() },
+			// Above the settings, which scroll to the side by themselves.
+			{ bar: clients, down: 20, frame: framesIn(page).last() },
 			"agent-clients"
 		);
 	});

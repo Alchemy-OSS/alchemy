@@ -104,9 +104,9 @@ export async function checkReducedMotion(page: Page): Promise<void> {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	const finger = await Finger.on(page);
 	const games = await open(page, GAMES);
-	const at = { x: 330, y: 400 };
+	const at = { x: 330, y: 600 };
 	await expectNoSlide(games, () =>
-		finger.drag(at, { x: 170, y: 400 }, { flick: true })
+		finger.drag(at, { ...at, x: 170 }, { flick: true })
 	);
 	const hero = await open(page, HERO);
 	await expectNoSlide(hero, () =>
