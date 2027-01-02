@@ -6,11 +6,29 @@ const SETTLE_MS = 15_000;
 /** The share of the screen a drawer rests at, with the gap under it. */
 export const HALF = { max: 0.52, min: 0.45 };
 
-/** The same screen in light and in dark, as `<name>-<scheme>.png`. */
+/** How many pictures on the screen are still loading. */
+function loadingPictures(): number {
+	return [...document.images].filter((picture) => {
+		const box = picture.getBoundingClientRect();
+		const onScreen =
+			box.width > 0 &&
+			box.bottom > 0 &&
+			box.top < innerHeight &&
+			box.right > 0 &&
+			box.left < innerWidth;
+		return onScreen && !picture.complete;
+	}).length;
+}
+
+/**
+ * The same screen in light and in dark, as `<name>-<scheme>.png`. Some
+ * pictures have a take for each scheme, which loads once that scheme shows.
+ */
 export async function shoot(page: Page, name: string): Promise<void> {
 	for (const colorScheme of ["dark", "light"] as const) {
 		await page.emulateMedia({ colorScheme });
 		await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+		await expect.poll(() => page.evaluate(loadingPictures)).toBe(0);
 		await page.screenshot({
 			path: test.info().outputPath(`${name}-${colorScheme}.png`),
 		});
