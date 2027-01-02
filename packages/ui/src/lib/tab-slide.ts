@@ -421,7 +421,7 @@ export function createTabSlide(parts: TabSlideParts) {
 		) {
 			return;
 		}
-		const { clientX: x, clientY: y } = touch;
+		const { clientX: x, clientY: y, identifier } = touch;
 		const drag: Drag = {
 			base: 0,
 			moved: 0,
@@ -434,9 +434,10 @@ export function createTabSlide(parts: TabSlideParts) {
 			y,
 		};
 		const quiet = { passive: true, signal: drag.stop.signal };
-
+		const ours = (e: TouchEvent) =>
+			[...e.touches].find((each) => each.identifier === identifier);
 		const move = (e: TouchEvent) => {
-			const [now] = e.touches;
+			const now = ours(e);
 			if (!(now && (drag.moving || begins(drag, now, e.touches.length)))) {
 				return;
 			}
@@ -450,8 +451,8 @@ export function createTabSlide(parts: TabSlideParts) {
 		};
 		const end = (e: TouchEvent) => {
 			const done = e.type === "touchend";
-			// A second finger that lets go ends nothing.
-			if (done && e.touches.length > 0 && drag.moving) {
+			// Another finger that lets go ends nothing.
+			if (done && drag.moving && ours(e)) {
 				return;
 			}
 			drag.stop.abort();
@@ -459,7 +460,6 @@ export function createTabSlide(parts: TabSlideParts) {
 				letGo(drag, e.timeStamp, done);
 			}
 		};
-
 		// On the touched element: it still gets its events when it is replaced.
 		target.addEventListener("touchmove", move, quiet);
 		target.addEventListener("touchend", end, quiet);
