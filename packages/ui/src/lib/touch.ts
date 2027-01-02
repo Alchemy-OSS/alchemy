@@ -64,9 +64,10 @@ export interface Move {
 	x: number;
 }
 
-/** The last moves of a finger with one more. */
+/** The last moves of a finger with one more. A busy phone reports few moves. */
 export function addMove(moves: readonly Move[], move: Move): Move[] {
-	return [...moves.filter(({ at }) => move.at - at < RECENT), move];
+	const late = moves.filter(({ at }) => move.at - at < RECENT);
+	return [...(late.length > 0 ? late : moves.slice(-1)), move];
 }
 
 /** Speed to the side of a finger that lets go at `at`, in px per ms. */

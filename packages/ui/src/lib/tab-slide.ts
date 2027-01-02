@@ -345,7 +345,7 @@ export function createTabSlide(parts: TabSlideParts) {
 			return false;
 		}
 		drag.moving = true;
-		drag.start = touch.clientX;
+		drag.start = drag.x + Math.sign(touch.clientX - drag.x) * SLOP;
 		if (!still()) {
 			tidy();
 			drag.base = frame.offsetHeight;

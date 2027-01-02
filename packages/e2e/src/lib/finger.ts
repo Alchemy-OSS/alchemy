@@ -19,6 +19,11 @@ function pause(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const along = (from: Point, to: Point, share: number): Point => ({
+	x: from.x + (to.x - from.x) * share,
+	y: from.y + (to.y - from.y) * share,
+});
+
 /** One finger on the page's touch screen, as real touch input. */
 export class Finger {
 	private readonly cdp: CDPSession;
@@ -42,14 +47,11 @@ export class Finger {
 	}
 
 	/** Puts the finger down and moves it over. It stays on the screen. */
-	async pull(from: Point, to: Point, steps = STEPS): Promise<void> {
+	async pull(from: Point, to: Point): Promise<void> {
 		await this.send("touchStart", from);
-		for (let step = 1; step <= steps; step += 1) {
+		for (let step = 1; step <= STEPS; step += 1) {
 			await pause(FRAME_MS);
-			await this.send("touchMove", {
-				x: from.x + ((to.x - from.x) * step) / steps,
-				y: from.y + ((to.y - from.y) * step) / steps,
-			});
+			await this.send("touchMove", along(from, to, step / STEPS));
 		}
 	}
 
@@ -60,11 +62,24 @@ export class Finger {
 
 	/** Puts the finger down, moves it over and lifts it after a short rest. */
 	async drag(from: Point, to: Point, { flick = false } = {}): Promise<void> {
-		await this.pull(from, to, flick ? FLICK_STEPS : STEPS);
-		if (!flick) {
-			await pause(REST_MS);
+		if (flick) {
+			await this.flick(from, to);
+			return;
 		}
+		await this.pull(from, to);
+		await pause(REST_MS);
 		await this.lift();
+	}
+
+	/** A finger does not wait until a slow page has answered each move. */
+	private async flick(from: Point, to: Point): Promise<void> {
+		const sent = [this.send("touchStart", from)];
+		for (let step = 1; step <= FLICK_STEPS; step += 1) {
+			await pause(FRAME_MS);
+			sent.push(this.send("touchMove", along(from, to, step / FLICK_STEPS)));
+		}
+		sent.push(this.send("touchEnd"));
+		await Promise.all(sent);
 	}
 
 	async hold(at: Point): Promise<void> {

@@ -200,7 +200,13 @@ async function tapAndWatch(sliding: Sliding, tab: string): Promise<Moment[]> {
 
 /** The first tab, the one next to it and the last, in the order of the bar. */
 async function tabsOf(sliding: Sliding) {
-	const tabs = (await now(sliding)).tabs.map(({ tab }) => tab);
+	let tabs: string[] = [];
+	// A bar can get more tabs when the page has loaded.
+	await expect(async () => {
+		const before = tabs;
+		tabs = (await now(sliding)).tabs.map(({ tab }) => tab);
+		expect(tabs).toEqual(before);
+	}).toPass({ intervals: [1000], timeout: 15_000 });
 	const [first, second] = tabs;
 	const last = tabs.at(-1);
 	if (!(first && second && last)) {
