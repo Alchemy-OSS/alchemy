@@ -45,9 +45,11 @@ test("a server deleted before its checkout is paid: the payment is refunded and 
 		{ amount: order?.net_amount, order_id: order?.id, status: "succeeded" },
 	]);
 
+	// An event before the paid order ends the subscription and has its own entry.
 	const entry = () =>
 		withDb((db) =>
 			db.collection("activity_log").findOne({
+				"metadata.refundedCents": { $exists: true },
 				"metadata.subscriptionId": subscription.id,
 				type: "billing.revoked",
 			})

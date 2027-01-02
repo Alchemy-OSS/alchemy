@@ -91,6 +91,12 @@ jobs:
           E2E_EMAIL_DOMAIN: ${{ inputs.email_domain }}
           E2E_POLAR_SANDBOX_TOKEN: ${{ secrets.ALCHEMY_POLAR_SANDBOX_TOKEN }}
         run: bun run polar
+      - name: What the API said about payments
+        if: failure()
+        working-directory: packages/e2e
+        run: |
+          cat .stack/polar/deliveries.jsonl || true
+          grep -hE 'billing|polar|webhook' .stack/logs/api.log | grep -E 'warn|error' | cut -c1-600 | tail -n 60 || true
       - name: Clean up in Polar
         if: always()
         working-directory: packages/e2e
