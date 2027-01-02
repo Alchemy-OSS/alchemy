@@ -41,9 +41,8 @@ export class Finger {
 		});
 	}
 
-	/** Puts the finger down, moves it over and lifts it after a short rest. */
-	async drag(from: Point, to: Point, { flick = false } = {}): Promise<void> {
-		const steps = flick ? FLICK_STEPS : STEPS;
+	/** Puts the finger down and moves it over. It stays on the screen. */
+	async pull(from: Point, to: Point, steps = STEPS): Promise<void> {
 		await this.send("touchStart", from);
 		for (let step = 1; step <= steps; step += 1) {
 			await pause(FRAME_MS);
@@ -52,10 +51,20 @@ export class Finger {
 				y: from.y + ((to.y - from.y) * step) / steps,
 			});
 		}
+	}
+
+	/** Lifts the finger. */
+	async lift(): Promise<void> {
+		await this.send("touchEnd");
+	}
+
+	/** Puts the finger down, moves it over and lifts it after a short rest. */
+	async drag(from: Point, to: Point, { flick = false } = {}): Promise<void> {
+		await this.pull(from, to, flick ? FLICK_STEPS : STEPS);
 		if (!flick) {
 			await pause(REST_MS);
 		}
-		await this.send("touchEnd");
+		await this.lift();
 	}
 
 	async hold(at: Point): Promise<void> {

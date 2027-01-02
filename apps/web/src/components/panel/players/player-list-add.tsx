@@ -32,7 +32,7 @@ export function AddToList({
 	list: PlayerList;
 	action: PlayerAction;
 	batch: PlayerBatch;
-	addRef: React.RefObject<HTMLInputElement | null>;
+	addRef: React.RefObject<HTMLInputElement | null> | undefined;
 }) {
 	const { server } = usePanel();
 	const { gameId } = server;

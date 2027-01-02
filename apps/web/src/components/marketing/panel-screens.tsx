@@ -1,5 +1,15 @@
 "use client";
 
+import {
+	PILL,
+	PILL_BAR,
+	PILL_MARK,
+	PILL_OFF,
+	PILL_ON,
+	SlideFrame,
+	SlideMark,
+} from "@alchemy/ui/components/tab-slide";
+import { useTabSlide } from "@alchemy/ui/hooks/use-tab-slide";
 import { cn } from "@alchemy/ui/lib/utils";
 import {
 	useCallback,
@@ -46,6 +56,8 @@ function screenItems(phone: boolean): MediaItem[] {
 		width: size.width,
 	}));
 }
+
+const SCREEN_IDS: readonly string[] = SCREENS.map((screen) => screen.id);
 
 const DESKTOP_ITEMS = screenItems(false);
 const PHONE_ITEMS = screenItems(true);
@@ -127,6 +139,23 @@ export function PanelScreens() {
 		},
 		[show]
 	);
+	// The screens beside the open one load when a finger lands on it.
+	const onLand = useCallback((neighbours: string[]) => {
+		const near = neighbours.map((id) => SCREEN_IDS.indexOf(id));
+		setSeen((prev) => [...new Set([...prev, ...near])]);
+	}, []);
+	const slide = useTabSlide<string>({
+		onLand,
+		onTab: (id) => pick(SCREEN_IDS.indexOf(id)),
+		tab: SCREEN_IDS[active] ?? "",
+	});
+	const { beside, to } = slide;
+	// Once a finger moves the screens they no longer step by themselves.
+	useEffect(() => {
+		if (beside) {
+			setAuto(false);
+		}
+	}, [beside]);
 
 	const onKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -136,19 +165,21 @@ export function PanelScreens() {
 			}
 			event.preventDefault();
 			const next = (active + step + SCREENS.length) % SCREENS.length;
-			pick(next);
+			to(SCREEN_IDS[next] ?? "");
 			tablist.current
-				?.querySelector<HTMLButtonElement>(`[data-index="${next}"]`)
+				?.querySelector<HTMLButtonElement>(`[data-tab="${SCREEN_IDS[next]}"]`)
 				?.focus();
 		},
-		[active, pick]
+		[active, to]
 	);
 
 	const onTabClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
-			pick(Number(event.currentTarget.dataset.index));
+			// Also a click on the open screen says: stay here.
+			setAuto(false);
+			to(event.currentTarget.dataset.tab ?? "");
 		},
-		[pick]
+		[to]
 	);
 
 	// Opening a screen stops the stepping; moving through the screens in the
@@ -170,7 +201,10 @@ export function PanelScreens() {
 			<div className="grid gap-x-6 gap-y-4 lg:grid-cols-12 lg:items-end">
 				<div
 					aria-label="Panel screens"
-					className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:order-2 lg:col-span-3 lg:flex-col lg:gap-0 lg:overflow-visible lg:pb-2"
+					className={cn(
+						PILL_BAR,
+						"-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:order-2 lg:col-span-3 lg:flex-col lg:gap-0 lg:overflow-visible lg:pb-2"
+					)}
 					onKeyDown={onKeyDown}
 					ref={tablist}
 					role="tablist"
@@ -180,16 +214,16 @@ export function PanelScreens() {
 							aria-controls={`panel-screen-${screen.id}`}
 							aria-selected={index === active}
 							className={cn(
-								"shrink-0 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 								// Phones and tablets: a row of pills.
-								"h-9 rounded-full px-3.5 text-sm",
+								PILL,
+								"shrink-0",
 								// Desktop: a list, one screen per row, with what it is for.
 								"lg:h-auto lg:rounded-xl lg:px-4 lg:py-4 lg:text-left",
 								index === active
-									? "bg-foreground text-background lg:bg-card lg:text-foreground"
-									: "text-muted-foreground hover:bg-subtle hover:text-foreground lg:hover:bg-card/60"
+									? [PILL_ON, "lg:bg-card lg:text-foreground"]
+									: [PILL_OFF, "lg:hover:bg-card/60"]
 							)}
-							data-index={index}
+							data-tab={screen.id}
 							id={`panel-tab-${screen.id}`}
 							key={screen.id}
 							onClick={onTabClick}
@@ -219,44 +253,54 @@ export function PanelScreens() {
 							</span>
 						</button>
 					))}
+					<SlideMark className={PILL_MARK} ref={slide.mark} />
 				</div>
-				<div
-					className="relative mx-auto aspect-[390/780] w-full max-w-[390px] overflow-hidden rounded-xl bg-card sm:aspect-[1280/800] sm:max-w-none lg:order-1 lg:col-span-9"
-					ref={frame}
-				>
-					{SCREENS.map((screen, index) =>
-						// The next screen is loaded ahead, so it can fade in at once.
-						seen.includes(index) || index === (active + 1) % SCREENS.length ? (
-							<div
-								aria-labelledby={`panel-tab-${screen.id}`}
-								className={cn(
-									"absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none",
-									index === active
-										? "opacity-100"
-										: "pointer-events-none opacity-0"
-								)}
-								id={`panel-screen-${screen.id}`}
-								inert={index !== active}
-								key={screen.id}
-								role="tabpanel"
-							>
-								<div className="sm:hidden">
-									<MediaThumb
-										className="rounded-xl"
-										item={PHONE_ITEMS[index] as MediaItem}
-										sizes="100vw"
-									/>
+				<div className="min-w-0 lg:order-1 lg:col-span-9" ref={frame}>
+					<SlideFrame
+						ref={slide.frame}
+						track="grid grid-cols-1 md:relative md:aspect-[1280/800] md:overflow-hidden md:rounded-xl md:bg-card"
+					>
+						{SCREENS.map((screen, index) =>
+							// The next screen is loaded ahead, so it can fade in at once.
+							seen.includes(index) ||
+							index === (active + 1) % SCREENS.length ||
+							slide.shows(screen.id) ? (
+								<div
+									aria-labelledby={`panel-tab-${screen.id}`}
+									className={cn(
+										"transition-opacity duration-500 [grid-area:1/1] motion-reduce:transition-none md:absolute md:inset-0",
+										// On a phone they slide from the first pick on, and never fade.
+										!auto || beside ? "max-md:transition-none" : null,
+										slide.shows(screen.id)
+											? "opacity-100"
+											: "pointer-events-none opacity-0"
+									)}
+									data-pane={screen.id}
+									id={`panel-screen-${screen.id}`}
+									inert={index !== active}
+									key={screen.id}
+									role="tabpanel"
+								>
+									<div className="max-md:mx-auto max-sm:aspect-[390/780] max-sm:max-w-[390px] sm:max-md:aspect-[1280/800] max-md:overflow-hidden max-md:rounded-xl max-md:bg-card">
+										<div className="sm:hidden">
+											<MediaThumb
+												className="rounded-xl"
+												item={PHONE_ITEMS[index] as MediaItem}
+												sizes="100vw"
+											/>
+										</div>
+										<div className="hidden sm:block">
+											<MediaThumb
+												className="rounded-xl"
+												item={DESKTOP_ITEMS[index] as MediaItem}
+												sizes={DESKTOP_SIZES}
+											/>
+										</div>
+									</div>
 								</div>
-								<div className="hidden sm:block">
-									<MediaThumb
-										className="rounded-xl"
-										item={DESKTOP_ITEMS[index] as MediaItem}
-										sizes={DESKTOP_SIZES}
-									/>
-								</div>
-							</div>
-						) : null
-					)}
+							) : null
+						)}
+					</SlideFrame>
 				</div>
 			</div>
 		</MediaViewer>

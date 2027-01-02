@@ -2,6 +2,15 @@
 
 import { matchesQuery } from "@alchemy/shared/word-search";
 import {
+	PILL,
+	PILL_BAR,
+	PILL_MARK,
+	PILL_OFF,
+	PILL_ON,
+	SlideFrame,
+	SlideMark,
+} from "@alchemy/ui/components/tab-slide";
+import {
 	Table,
 	TableBody,
 	TableCell,
@@ -9,6 +18,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@alchemy/ui/components/table";
+import { useTabSlide } from "@alchemy/ui/hooks/use-tab-slide";
 import { cn } from "@alchemy/ui/lib/utils";
 import { useCallback, useMemo } from "react";
 
@@ -43,11 +53,59 @@ export interface CompareRow {
 /** The game search text, kept in the address so Back and reload keep it. */
 const readQuery = anyText("");
 
-const TOGGLE =
-	"h-9 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
-const TOGGLE_ON = "bg-foreground text-background";
-const TOGGLE_OFF =
-	"text-muted-foreground hover:bg-subtle hover:text-foreground";
+/** The table; below `md` only the column of the plan at `active` shows. */
+function PlanTable({
+	active,
+	plans,
+	rows,
+}: {
+	active: number;
+	plans: ComparePlan[];
+	rows: CompareRow[];
+}) {
+	const hiddenOnPhone = (index: number) => index !== active && "max-md:hidden";
+	return (
+		<Table className="lg:table-fixed" striped>
+			<TableHeader>
+				<TableRow>
+					<TableHead className="w-[45%] text-muted-foreground md:w-auto lg:w-56">
+						Plan
+					</TableHead>
+					{plans.map((plan, index) => (
+						<TableHead
+							className={cn(
+								"py-4 font-[450] text-foreground text-lg tracking-[-0.03em]",
+								hiddenOnPhone(index)
+							)}
+							key={plan.id}
+						>
+							{plan.name}
+						</TableHead>
+					))}
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				{rows.map((row) => (
+					<TableRow key={row.key}>
+						<TableCell className="whitespace-normal">{row.label}</TableCell>
+						{row.cells.map((cell, index) => (
+							<TableCell
+								className={cn(
+									"whitespace-normal",
+									row.numeric && "tabular-nums",
+									hiddenOnPhone(index)
+								)}
+								key={plans[index]?.id ?? index}
+							>
+								{cell}
+							</TableCell>
+						))}
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
+	);
+}
 
 /**
  * Every plan side by side. From `md` up all plan columns share the width and
@@ -70,17 +128,16 @@ export function ComparePlansTable({
 		readTableSize,
 		DEFAULT_TABLE_SIZE
 	);
-	const active = Math.max(
-		0,
-		plans.findIndex((plan) => planSizeSlug(plan) === picked)
-	);
+	const sizes = plans.map(planSizeSlug);
+	const size = sizes.includes(picked) ? picked : (sizes[0] ?? picked);
+	const slide = useTabSlide<string>({ onTab: setPicked, tab: size });
+	const { to } = slide;
 	const onPick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
-			setPicked(event.currentTarget.dataset.size ?? DEFAULT_TABLE_SIZE);
+			to(event.currentTarget.dataset.tab ?? DEFAULT_TABLE_SIZE);
 		},
-		[setPicked]
+		[to]
 	);
-	const hiddenOnPhone = (index: number) => index !== active && "max-md:hidden";
 	const [query, setQuery] = useUrlParam("table-search", readQuery, "");
 	const gameRows = rows.filter((row) => row.search !== undefined).length;
 	const shown = useMemo(
@@ -103,60 +160,34 @@ export function ComparePlansTable({
 					value={query}
 				/>
 			) : null}
-			<fieldset className="mb-4 flex flex-wrap gap-1.5 md:hidden">
+			<fieldset className="mb-4 md:hidden">
 				<legend className="sr-only">Plan to show</legend>
-				{plans.map((plan, index) => (
-					<button
-						aria-pressed={index === active}
-						className={cn(TOGGLE, index === active ? TOGGLE_ON : TOGGLE_OFF)}
-						data-size={planSizeSlug(plan)}
-						key={plan.id}
-						onClick={onPick}
-						type="button"
-					>
-						{plan.name}
-					</button>
-				))}
-			</fieldset>
-			<Table className="lg:table-fixed" striped>
-				<TableHeader>
-					<TableRow>
-						<TableHead className="w-[45%] text-muted-foreground md:w-auto lg:w-56">
-							Plan
-						</TableHead>
-						{plans.map((plan, index) => (
-							<TableHead
-								className={cn(
-									"py-4 font-[450] text-foreground text-lg tracking-[-0.03em]",
-									hiddenOnPhone(index)
-								)}
-								key={plan.id}
-							>
-								{plan.name}
-							</TableHead>
-						))}
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{shown.map((row) => (
-						<TableRow key={row.key}>
-							<TableCell className="whitespace-normal">{row.label}</TableCell>
-							{row.cells.map((cell, index) => (
-								<TableCell
-									className={cn(
-										"whitespace-normal",
-										row.numeric && "tabular-nums",
-										hiddenOnPhone(index)
-									)}
-									key={plans[index]?.id ?? index}
-								>
-									{cell}
-								</TableCell>
-							))}
-						</TableRow>
+				<div className={cn(PILL_BAR, "flex flex-wrap gap-1.5")}>
+					{plans.map((plan, index) => (
+						<button
+							aria-pressed={sizes[index] === size}
+							className={cn(PILL, sizes[index] === size ? PILL_ON : PILL_OFF)}
+							data-tab={sizes[index]}
+							key={plan.id}
+							onClick={onPick}
+							type="button"
+						>
+							{plan.name}
+						</button>
 					))}
-				</TableBody>
-			</Table>
+					<SlideMark className={PILL_MARK} ref={slide.mark} />
+				</div>
+			</fieldset>
+			{/* The pills stay on screen above the plan that comes in. */}
+			<SlideFrame className="scroll-mt-28" ref={slide.frame}>
+				{sizes.map((each, index) =>
+					slide.shows(each) ? (
+						<div data-pane={each} key={each}>
+							<PlanTable active={index} plans={plans} rows={shown} />
+						</div>
+					) : null
+				)}
+			</SlideFrame>
 			{gameRows && !gamesShown ? (
 				<NoGameMatch className="mt-3" onClear={clearQuery} />
 			) : null}

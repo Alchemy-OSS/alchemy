@@ -87,7 +87,7 @@ async function expectPricingPicks(page: Page) {
 		await expect(
 			page
 				.getByRole("group", { name: "Plan to show" })
-				.locator('[data-size="extra-large"]')
+				.locator('[data-tab="extra-large"]')
 		).toHaveAttribute("aria-pressed", "true");
 	}
 }
@@ -113,7 +113,7 @@ async function pickPricing(page: Page) {
 	if (isPhone()) {
 		await page
 			.getByRole("group", { name: "Plan to show" })
-			.locator('[data-size="extra-large"]')
+			.locator('[data-tab="extra-large"]')
 			.click();
 		await expect(page).toHaveURL(/table-size=extra-large/);
 	}
@@ -203,7 +203,7 @@ test("a shared pricing link opens with its choices; bad values fall back", async
 		await expect(
 			page
 				.getByRole("group", { name: "Plan to show" })
-				.locator('[data-size="small"]')
+				.locator('[data-tab="small"]')
 		).toHaveAttribute("aria-pressed", "true");
 	}
 });

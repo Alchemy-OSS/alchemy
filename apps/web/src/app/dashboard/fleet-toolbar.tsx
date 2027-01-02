@@ -12,6 +12,12 @@ import {
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
 import { Input } from "@alchemy/ui/components/input";
+import {
+	BAR,
+	CHIP_MARK,
+	SlideChip,
+	SlideMark,
+} from "@alchemy/ui/components/tab-slide";
 import { cn } from "@alchemy/ui/lib/utils";
 import {
 	AlignJustify,
@@ -67,15 +73,8 @@ function StatusChip({
 	count: number;
 	onSelect: (value: StatusFilter) => void;
 }) {
-	const onClick = useCallback(() => onSelect(value), [onSelect, value]);
 	return (
-		<Button
-			aria-pressed={active}
-			className="shrink-0"
-			onClick={onClick}
-			size="sm"
-			variant={active ? "secondary" : "ghost"}
-		>
+		<SlideChip active={active} onSelect={onSelect} tab={value}>
 			{STATUS_FILTER_LABELS[value]}
 			<span
 				className={cn(
@@ -87,7 +86,7 @@ function StatusChip({
 			>
 				{count}
 			</span>
-		</Button>
+		</SlideChip>
 	);
 }
 
@@ -240,6 +239,7 @@ export function FleetToolbar({
 	onGroup,
 	onView,
 	groupFilter,
+	statusMark,
 }: {
 	filters: DashboardFilters;
 	counts: Record<StatusFilter, number>;
@@ -252,6 +252,8 @@ export function FleetToolbar({
 	onView: (view: DashboardViewMode) => void;
 	/** The server group filter menu, shown before sorting. */
 	groupFilter?: ReactNode;
+	/** The mark of the open status while it slides; none in the skeleton. */
+	statusMark: RefObject<HTMLSpanElement | null> | undefined;
 }) {
 	return (
 		<div className="flex flex-col gap-2">
@@ -295,17 +297,25 @@ export function FleetToolbar({
 					))}
 				</fieldset>
 			</div>
-			<fieldset className="-mx-4 flex min-w-0 gap-0.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+			<fieldset className="-mx-4 min-w-0 sm:mx-0">
 				<legend className="sr-only">Status</legend>
-				{STATUS_FILTERS.map((value) => (
-					<StatusChip
-						active={filters.status === value}
-						count={counts[value]}
-						key={value}
-						onSelect={onStatus}
-						value={value}
-					/>
-				))}
+				<div
+					className={cn(
+						BAR,
+						"flex gap-0.5 overflow-x-auto px-4 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden"
+					)}
+				>
+					{STATUS_FILTERS.map((value) => (
+						<StatusChip
+							active={filters.status === value}
+							count={counts[value]}
+							key={value}
+							onSelect={onStatus}
+							value={value}
+						/>
+					))}
+					<SlideMark className={CHIP_MARK} ref={statusMark} />
+				</div>
 			</fieldset>
 		</div>
 	);

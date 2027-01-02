@@ -4,6 +4,8 @@ import type { GameId } from "@alchemy/shared/games";
 import { OFFERED_GAMES, type OfferedGame } from "@alchemy/shared/offered-games";
 import { getPlan, type Plan } from "@alchemy/shared/plans";
 import { withArticle } from "@alchemy/shared/words";
+import { BAR, SlideFrame, SlideMark } from "@alchemy/ui/components/tab-slide";
+import { useTabSlide } from "@alchemy/ui/hooks/use-tab-slide";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Check } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -74,19 +76,20 @@ function heroParts(game: OfferedGame, plan: Plan | undefined): HeroParts {
 	};
 }
 
-function useGamePick() {
-	const [gameId, setGameId] = useState(
-		OFFERED_GAMES[0]?.id ?? "minecraft-java"
+const FIRST_GAME = OFFERED_GAMES[0]?.id ?? "minecraft-java";
+
+/** Hands the game of the button that was clicked to `pick`. */
+function useGameClick(pick: (id: GameId) => void) {
+	return useCallback(
+		(event: React.MouseEvent<HTMLButtonElement>) => {
+			const next = event.currentTarget.value;
+			const match = OFFERED_GAMES.find((g) => g.id === next);
+			if (match) {
+				pick(match.id);
+			}
+		},
+		[pick]
 	);
-	const game = OFFERED_GAMES.find((g) => g.id === gameId) ?? OFFERED_GAMES[0];
-	const onPick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-		const next = event.currentTarget.value;
-		const match = OFFERED_GAMES.find((g) => g.id === next);
-		if (match) {
-			setGameId(match.id);
-		}
-	}, []);
-	return { game, onPick };
 }
 
 /**
@@ -110,7 +113,9 @@ export function HeroDeploy({
 	/** Headline and calls to action. */
 	children: React.ReactNode;
 }) {
-	const { game, onPick } = useGamePick();
+	const [gameId, setGameId] = useState<GameId>(FIRST_GAME);
+	const onPick = useGameClick(setGameId);
+	const game = OFFERED_GAMES.find((g) => g.id === gameId);
 	if (!game) {
 		return null;
 	}
@@ -236,57 +241,17 @@ function GameStrip({
 	);
 }
 
-/**
- * What one click creates, step by step, for a game picked in its header.
- * Used by the "One click builds the whole server" section.
- */
-export function DeploySteps() {
-	const { game, onPick } = useGamePick();
-	const loaded = useAfterLoad();
-	if (!game) {
-		return null;
-	}
-	const games = loaded ? OFFERED_GAMES : OFFERED_GAMES.slice(0, FIRST_GAMES);
+/** The steps of a deploy of `game`, and the plan they run on. */
+function GameSteps({ game }: { game: OfferedGame }) {
 	const plan = getPlan(game.recommendedPlan);
-	const steps = deploySteps(game, plan);
-
 	return (
-		<section
-			aria-label={`Example: deploying ${withArticle(game.name)} server`}
-			className="min-w-0 rounded-2xl bg-card"
-		>
-			<div className="flex h-14 items-center justify-between gap-4 px-5 text-sm sm:px-6">
-				<span className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-2.5 sm:max-w-none">
-					<GameIcon className="size-6" gameId={game.id} />
-					<span className="truncate font-medium">{game.name}</span>
-				</span>
-				{/* Twelve games do not fit a phone: the row scrolls sideways there, fading at its end. */}
-				<span className="-mr-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_80%,transparent)]">
-					{games.map((g) => (
-						<button
-							aria-label={`Show ${g.name}`}
-							aria-pressed={g.id === game.id}
-							className={cn(
-								"grid size-8 shrink-0 place-items-center rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-ring",
-								g.id === game.id
-									? "bg-background"
-									: "opacity-60 hover:opacity-100"
-							)}
-							key={g.id}
-							onClick={onPick}
-							type="button"
-							value={g.id}
-						>
-							<GameIcon className="size-5" gameId={g.id} />
-						</button>
-					))}
-				</span>
-			</div>
-			<ol className="px-5 py-2 sm:px-6" key={game.id}>
-				{steps.map((step, i) => (
+		<>
+			<ol className="px-5 py-2 sm:px-6">
+				{deploySteps(game, plan).map((step, i) => (
 					<li
-						// Phones put the detail on a line of its own, so it is never cut off.
-						className="motion-safe:fade-in motion-safe:slide-in-from-bottom-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3.5 text-sm motion-safe:animate-in motion-safe:duration-500 sm:flex sm:gap-4"
+						// Phones put the detail on a line of its own, so it is never cut
+						// off. They slide from game to game, so the steps stand still.
+						className="md:motion-safe:fade-in md:motion-safe:slide-in-from-bottom-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3.5 text-sm sm:flex sm:gap-4 md:motion-safe:animate-in md:motion-safe:duration-500"
 						key={step.label}
 						style={{
 							animationDelay: `${i * STEP_MS}ms`,
@@ -315,6 +280,74 @@ export function DeploySteps() {
 					Players can join
 				</span>
 			</div>
+		</>
+	);
+}
+
+/**
+ * What one click creates, step by step, for a game picked in its header.
+ * Used by the "One click builds the whole server" section.
+ */
+export function DeploySteps() {
+	const [gameId, setGameId] = useState<GameId>(FIRST_GAME);
+	const slide = useTabSlide({ onTab: setGameId, tab: gameId });
+	const onPick = useGameClick(slide.to);
+	const loaded = useAfterLoad();
+	const game = OFFERED_GAMES.find((g) => g.id === gameId);
+	if (!game) {
+		return null;
+	}
+	const games = loaded ? OFFERED_GAMES : OFFERED_GAMES.slice(0, FIRST_GAMES);
+
+	return (
+		<section
+			aria-label={`Example: deploying ${withArticle(game.name)} server`}
+			className="min-w-0 rounded-2xl bg-card"
+		>
+			<div className="flex h-14 items-center justify-between gap-4 px-5 text-sm sm:px-6">
+				<span className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-2.5 sm:max-w-none">
+					<GameIcon className="size-6" gameId={game.id} />
+					<span className="truncate font-medium">{game.name}</span>
+				</span>
+				{/* Twelve games do not fit a phone: the row scrolls sideways there, fading at its end. */}
+				<span
+					className={cn(
+						BAR,
+						"-mr-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_80%,transparent)]"
+					)}
+				>
+					{games.map((g) => (
+						<button
+							aria-label={`Show ${g.name}`}
+							aria-pressed={g.id === game.id}
+							className={cn(
+								"grid size-8 shrink-0 place-items-center rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-ring max-md:transition-none",
+								g.id === game.id
+									? "bg-background in-data-sliding:bg-transparent dark:bg-foreground/15 dark:in-data-sliding:bg-transparent"
+									: "opacity-60 hover:opacity-100"
+							)}
+							data-tab={g.id}
+							key={g.id}
+							onClick={onPick}
+							type="button"
+							value={g.id}
+						>
+							<GameIcon className="size-5" gameId={g.id} />
+						</button>
+					))}
+					<SlideMark
+						className="top-1 h-8 rounded-full bg-background dark:bg-foreground/15"
+						ref={slide.mark}
+					/>
+				</span>
+			</div>
+			<SlideFrame gutter="none" ref={slide.frame}>
+				{OFFERED_GAMES.filter((g) => slide.shows(g.id)).map((g) => (
+					<div data-pane={g.id} key={g.id}>
+						<GameSteps game={g} />
+					</div>
+				))}
+			</SlideFrame>
 		</section>
 	);
 }

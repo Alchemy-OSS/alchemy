@@ -4,6 +4,14 @@ import type { GameId } from "@alchemy/shared/games";
 import { searchItems } from "@alchemy/shared/word-search";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
+import {
+	BAR,
+	CHIP_MARK,
+	SlideChip,
+	SlideFrame,
+	SlideMark,
+} from "@alchemy/ui/components/tab-slide";
+import { useTabSlide } from "@alchemy/ui/hooks/use-tab-slide";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Search } from "lucide-react";
 import Link from "next/link";
@@ -33,43 +41,20 @@ type GenreFilter = GameGenreId | "all";
 /** The search text, kept in the address so Back and reload keep it. */
 const readQuery = anyText("");
 
+const GENRES: readonly { id: GenreFilter; label: string }[] = [
+	{ id: "all", label: "All" },
+	...GAME_GENRES,
+];
+
 /** The genre chip lives in the address (`?genre=survival`) for Back and reload. */
 const readGenre = oneOf<GenreFilter>(
-	["all", ...GAME_GENRES.map((genre) => genre.id)],
+	GENRES.map((genre) => genre.id),
 	"all"
 );
 
 const GENRE_LABEL = new Map<GameGenreId, string>(
 	GAME_GENRES.map((genre) => [genre.id, genre.label])
 );
-
-function GenreChip({
-	active,
-	count,
-	label,
-	onSelect,
-	value,
-}: {
-	active: boolean;
-	count: number;
-	label: string;
-	onSelect: (value: GenreFilter) => void;
-	value: GenreFilter;
-}) {
-	const onClick = useCallback(() => onSelect(value), [onSelect, value]);
-	return (
-		<Button
-			aria-pressed={active}
-			className="shrink-0"
-			onClick={onClick}
-			size="sm"
-			variant={active ? "secondary" : "ghost"}
-		>
-			{label}
-			<span className="text-muted-foreground tabular-nums">{count}</span>
-		</Button>
-	);
-}
 
 /**
  * Each card wears its game's colours (`data-game-card` scopes the theme's
@@ -119,10 +104,10 @@ export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 		() => searchItems(items, query, (item) => item.search),
 		[items, query]
 	);
-	const shown =
-		genre === "all"
-			? matching
-			: matching.filter((item) => item.genre === genre);
+	const slide = useTabSlide({ onTab: setGenre, tab: genre });
+	const ofGenre = (id: GenreFilter) =>
+		id === "all" ? matching : matching.filter((item) => item.genre === id);
+	const shown = ofGenre(genre).length;
 
 	const onQuery = useCallback(
 		(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
@@ -149,46 +134,57 @@ export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 					/>
 				</div>
 				{/* One row: on a phone it scrolls sideways instead of wrapping. */}
-				<fieldset className="-mx-4 flex min-w-0 gap-1 overflow-x-auto border-0 px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:px-0">
+				<fieldset className="-mx-4 min-w-0 border-0 sm:-mx-6 md:mx-0">
 					<legend className="sr-only">Filter by genre</legend>
-					<GenreChip
-						active={genre === "all"}
-						count={matching.length}
-						label="All"
-						onSelect={setGenre}
-						value="all"
-					/>
-					{GAME_GENRES.map((option) => (
-						<GenreChip
-							active={genre === option.id}
-							count={matching.filter((item) => item.genre === option.id).length}
-							key={option.id}
-							label={option.label}
-							onSelect={setGenre}
-							value={option.id}
-						/>
-					))}
+					<div
+						className={cn(
+							BAR,
+							"flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 md:flex-wrap md:px-0"
+						)}
+					>
+						{GENRES.map((option) => (
+							<SlideChip
+								active={genre === option.id}
+								key={option.id}
+								onSelect={slide.to}
+								tab={option.id}
+							>
+								{option.label}
+								<span className="text-muted-foreground tabular-nums">
+									{ofGenre(option.id).length}
+								</span>
+							</SlideChip>
+						))}
+						<SlideMark className={CHIP_MARK} ref={slide.mark} />
+					</div>
 				</fieldset>
 			</div>
 
 			<p aria-live="polite" className="mt-6 text-muted-foreground text-sm">
-				{shown.length === 1 ? "1 game" : `${shown.length} games`}
+				{shown === 1 ? "1 game" : `${shown} games`}
 			</p>
 
-			{shown.length ? (
-				<ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-					{shown.map((item) => (
-						<GameCard item={item} key={item.id} />
-					))}
-				</ul>
-			) : (
-				<div className="mt-3 flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-14 text-center">
-					<p className="font-medium">No game matches your search</p>
-					<Button onClick={onClear} size="sm" variant="secondary">
-						Show all games
-					</Button>
-				</div>
-			)}
+			{/* The search, the chips and the count stay on screen above a new list. */}
+			<SlideFrame className="mt-3 scroll-mt-40" ref={slide.frame}>
+				{GENRES.filter(({ id }) => slide.shows(id)).map(({ id }) => (
+					<div data-pane={id} key={id}>
+						{ofGenre(id).length ? (
+							<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+								{ofGenre(id).map((item) => (
+									<GameCard item={item} key={item.id} />
+								))}
+							</ul>
+						) : (
+							<div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-14 text-center">
+								<p className="font-medium">No game matches your search</p>
+								<Button onClick={onClear} size="sm" variant="secondary">
+									Show all games
+								</Button>
+							</div>
+						)}
+					</div>
+				))}
+			</SlideFrame>
 		</div>
 	);
 }

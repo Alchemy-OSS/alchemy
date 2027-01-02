@@ -24,6 +24,7 @@ import {
 	Tabs,
 	TabsContent,
 	TabsList,
+	TabsPanels,
 	TabsTrigger,
 } from "@alchemy/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
@@ -135,7 +136,8 @@ function ListPanel({
 }: {
 	list: PlayerList;
 	query: string;
-	addRef: React.RefObject<HTMLInputElement | null>;
+	/** Of the open list: a key on the page puts the cursor in its field. */
+	addRef: React.RefObject<HTMLInputElement | null> | undefined;
 }) {
 	const { server } = usePanel();
 	const { gameId } = server;
@@ -355,11 +357,17 @@ export function PlayerLists({
 						</TabsTrigger>
 					))}
 				</TabsList>
-				{lists.map((list) => (
-					<TabsContent key={list.key} value={list.key}>
-						<ListPanel addRef={addRef} list={list} query={query} />
-					</TabsContent>
-				))}
+				<TabsPanels>
+					{lists.map((list) => (
+						<TabsContent key={list.key} value={list.key}>
+							<ListPanel
+								addRef={list.key === open ? addRef : undefined}
+								list={list}
+								query={query}
+							/>
+						</TabsContent>
+					))}
+				</TabsPanels>
 			</Tabs>
 		);
 	}

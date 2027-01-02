@@ -15,8 +15,15 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { Input } from "@alchemy/ui/components/input";
-import { Tabs, TabsList, TabsTrigger } from "@alchemy/ui/components/tabs";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsPanels,
+	TabsTrigger,
+} from "@alchemy/ui/components/tabs";
+import { onPhone } from "@alchemy/ui/lib/touch";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	ChevronLeft,
 	ChevronRight,
@@ -25,7 +32,13 @@ import {
 	PackageOpen,
 	Search,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import {
+	type RefObject,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
@@ -45,6 +58,7 @@ import { useUrlParam } from "@/lib/use-url-param";
 
 import { usePanel } from "../panel-context";
 import { ModpackInstallDialog } from "./modpack-install-dialog";
+import { useSearchPage } from "./modrinth-browse";
 import { SAMPLE_MODPACK_HITS } from "./skeleton-samples";
 
 const PAGE_SIZE = 12;
@@ -137,6 +151,125 @@ function PackCard({
 	);
 }
 
+/** One page of packs of one source. */
+function searchOptions(
+	serverId: string,
+	search: { offset: number; query: string; source: ModpackSource }
+) {
+	return queryOptions({
+		queryFn: () =>
+			api.modpacks.search(serverId, { ...search, limit: PAGE_SIZE }),
+		queryKey: panelKeys.modpackSearch(serverId, search),
+		retry: (count, error) => !isMissing(error) && count < 2,
+		staleTime: 5 * 60_000,
+	});
+}
+
+/** Older APIs have no modpack search. */
+function isMissing(error: unknown): boolean {
+	return error instanceof ApiRequestError && error.status === 404;
+}
+
+type Results = Awaited<ReturnType<typeof api.modpacks.search>>;
+
+/** What one source found, page by page. */
+function SourcePacks({
+	last,
+	onInstall,
+	query,
+	source,
+}: {
+	/** The results shown last, of any source. */
+	last: RefObject<Results | undefined>;
+	onInstall: (hit: ModpackHit) => void;
+	query: string;
+	source: ModpackSource;
+}) {
+	const { server, game } = usePanel();
+	const current = currentModpack(game, server.variables);
+	const { next, offset, prev } = useSearchPage(query, "", PAGE_SIZE);
+	const { data, error, isError, isFetching } = useQuery({
+		...searchOptions(server.id, { offset, query, source }),
+		// A wide screen keeps the old results until the new ones are there. On a
+		// phone this pane can slide in next to another source, so it waits.
+		placeholderData: (previous: Results | undefined) =>
+			previous ?? (last.current && !onPhone() ? last.current : undefined),
+	});
+	useEffect(() => {
+		last.current = data;
+	}, [data, last]);
+	const total = data?.totalHits ?? 0;
+	const page = Math.floor(offset / PAGE_SIZE) + 1;
+	const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+	return (
+		<>
+			{isError ? (
+				<p className="text-muted-foreground text-sm">
+					Search failed: {errorMessage(error)}
+				</p>
+			) : (
+				<SkeletonOf
+					data={data?.hits}
+					id="panel-modpacks"
+					label="Loading modpacks"
+					sample={SAMPLE_MODPACK_HITS}
+				>
+					{(hits) =>
+						hits.length === 0 ? (
+							<p className="py-8 text-center text-muted-foreground text-sm">
+								No modpacks match{query ? ` "${query}"` : ""}.
+							</p>
+						) : (
+							<ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+								{hits.map((hit) => (
+									<PackCard
+										current={
+											current?.source === hit.source &&
+											(current.packId === hit.packId ||
+												current.packId === hit.slug)
+										}
+										hit={hit}
+										key={`${hit.source}:${hit.packId}`}
+										onInstall={onInstall}
+									/>
+								))}
+							</ul>
+						)
+					}
+				</SkeletonOf>
+			)}
+			{total > PAGE_SIZE ? (
+				<div className="flex items-center justify-between text-muted-foreground text-xs">
+					<span>
+						{formatCount(total)} packs · page {page} of {pages}
+					</span>
+					<div className="flex gap-1">
+						<Button
+							aria-label="Previous page"
+							disabled={offset === 0 || isFetching}
+							onClick={prev}
+							size="icon-sm"
+							variant="outline"
+						>
+							<ChevronLeft />
+						</Button>
+						<Button
+							aria-label="Next page"
+							disabled={page >= pages || isFetching}
+							onClick={next}
+							size="icon-sm"
+							variant="outline"
+						>
+							<ChevronRight />
+						</Button>
+					</div>
+				</div>
+			) : null}
+		</>
+	);
+}
+
 /** One-click modpacks (v4 F6): Modrinth, FTB and CurseForge (when configured). */
 export function ModpacksSection() {
 	const { server, game, can } = usePanel();
@@ -149,93 +282,39 @@ export function ModpacksSection() {
 	);
 	const source = sources.includes(picked) ? picked : "modrinth";
 	const [text, setText] = useState("");
-	const [offset, setOffset] = useState(0);
 	const [installing, setInstalling] = useState<ModpackHit | null>(null);
 	const query = useDebounced(text.trim(), DEBOUNCE_MS);
 	const current = currentModpack(game, server.variables);
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: a new query or source starts at page 1.
-	useEffect(() => {
-		setOffset(0);
-	}, [query, source]);
-
-	const search = useQuery({
-		placeholderData: keepPreviousData,
-		queryFn: () =>
-			api.modpacks.search(server.id, {
-				limit: PAGE_SIZE,
-				offset,
-				query,
-				source,
-			}),
-		queryKey: panelKeys.modpackSearch(server.id, { offset, query, source }),
-		retry: (count, error) =>
-			!(error instanceof ApiRequestError && error.status === 404) && count < 2,
-		staleTime: 5 * 60_000,
-	});
+	const last = useRef<Results>(undefined);
+	const queryClient = useQueryClient();
+	// The same request as the open pane's first page, so it is sent once.
+	const first = useQuery(
+		searchOptions(server.id, { offset: 0, query, source })
+	);
 
 	const onSource = useCallback(
-		(value: unknown) => setSource(readSource(String(value))),
+		(value: string) => setSource(readSource(value)),
 		[setSource]
+	);
+	const onLand = useCallback(
+		(neighbours: string[]) => {
+			for (const each of neighbours.map(readSource)) {
+				queryClient.prefetchQuery(
+					searchOptions(server.id, { offset: 0, query, source: each })
+				);
+			}
+		},
+		[query, queryClient, server.id]
 	);
 	const onText = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) => setText(event.target.value),
 		[]
 	);
-	const prev = useCallback(
-		() => setOffset((value) => Math.max(0, value - PAGE_SIZE)),
-		[]
-	);
-	const next = useCallback(() => setOffset((value) => value + PAGE_SIZE), []);
 	const closeInstall = useCallback(() => setInstalling(null), []);
 
-	// Older APIs have no modpack search: keep the variables card only.
-	if (search.error instanceof ApiRequestError && search.error.status === 404) {
+	// No modpack search: keep the variables card only.
+	if (isMissing(first.error)) {
 		return null;
-	}
-	const total = search.data?.totalHits ?? 0;
-	const page = Math.floor(offset / PAGE_SIZE) + 1;
-	const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
-	let body: React.ReactNode;
-	if (search.isError) {
-		body = (
-			<p className="text-muted-foreground text-sm">
-				Search failed: {errorMessage(search.error)}
-			</p>
-		);
-	} else {
-		body = (
-			<SkeletonOf
-				data={search.data?.hits}
-				id="panel-modpacks"
-				label="Loading modpacks"
-				sample={SAMPLE_MODPACK_HITS}
-			>
-				{(hits) =>
-					hits.length === 0 ? (
-						<p className="py-8 text-center text-muted-foreground text-sm">
-							No modpacks match{query ? ` "${query}"` : ""}.
-						</p>
-					) : (
-						<ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-							{hits.map((hit) => (
-								<PackCard
-									current={
-										current?.source === hit.source &&
-										(current.packId === hit.packId ||
-											current.packId === hit.slug)
-									}
-									hit={hit}
-									key={`${hit.source}:${hit.packId}`}
-									onInstall={setInstalling}
-								/>
-							))}
-						</ul>
-					)
-				}
-			</SkeletonOf>
-		);
 	}
 
 	return (
@@ -249,7 +328,12 @@ export function ModpacksSection() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid grid-cols-1 gap-4 py-4">
-				<Tabs onValueChange={onSource} value={source}>
+				<Tabs
+					className="gap-4"
+					onLand={onLand}
+					onValueChange={onSource}
+					value={source}
+				>
 					<TabsList aria-label="Modpack source">
 						{sources.map((item) => (
 							<TabsTrigger key={item} value={item}>
@@ -257,47 +341,36 @@ export function ModpacksSection() {
 							</TabsTrigger>
 						))}
 					</TabsList>
-				</Tabs>
-				<div className="relative">
-					<Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-					<Input
-						aria-label="Search modpacks"
-						className="pl-8"
-						maxLength={100}
-						onChange={onText}
-						placeholder={`Search ${MODPACK_SOURCE_LABELS[source]} modpacks…`}
-						type="search"
-						value={text}
-					/>
-				</div>
-				{body}
-				{total > PAGE_SIZE ? (
-					<div className="flex items-center justify-between text-muted-foreground text-xs">
-						<span>
-							{formatCount(total)} packs · page {page} of {pages}
-						</span>
-						<div className="flex gap-1">
-							<Button
-								aria-label="Previous page"
-								disabled={offset === 0 || search.isFetching}
-								onClick={prev}
-								size="icon-sm"
-								variant="outline"
-							>
-								<ChevronLeft />
-							</Button>
-							<Button
-								aria-label="Next page"
-								disabled={page >= pages || search.isFetching}
-								onClick={next}
-								size="icon-sm"
-								variant="outline"
-							>
-								<ChevronRight />
-							</Button>
-						</div>
+					<div className="relative">
+						<Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+						<Input
+							aria-label="Search modpacks"
+							className="pl-8"
+							maxLength={100}
+							onChange={onText}
+							placeholder={`Search ${MODPACK_SOURCE_LABELS[source]} modpacks…`}
+							type="search"
+							value={text}
+						/>
 					</div>
-				) : null}
+					{/* The sources and the search stay on screen above a new list. */}
+					<TabsPanels className="scroll-mt-28">
+						{sources.map((item) => (
+							<TabsContent
+								className="grid grid-cols-1 gap-4"
+								key={item}
+								value={item}
+							>
+								<SourcePacks
+									last={last}
+									onInstall={setInstalling}
+									query={query}
+									source={item}
+								/>
+							</TabsContent>
+						))}
+					</TabsPanels>
+				</Tabs>
 				{can("power") ? null : (
 					<p className="text-muted-foreground text-xs">
 						Installing a modpack restarts the server and needs the Power

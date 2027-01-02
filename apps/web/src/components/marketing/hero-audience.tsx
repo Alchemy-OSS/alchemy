@@ -1,6 +1,8 @@
 "use client";
 
 import { buttonVariants } from "@alchemy/ui/components/button";
+import { BAR, SlideFrame, SlideMark } from "@alchemy/ui/components/tab-slide";
+import { useTabSlide } from "@alchemy/ui/hooks/use-tab-slide";
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 import {
@@ -57,6 +59,8 @@ export function HeroAudience({
 	);
 	const [copied, setCopied] = useState(false);
 	const tablist = useRef<HTMLDivElement>(null);
+	const slide = useTabSlide({ onTab: setAudience, tab: audience });
+	const { to } = slide;
 
 	// A link to /#for-agents opens on the agent tab. The hash becomes
 	// `?for=agents`, so picking "For humans" later is not undone by a reload.
@@ -79,9 +83,9 @@ export function HeroAudience({
 
 	const onTabClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
-			setAudience(readAudience(event.currentTarget.dataset.audience ?? null));
+			to(readAudience(event.currentTarget.dataset.audience ?? null));
 		},
-		[setAudience]
+		[to]
 	);
 
 	// Arrow keys move between the two tabs, as in any tab list.
@@ -92,12 +96,12 @@ export function HeroAudience({
 			}
 			event.preventDefault();
 			const next = audience === "humans" ? "agents" : "humans";
-			setAudience(next);
+			to(next);
 			tablist.current
 				?.querySelector<HTMLButtonElement>(`[data-audience="${next}"]`)
 				?.focus();
 		},
-		[audience, setAudience]
+		[audience, to]
 	);
 
 	const copy = useCallback(async () => {
@@ -114,7 +118,7 @@ export function HeroAudience({
 		<div className="mt-8">
 			<div
 				aria-label="Who is setting up"
-				className="inline-flex rounded-full bg-secondary p-1"
+				className={cn(BAR, "inline-flex rounded-full bg-secondary p-1")}
 				onKeyDown={onKeyDown}
 				ref={tablist}
 				role="tablist"
@@ -124,12 +128,13 @@ export function HeroAudience({
 						aria-controls={`hero-${tab.id}`}
 						aria-selected={audience === tab.id}
 						className={cn(
-							"h-8 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+							"h-8 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring max-md:transition-none",
 							audience === tab.id
-								? "bg-background font-medium text-foreground shadow-xs"
+								? "bg-background font-medium text-foreground shadow-xs in-data-sliding:bg-transparent in-data-sliding:shadow-none dark:bg-foreground/15 dark:in-data-sliding:bg-transparent"
 								: "text-muted-foreground hover:text-foreground"
 						)}
 						data-audience={tab.id}
+						data-tab={tab.id}
 						id={`hero-tab-${tab.id}`}
 						key={tab.id}
 						onClick={onTabClick}
@@ -140,6 +145,10 @@ export function HeroAudience({
 						{tab.label}
 					</button>
 				))}
+				<SlideMark
+					className="top-1 h-8 rounded-full bg-background shadow-xs dark:bg-foreground/15"
+					ref={slide.mark}
+				/>
 			</div>
 
 			{/*
@@ -147,13 +156,15 @@ export function HeroAudience({
 			 * its height (and its centred headline stays put) when switching.
 			 * On phones the hidden panel takes no space.
 			 */}
-			<div className="mt-4 md:grid">
+			<SlideFrame className="mt-4" ref={slide.frame} track="md:grid">
 				<div
 					aria-labelledby="hero-tab-humans"
 					className={cn(
 						"md:[grid-area:1/1]",
-						audience !== "humans" && "max-md:hidden md:invisible"
+						audience !== "humans" && "md:invisible",
+						!slide.shows("humans") && "max-md:hidden"
 					)}
+					data-pane="humans"
 					id="hero-humans"
 					inert={audience !== "humans"}
 					role="tabpanel"
@@ -165,8 +176,10 @@ export function HeroAudience({
 					aria-labelledby="hero-tab-agents"
 					className={cn(
 						"max-w-md md:[grid-area:1/1]",
-						audience !== "agents" && "max-md:hidden md:invisible"
+						audience !== "agents" && "md:invisible",
+						!slide.shows("agents") && "max-md:hidden"
 					)}
+					data-pane="agents"
 					id="hero-agents"
 					inert={audience !== "agents"}
 					role="tabpanel"
@@ -209,7 +222,7 @@ export function HeroAudience({
 						))}
 					</ul>
 				</div>
-			</div>
+			</SlideFrame>
 		</div>
 	);
 }

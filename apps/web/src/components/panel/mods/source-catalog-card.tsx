@@ -11,6 +11,15 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { Input } from "@alchemy/ui/components/input";
+import {
+	BAR,
+	CHIP_MARK,
+	SlideChip,
+	SlideFrame,
+	SlideMark,
+} from "@alchemy/ui/components/tab-slide";
+import { useTabSlide } from "@alchemy/ui/hooks/use-tab-slide";
+import { cn } from "@alchemy/ui/lib/utils";
 import { ExternalLink, Loader2, Search, Trash2 } from "lucide-react";
 import { type ChangeEvent, useCallback, useMemo } from "react";
 
@@ -120,32 +129,6 @@ function CatalogRow({
 	);
 }
 
-function FilterChip({
-	active,
-	count,
-	filter,
-	onSelect,
-}: {
-	active: boolean;
-	count: number;
-	filter: CatalogFilter;
-	onSelect: (filter: CatalogFilter) => void;
-}) {
-	const onClick = useCallback(() => onSelect(filter), [filter, onSelect]);
-	return (
-		<Button
-			aria-pressed={active}
-			className="shrink-0"
-			onClick={onClick}
-			size="sm"
-			variant={active ? "secondary" : "ghost"}
-		>
-			{CATALOG_FILTER_LABELS[filter]}
-			<span className="text-muted-foreground tabular-nums">{count}</span>
-		</Button>
-	);
-}
-
 /**
  * The pinned one-click list of the Source games, with a search box and kind
  * chips that live in the address (Back and a reload keep them).
@@ -169,10 +152,9 @@ export function SourceCatalogCard({
 		() => filterCatalog(catalog, query, "all"),
 		[catalog, query]
 	);
-	const shown =
-		filter === "all"
-			? matching
-			: matching.filter((item) => item.kind === filter);
+	const slide = useTabSlide({ onTab: setFilter, tab: filter });
+	const ofKind = (kind: CatalogFilter) =>
+		kind === "all" ? matching : matching.filter((item) => item.kind === kind);
 	const onQuery = useCallback(
 		(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
 		[setQuery]
@@ -215,44 +197,58 @@ export function SourceCatalogCard({
 						/>
 					</div>
 					{/* One row: on a phone it scrolls sideways instead of wrapping. */}
-					<fieldset className="flex min-w-0 gap-1 overflow-x-auto border-0 [scrollbar-width:none] md:flex-wrap">
+					<fieldset className="min-w-0 border-0">
 						<legend className="sr-only">Filter by kind</legend>
-						{filters.map((option) => (
-							<FilterChip
-								active={filter === option}
-								count={
-									option === "all"
-										? matching.length
-										: matching.filter((item) => item.kind === option).length
-								}
-								filter={option}
-								key={option}
-								onSelect={setFilter}
-							/>
-						))}
+						<div
+							className={cn(
+								BAR,
+								"flex gap-1 overflow-x-auto [scrollbar-width:none] md:flex-wrap"
+							)}
+						>
+							{filters.map((option) => (
+								<SlideChip
+									active={filter === option}
+									key={option}
+									onSelect={slide.to}
+									tab={option}
+								>
+									{CATALOG_FILTER_LABELS[option]}
+									<span className="text-muted-foreground tabular-nums">
+										{ofKind(option).length}
+									</span>
+								</SlideChip>
+							))}
+							<SlideMark className={CHIP_MARK} ref={slide.mark} />
+						</div>
 					</fieldset>
 				</div>
-				{shown.length === 0 ? (
-					<div className="flex flex-col items-center gap-3 py-6 text-center">
-						<p className="text-muted-foreground text-sm">
-							Nothing in the list matches.
-						</p>
-						<Button onClick={showAll} size="sm" variant="secondary">
-							Show everything
-						</Button>
-					</div>
-				) : (
-					<ul className="divide-y divide-background">
-						{shown.map((item) => (
-							<CatalogRow
-								actions={actions}
-								catalog={catalog}
-								item={item}
-								key={item.id}
-							/>
-						))}
-					</ul>
-				)}
+				<SlideFrame gutter="card" ref={slide.frame}>
+					{filters.filter(slide.shows).map((kind) => (
+						<div data-pane={kind} key={kind}>
+							{ofKind(kind).length === 0 ? (
+								<div className="flex flex-col items-center gap-3 py-6 text-center">
+									<p className="text-muted-foreground text-sm">
+										Nothing in the list matches.
+									</p>
+									<Button onClick={showAll} size="sm" variant="secondary">
+										Show everything
+									</Button>
+								</div>
+							) : (
+								<ul className="divide-y divide-background">
+									{ofKind(kind).map((item) => (
+										<CatalogRow
+											actions={actions}
+											catalog={catalog}
+											item={item}
+											key={item.id}
+										/>
+									))}
+								</ul>
+							)}
+						</div>
+					))}
+				</SlideFrame>
 			</CardContent>
 		</Card>
 	);

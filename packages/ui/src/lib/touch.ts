@@ -1,102 +1,82 @@
 import { PHONE_QUERY } from "@alchemy/ui/hooks/use-mobile";
 
 /*
- * Touch gestures of the phone layout, as refs for the element they belong to.
- * Each repeats something a visible button does. From md up they do nothing.
+ * Touch gestures of the phone layout. Each repeats something a visible button
+ * does, and from md up they do nothing. Tabs that slide are in tab-slide.ts.
  */
 
-/** The screen's sides belong to the phone's own Back gesture. */
-const EDGE = 24;
-const SWIPE_DISTANCE = 70;
-const SWIPE_MS = 700;
+/** The sides of the screen belong to the phone's own Back gesture, in px. */
+export const SCREEN_EDGE = 24;
+/** The speed is measured over the last moves of the finger, in ms. */
+const RECENT = 100;
+/** A finger that stood still this long before it let go is no flick, in ms. */
+const PAUSE = 80;
 const HOLD_MS = 450;
 const HOLD_SLOP = 10;
 const BUZZ_MS = 12;
 const SCROLLS = /auto|scroll/;
+/** What a finger works by itself, such as a slider. */
+const OWN =
+	"input, textarea, select, canvas, iframe, [contenteditable='true'], [role='slider']";
 
-function onPhone(): boolean {
+export function onPhone(): boolean {
 	return window.matchMedia(PHONE_QUERY).matches;
 }
 
-/** Inside something that scrolls sideways by itself, or a slider. */
-function movesSideways(from: Element, root: Element): boolean {
-	let node: Element | null = from;
-	while (node && node !== root) {
+/** Whether an element scrolls by itself: to the side, or up and down. */
+function scrollsIn(el: Element, axis: "x" | "y"): boolean {
+	const style = getComputedStyle(el);
+	return axis === "x"
+		? el.scrollWidth > el.clientWidth + 1 && SCROLLS.test(style.overflowX)
+		: el.scrollHeight > el.clientHeight + 1 && SCROLLS.test(style.overflowY);
+}
+
+/** The closest element that scrolls by itself, from `from` up. */
+export function scrollerOf(
+	from: Element | null | undefined,
+	axis: "x" | "y"
+): Element | null {
+	let el = from ?? null;
+	while (el && !scrollsIn(el, axis)) {
+		el = el.parentElement;
+	}
+	return el;
+}
+
+/** Whether what is under the finger moves to the side by itself. */
+export function movesSideways(from: Element, root: Element): boolean {
+	let el: Element | null = from;
+	for (; el && el !== root; el = el.parentElement) {
 		if (
-			node.matches("input, textarea, [role=slider]") ||
-			(node.scrollWidth > node.clientWidth &&
-				SCROLLS.test(getComputedStyle(node).overflowX))
+			el.matches(OWN) ||
+			getComputedStyle(el).touchAction === "none" ||
+			scrollsIn(el, "x")
 		) {
 			return true;
 		}
-		node = node.parentElement;
 	}
 	return false;
 }
 
-/** Presses the tab before or after the chosen one. */
-function stepTab(root: Element, step: -1 | 1): void {
-	const list = root.querySelector("[role=tablist]");
-	const tabs = [
-		...(list?.querySelectorAll<HTMLElement>(
-			"[role=tab]:not([aria-disabled=true], [disabled])"
-		) ?? []),
-	];
-	const at = tabs.findIndex((tab) => tab.ariaSelected === "true");
-	if (at >= 0) {
-		tabs[at + step]?.click();
-	}
+/** Where a finger was to the side, and when. */
+export interface Move {
+	at: number;
+	x: number;
 }
 
-/** Ref for a tabs root: a flick to the side goes to the next tab. */
-export function swipeTabs(root: HTMLElement | null) {
-	if (!root) {
-		return;
+/** The last moves of a finger with one more. */
+export function addMove(moves: readonly Move[], move: Move): Move[] {
+	return [...moves.filter(({ at }) => move.at - at < RECENT), move];
+}
+
+/** Speed to the side of a finger that lets go at `at`, in px per ms. */
+export function speedOf(moves: readonly Move[], at: number): number {
+	const [first] = moves;
+	const last = moves.at(-1);
+	if (!(first && last) || at - last.at > PAUSE) {
+		return 0;
 	}
-	const stop = new AbortController();
-	const listen = { passive: true, signal: stop.signal };
-	let from: { at: number; x: number; y: number } | null = null;
-	root.addEventListener(
-		"touchstart",
-		(event) => {
-			const [touch] = event.touches;
-			from =
-				touch &&
-				event.touches.length === 1 &&
-				touch.clientX > EDGE &&
-				touch.clientX < window.innerWidth - EDGE &&
-				onPhone() &&
-				!movesSideways(event.target as Element, root)
-					? { at: event.timeStamp, x: touch.clientX, y: touch.clientY }
-					: null;
-		},
-		listen
-	);
-	root.addEventListener(
-		"touchend",
-		(event) => {
-			const start = from;
-			from = null;
-			const [touch] = event.changedTouches;
-			if (!(start && touch) || event.timeStamp - start.at > SWIPE_MS) {
-				return;
-			}
-			const dx = touch.clientX - start.x;
-			const dy = touch.clientY - start.y;
-			if (Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dx) > 2 * Math.abs(dy)) {
-				stepTab(root, dx < 0 ? 1 : -1);
-			}
-		},
-		listen
-	);
-	root.addEventListener(
-		"touchcancel",
-		() => {
-			from = null;
-		},
-		listen
-	);
-	return () => stop.abort();
+	return (last.x - first.x) / Math.max(1, last.at - first.at);
 }
 
 /** Ref for a row with a three-dots menu: holding the row opens that menu. */

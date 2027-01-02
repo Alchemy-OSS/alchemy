@@ -3,6 +3,7 @@
 import type { GameServerDto } from "@alchemy/shared/api";
 import { serverAccess } from "@alchemy/shared/permissions";
 import { buttonVariants } from "@alchemy/ui/components/button";
+import { useTabSlide } from "@alchemy/ui/hooks/use-tab-slide";
 import { cn } from "@alchemy/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -17,21 +18,15 @@ import { Keys } from "@/components/keys";
 import { XpromoBanner } from "@/components/xpromo";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
-import {
-	filterServers,
-	matchesInOtherStatuses,
-	statusCounts,
-} from "@/lib/dashboard";
+import { statusCounts } from "@/lib/dashboard";
 import {
 	collapseKey,
 	type DashboardPrefs,
 	type DashboardViewMode,
 	type GroupKey,
-	groupServers,
 	type SortDir,
 	type SortKey,
 	selectionState,
-	sortServers,
 	toggleCollapsed,
 	togglePinned,
 	visibleRowIds,
@@ -51,8 +46,8 @@ import { BulkBar, FleetConfirmDialog, useFleetPower } from "./fleet-bulk";
 import { BulkResultsDialog, useBulkResults } from "./fleet-groups";
 import { copyAddress, listCommand, powerFromKeyboard } from "./fleet-keyboard";
 import { FleetHealthLine } from "./fleet-overview";
+import { FleetPanes, fleetGroups } from "./fleet-panes";
 import { FleetTop } from "./fleet-top";
-import { ServerCollection } from "./server-collection";
 import { useDashboardFilters } from "./use-dashboard-filters";
 import { dashboardPrefsStore, useDashboardPrefs } from "./use-dashboard-prefs";
 import { useFleetSelection } from "./use-fleet-selection";
@@ -95,19 +90,15 @@ export function DashboardView() {
 		onStatus,
 		showAllStatuses,
 	} = useDashboardFilters();
+	const slide = useTabSlide({ onTab: onStatus, tab: filters.status });
 
 	const all = servers.data;
 	const stats = useFleetStats(all);
 	const pinned = useMemo(() => new Set(prefs.pinned), [prefs.pinned]);
-	const groups = useMemo(() => {
-		const sorted = sortServers(all ? filterServers(all, filters) : [], {
-			dir: prefs.sortDir,
-			key: prefs.sortKey,
-			pinned,
-			playersOnline: (id) => stats.get(id)?.players?.online,
-		});
-		return groupServers(sorted, prefs.group, pinned);
-	}, [all, filters, pinned, prefs.group, prefs.sortDir, prefs.sortKey, stats]);
+	const groups = useMemo(
+		() => fleetGroups({ pinned, prefs, servers: all, stats }, filters),
+		[all, filters, pinned, prefs, stats]
+	);
 	const rowIds = useMemo(
 		() => visibleRowIds(groups, prefs.group, prefs.collapsed),
 		[groups, prefs.collapsed, prefs.group]
@@ -317,22 +308,22 @@ export function DashboardView() {
 				onGroupFilter={onGroupFilter}
 				onQuery={onQuery}
 				onSort={onSort}
-				onStatus={onStatus}
+				onStatus={slide.to}
 				onView={onView}
 				pending={servers.isPending}
 				prefs={prefs}
 				searchRef={searchRef}
 				servers={all}
 				stats={stats}
+				statusMark={slide.mark}
 			/>
 
 			<div className="mt-6" ref={listRef}>
-				<ServerCollection
-					collapsed={prefs.collapsed}
+				<FleetPanes
 					cursor={cursor}
 					data={all}
 					error={servers.error}
-					groupKey={prefs.group}
+					filters={filters}
 					groups={groups}
 					onClearFilters={clearFilters}
 					onPin={onPin}
@@ -342,18 +333,13 @@ export function DashboardView() {
 					onShowAllStatuses={showAllStatuses}
 					onSort={onSort}
 					onToggleGroup={onToggleGroup}
-					otherStatusMatches={
-						all && groups.length === 0
-							? matchesInOtherStatuses(all, filters)
-							: 0
-					}
 					pending={servers.isPending}
 					pinned={pinned}
+					prefs={prefs}
 					selected={selected}
 					selection={selectionState(selected, rowIds)}
-					sort={prefs}
+					slide={slide}
 					stats={stats}
-					view={prefs.view}
 				/>
 			</div>
 

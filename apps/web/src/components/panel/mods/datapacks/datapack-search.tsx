@@ -24,7 +24,8 @@ import {
 	SearchResultCard,
 	SearchResults,
 	SearchToolbar,
-	useSearchPaging,
+	useSearchInput,
+	useSearchPage,
 } from "../modrinth-browse";
 
 const SEARCH_STALE_MS = 60_000;
@@ -48,8 +49,8 @@ export function DatapackSearch({
 	onVersions: (hit: ModSearchHit) => void;
 }) {
 	const { server } = usePanel();
-	const paging = useSearchPaging("", "datapack-sort");
-	const { offset, query, sort } = paging;
+	const { onSort, onText, query, sort, text } = useSearchInput("datapack-sort");
+	const { next, offset, prev } = useSearchPage(query, sort);
 
 	const search = useQuery({
 		placeholderData: keepPreviousData,
@@ -81,10 +82,10 @@ export function DatapackSearch({
 			<CardContent className="grid grid-cols-1 gap-4 py-4">
 				<SearchToolbar
 					label="datapacks"
-					onSort={paging.onSort}
-					onText={paging.onText}
+					onSort={onSort}
+					onText={onText}
 					sort={sort}
-					text={paging.text}
+					text={text}
 				/>
 				<SearchResults
 					empty={`No datapacks match${query ? ` "${query}"` : ""}.`}
@@ -108,8 +109,8 @@ export function DatapackSearch({
 				<SearchPager
 					fetching={search.isFetching}
 					offset={offset}
-					onNext={paging.next}
-					onPrev={paging.prev}
+					onNext={next}
+					onPrev={prev}
 					total={data?.totalHits ?? 0}
 				/>
 			</CardContent>

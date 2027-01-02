@@ -36,6 +36,7 @@ export function FleetTop({
 	searchRef,
 	servers,
 	stats,
+	statusMark,
 	...toolbar
 }: FleetTopProps) {
 	const { filters, onStatus } = toolbar;
@@ -74,6 +75,7 @@ export function FleetTop({
 								/>
 							}
 							searchRef={isSample ? sampleSearchRef : searchRef}
+							statusMark={isSample ? undefined : statusMark}
 						/>
 					</>
 				);

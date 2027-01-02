@@ -66,24 +66,17 @@ function sortLabel(value: ModSort): string {
 const readSort = oneOf<ModSort>(ModSortSchema.options, "relevance");
 
 /**
- * Search text, sort and page of a search card. A new query, sort or
- * `resetKey` (for example the source) starts again at page 1. The sort lives
- * in the address under `sortParam`, so Back and a reload keep it.
+ * Search text and sort of a search card. The sort lives in the address under
+ * `sortParam`, so Back and a reload keep it.
  */
-export function useSearchPaging(resetKey = "", sortParam = "sort") {
+export function useSearchInput(sortParam = "sort") {
 	const [text, setText] = useState("");
 	const [sort, setSort] = useUrlParam<ModSort>(
 		sortParam,
 		readSort,
 		"relevance"
 	);
-	const [offset, setOffset] = useState(0);
 	const query = useDebounced(text.trim(), SEARCH_DEBOUNCE_MS);
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: a new query, sort or source starts at page 1.
-	useEffect(() => {
-		setOffset(0);
-	}, [query, sort, resetKey]);
 
 	const onText = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) => setText(event.target.value),
@@ -97,15 +90,31 @@ export function useSearchPaging(resetKey = "", sortParam = "sort") {
 		},
 		[setSort]
 	);
+	return { onSort, onText, query, sort, text };
+}
+
+/** The page of a list of results. A new query or sort starts at page 1. */
+export function useSearchPage(
+	query: string,
+	sort = "",
+	size = SEARCH_PAGE_SIZE
+) {
+	const [offset, setOffset] = useState(0);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new query or sort starts at page 1.
+	useEffect(() => {
+		setOffset(0);
+	}, [query, sort]);
+
 	const prev = useCallback(
-		() => setOffset((current) => Math.max(0, current - SEARCH_PAGE_SIZE)),
-		[]
+		() => setOffset((current) => Math.max(0, current - size)),
+		[size]
 	);
 	const next = useCallback(
-		() => setOffset((current) => current + SEARCH_PAGE_SIZE),
-		[]
+		() => setOffset((current) => current + size),
+		[size]
 	);
-	return { next, offset, onSort, onText, prev, query, sort, text };
+	return { next, offset, prev };
 }
 
 export function ProjectIcon({ hit }: { hit: ModSearchHit }) {

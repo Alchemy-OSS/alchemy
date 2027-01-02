@@ -11,6 +11,7 @@ import {
 	Tabs,
 	TabsContent,
 	TabsList,
+	TabsPanels,
 	TabsTrigger,
 } from "@alchemy/ui/components/tabs";
 import { BookOpen } from "lucide-react";
@@ -81,25 +82,29 @@ export function ConnectAgentCard() {
 							</TabsTrigger>
 						))}
 					</TabsList>
-					{SNIPPETS.map((snippet) => (
-						<TabsContent
-							className="grid gap-2"
-							key={snippet.client}
-							value={snippet.client}
-						>
-							<p className="text-muted-foreground text-sm">{snippet.where}</p>
-							<div className="flex items-start gap-1 rounded-md border px-3 py-2">
-								<pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs">
-									{snippet.text}
-								</pre>
-								<CopyButton
-									label={`Copy ${snippet.label} config`}
-									value={snippet.text}
-								/>
-							</div>
-							<p className="text-muted-foreground text-xs">{snippet.keyHint}</p>
-						</TabsContent>
-					))}
+					<TabsPanels>
+						{SNIPPETS.map((snippet) => (
+							<TabsContent
+								className="grid gap-2"
+								key={snippet.client}
+								value={snippet.client}
+							>
+								<p className="text-muted-foreground text-sm">{snippet.where}</p>
+								<div className="flex items-start gap-1 rounded-md border px-3 py-2">
+									<pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs">
+										{snippet.text}
+									</pre>
+									<CopyButton
+										label={`Copy ${snippet.label} config`}
+										value={snippet.text}
+									/>
+								</div>
+								<p className="text-muted-foreground text-xs">
+									{snippet.keyHint}
+								</p>
+							</TabsContent>
+						))}
+					</TabsPanels>
 				</Tabs>
 			</CardContent>
 		</Card>
