@@ -5,27 +5,70 @@
 // The name and the line of each banner are in BANNERS below.
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+// biome-ignore lint/correctness/noUndeclaredDependencies: readme-pictures.yml installs it for the run
 import { chromium } from "playwright-core";
 
 const [root, out] = process.argv.slice(2);
 const read = (path) => readFileSync(join(root, path), "utf8");
 mkdirSync(out, { recursive: true });
 
-const BODY = "M6 46C6 28 18 18 32 18C46 18 58 28 58 46C58 53 53 57 46 57H18C11 57 6 53 6 46Z";
+const BODY =
+	"M6 46C6 28 18 18 32 18C46 18 58 28 58 46C58 53 53 57 46 57H18C11 57 6 53 6 46Z";
 const MARK = `${BODY}M21 37.25A3.25 3.25 0 0 1 27.5 37.25V41.75A3.25 3.25 0 0 1 21 41.75ZM36.5 37.25A3.25 3.25 0 0 1 43 37.25V41.75A3.25 3.25 0 0 1 36.5 41.75ZM52.5 8.5A5.5 5.5 0 1 1 41.5 8.5A5.5 5.5 0 1 1 52.5 8.5Z`;
 const INK = "#17171a";
 const C = {
-	green: "oklch(0.88 0.2 132)",
-	stage: "oklch(0.87 0.19 138)",
-	purple: "oklch(0.72 0.17 292)",
 	blue: "oklch(0.82 0.13 218)",
 	coral: "oklch(0.74 0.18 22)",
+	green: "oklch(0.88 0.2 132)",
+	purple: "oklch(0.72 0.17 292)",
+	stage: "oklch(0.87 0.19 138)",
 	yellow: "oklch(0.88 0.17 90)",
 };
+const DARK = {
+	bar: "#1b1b1e",
+	bg: "#0b0b0c",
+	code: [
+		"oklch(0.78 0.15 292)",
+		"oklch(0.86 0.18 138)",
+		"oklch(0.82 0.13 218)",
+	],
+	disc: "#18181b",
+	dots: "#38383d",
+	ink: "#fafafa",
+	mute: "#7c7c84",
+	page: "#101012",
+	pill: "#2a2a2e",
+	pillInk: "#a1a1aa",
+	soft: "#b6b6bf",
+	text: (h) => `oklch(0.93 0.05 ${h})`,
+	tint: (h, c = 0.06) => `oklch(0.3 ${c} ${h})`,
+};
+const LIGHT = {
+	bar: "#f2f1ee",
+	bg: "#f7f6f3",
+	code: ["oklch(0.52 0.22 292)", "oklch(0.5 0.15 145)", "oklch(0.52 0.15 245)"],
+	disc: "#ecebe6",
+	dots: "#d8d6d0",
+	ink: "#111113",
+	mute: "#8b8b92",
+	page: "#fff",
+	pill: "#e5e3de",
+	pillInk: "#5b5b63",
+	soft: "#4b4b53",
+	text: (h) => `oklch(0.33 0.09 ${h})`,
+	tint: (h, c = 0.07) => `oklch(0.93 ${c} ${h})`,
+};
+/** The file, whether it is dark, and its scale. */
+const PICTURES = [
+	["banner", false, 2],
+	["banner-dark", true, 2],
+	["social", false, 1],
+];
 
 /** A slime: the body of the mark with a face. `extra` is what it wears. */
 function slime({ fill, asleep = false, bubble = true, look = 0, extra = "" }) {
-	const eye = (x) => `<rect x="${x + look}" y="34.5" width="6.5" height="10" rx="3.25" fill="${INK}"/><circle cx="${x + 4.6 + look}" cy="37.2" r="1.25" fill="#fff"/>`;
+	const eye = (x) =>
+		`<rect x="${x + look}" y="34.5" width="6.5" height="10" rx="3.25" fill="${INK}"/><circle cx="${x + 4.6 + look}" cy="37.2" r="1.25" fill="#fff"/>`;
 	const face = asleep
 		? `<path d="M21 40.2q3.25 -3.4 6.5 0M36.5 40.2q3.25 -3.4 6.5 0" fill="none" stroke="${INK}" stroke-width="2.3" stroke-linecap="round"/><ellipse cx="32" cy="47.6" rx="1.7" ry="1.4" fill="${INK}"/>`
 		: `${eye(21)}${eye(36.5)}<path d="M28.6 46.4q3.4 3.6 6.8 0" fill="none" stroke="${INK}" stroke-width="2.1" stroke-linecap="round"/>`;
@@ -37,16 +80,23 @@ function slime({ fill, asleep = false, bubble = true, look = 0, extra = "" }) {
 		${face}${extra}
 	</svg>`;
 }
-const at = (left, top, width, inside) => `<div class="r ch" style="left:${left}px;top:${top}px;width:${width}px">${inside}</div>`;
-const dot = (left, top, size, fill) => `<div class="r" style="left:${left}px;top:${top}px;width:${size}px;height:${size}px;border-radius:50%;background:${fill}"></div>`;
-const zzz = (left, top) => `<div class="r z" style="left:${left}px;top:${top + 28}px;font-size:30px">z</div><div class="r z" style="left:${left + 24}px;top:${top}px;font-size:21px">z</div>`;
+const at = (left, top, width, inside) =>
+	`<div class="r ch" style="left:${left}px;top:${top}px;width:${width}px">${inside}</div>`;
+const dot = (left, top, size, fill) =>
+	`<div class="r" style="left:${left}px;top:${top}px;width:${size}px;height:${size}px;border-radius:50%;background:${fill}"></div>`;
+const zzz = (left, top) =>
+	`<div class="r z" style="left:${left}px;top:${top + 28}px;font-size:30px">z</div><div class="r z" style="left:${left + 24}px;top:${top}px;font-size:21px">z</div>`;
 const headset = `<path d="M9 39C9 17 55 17 55 39" fill="none" style="stroke:var(--gear)" stroke-width="4" stroke-linecap="round"/><rect x="4.5" y="35" width="8" height="13" rx="4" style="fill:var(--gear)"/><rect x="51.5" y="35" width="8" height="13" rx="4" style="fill:var(--gear)"/>`;
 const cap = `<path d="M17 19.5V26c0 5 30 5 30 0v-6.500Z" fill="${INK}"/><path d="M32 6.500 58 16.500 32 26.500 6 16.500Z" style="fill:var(--cap)"/><path d="M52 18.500V29" stroke="${C.yellow}" stroke-width="2.400" stroke-linecap="round"/><circle cx="52" cy="31" r="2.600" fill="${C.yellow}"/>`;
-const says = (left, top, width, fill, flip, text) => `<div class="r says" style="left:${left}px;top:${top}px;width:${width}px;background:${fill}">${text}<svg viewBox="0 0 24 20" style="${flip ? "left:22px;transform:scaleX(-1)" : "right:22px"}"><path d="M0 0H24C22 8 16 16 2 20C8 13 6 6 0 0Z" fill="${fill}"/></svg></div>`;
 
-const escaped = (text) => text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+const escaped = (text) =>
+	text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Text of a README without its Markdown. */
-const plain = (text) => text.replace(/[`*]/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
+const plain = (text) =>
+	text
+		.replace(/[`*]/g, "")
+		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+		.trim();
 const sentence = (name) => {
 	const words = name.replaceAll(/[-_]/g, " ");
 	return words[0].toUpperCase() + words.slice(1);
@@ -54,35 +104,75 @@ const sentence = (name) => {
 
 // ---- What is in the windows ----
 
+const WAKE = /\n(\/\/ Wake a sleeping server[\s\S]*?)```/;
+const WORDS = /("[^"]*")|\b(await)\b|\.(wake|waitFor|command)\b/g;
+const SKILL = /\| \[alchemy-([a-z-]+)\]\([^)]*\) \| (.*?) \|/g;
+
+function color(_all, text, word, call) {
+	if (text) {
+		return `<em>${text}</em>`;
+	}
+	return word ? `<b>${word}</b>` : `.<u>${call}</u>`;
+}
+
 /** The lines of the SDK's README that wake a server. */
 function code() {
-	const block = read("packages/sdk/README.md").match(/\n(\/\/ Wake a sleeping server[\s\S]*?)```/)[1].trim();
-	const colored = escaped(block)
+	const [, block] = read("packages/sdk/README.md").match(WAKE);
+	const colored = escaped(block.trim())
 		.split("\n")
 		.map((line) =>
-			line.startsWith("//")
-				? `<i>${line}</i>`
-				: line.replace(/("[^"]*")|\b(await)\b|\.(wake|waitFor|command)\b/g, (all, text, word, call) => (text ? `<em>${text}</em>` : word ? `<b>${word}</b>` : `.<u>${call}</u>`))
+			line.startsWith("//") ? `<i>${line}</i>` : line.replace(WORDS, color)
 		);
 	return `<div class="code">${colored.map((line) => `<p>${line}</p>`).join("")}</div>`;
 }
 
 /** Tools an assistant gets, by the names they have in the source. */
-const LOOK = ["list_servers", "get_console", "list_players", "get_metrics", "list_crashes", "search_files", "read_file", "list_backups", "list_worlds", "search_mods", "get_activity", "list_schedules"];
-const ACT = ["wake_server", "sleep_server", "create_server", "create_backup", "install_mod", "restore_backup", "change_version", "write_file", "import_world", "create_schedule", "invite_member", "install_modpack"];
+const LOOK = [
+	"list_servers",
+	"get_console",
+	"list_players",
+	"get_metrics",
+	"list_crashes",
+	"search_files",
+	"read_file",
+	"list_backups",
+	"list_worlds",
+	"search_mods",
+	"get_activity",
+	"list_schedules",
+];
+const ACT = [
+	"wake_server",
+	"sleep_server",
+	"create_server",
+	"create_backup",
+	"install_mod",
+	"restore_backup",
+	"change_version",
+	"write_file",
+	"import_world",
+	"create_schedule",
+	"invite_member",
+	"install_modpack",
+];
 
 function tools() {
-	const source = ["read-tools.ts", "action-tools.ts", "generated/tools.ts"].map((file) => read(`packages/mcp/src/${file}`)).join("\n");
-	const gone = [...LOOK, ...ACT].filter((name) => !source.includes(`name: "${name}"`));
+	const source = ["read-tools.ts", "action-tools.ts", "generated/tools.ts"]
+		.map((file) => read(`packages/mcp/src/${file}`))
+		.join("\n");
+	const gone = [...LOOK, ...ACT].filter(
+		(name) => !source.includes(`name: "${name}"`)
+	);
 	if (gone.length > 0) {
 		throw new Error(`These tools are gone: ${gone.join(", ")}`);
 	}
-	const list = (title, all, kind) => `<section class="${kind}"><h2>${title}</h2><div>${all.map((name) => `<span>${sentence(name)}</span>`).join("")}</div></section>`;
+	const list = (title, all, kind) =>
+		`<section class="${kind}"><h2>${title}</h2><div>${all.map((name) => `<span>${sentence(name)}</span>`).join("")}</div></section>`;
 	return `<div class="tools">${list("It can look", LOOK, "look")}${list("It can act, when you allow it", ACT, "act")}</div>`;
 }
 /** The table of the README of the skills. */
 function skills() {
-	const rows = [...read("skills/README.md").matchAll(/\| \[alchemy-([a-z-]+)\]\([^)]*\) \| (.*?) \|/g)];
+	const rows = [...read("skills/README.md").matchAll(SKILL)];
 	if (rows.length !== 5) {
 		throw new Error(`Found ${rows.length} skills`);
 	}
@@ -90,33 +180,57 @@ function skills() {
 }
 
 const BANNERS = {
-	"alchemy-sdk": {
-		name: "Alchemy SDK",
-		line: ["Run your game servers", "from code"],
-		stage: [C.blue, C.stage, C.purple],
-		inside: code,
-		slimes: at(84, 62, 146, slime({ fill: C.purple, asleep: true, bubble: false })) + zzz(206, 18) + at(1050, 58, 150, slime({ fill: C.green, look: -1.2 })) + dot(1026, 60, 16, C.green) + dot(1004, 30, 10, C.green) + at(880, 205, 66, slime({ fill: C.coral, look: -1.4 })),
-	},
 	"alchemy-mcp": {
-		name: "Alchemy MCP",
-		line: ["Your AI looks after", "your game servers"],
-		stage: [C.purple, C.coral, C.blue],
 		inside: tools,
-		slimes: at(84, 58, 150, slime({ fill: C.blue, look: 1.2, bubble: false, extra: headset })) + at(1050, 58, 150, slime({ fill: C.green, look: -1.2 })) + dot(1026, 60, 16, C.green) + dot(1004, 30, 10, C.green) + at(300, 205, 66, slime({ fill: C.yellow, look: 1.4 })),
+		line: ["Your AI looks after", "your game servers"],
+		name: "Alchemy MCP",
+		slimes:
+			at(
+				84,
+				58,
+				150,
+				slime({ bubble: false, extra: headset, fill: C.blue, look: 1.2 })
+			) +
+			at(1050, 58, 150, slime({ fill: C.green, look: -1.2 })) +
+			dot(1026, 60, 16, C.green) +
+			dot(1004, 30, 10, C.green) +
+			at(300, 205, 66, slime({ fill: C.yellow, look: 1.4 })),
+		stage: [C.purple, C.coral, C.blue],
+	},
+	"alchemy-sdk": {
+		inside: code,
+		line: ["Run your game servers", "from code"],
+		name: "Alchemy SDK",
+		slimes:
+			at(84, 62, 146, slime({ asleep: true, bubble: false, fill: C.purple })) +
+			zzz(206, 18) +
+			at(1050, 58, 150, slime({ fill: C.green, look: -1.2 })) +
+			dot(1026, 60, 16, C.green) +
+			dot(1004, 30, 10, C.green) +
+			at(880, 205, 66, slime({ fill: C.coral, look: -1.4 })),
+		stage: [C.blue, C.stage, C.purple],
 	},
 	"alchemy-skills": {
-		name: "Alchemy Skills",
-		line: ["Teach your AI agent", "to run game servers"],
-		stage: [C.yellow, C.coral, C.stage],
 		inside: skills,
-		slimes: at(68, 58, 150, slime({ fill: C.purple, look: 1.2, bubble: false, extra: cap })) + at(1064, 58, 150, slime({ fill: C.blue, look: -1.2 })) + dot(1042, 60, 14, C.blue) + dot(1024, 30, 9, C.blue) + at(900, 205, 66, slime({ fill: C.green, look: -1.4 })),
+		line: ["Teach your AI agent", "to run game servers"],
+		name: "Alchemy Skills",
+		slimes:
+			at(
+				68,
+				58,
+				150,
+				slime({ bubble: false, extra: cap, fill: C.purple, look: 1.2 })
+			) +
+			at(1064, 58, 150, slime({ fill: C.blue, look: -1.2 })) +
+			dot(1042, 60, 14, C.blue) +
+			dot(1024, 30, 9, C.blue) +
+			at(900, 205, 66, slime({ fill: C.green, look: -1.4 })),
+		stage: [C.yellow, C.coral, C.stage],
 	},
 };
 
 function html(repo, { name, line, stage, inside, slimes }, dark) {
-	const t = dark
-		? { bg: "#0b0b0c", ink: "#fafafa", mute: "#7c7c84", disc: "#18181b", bar: "#1b1b1e", pill: "#2a2a2e", pillInk: "#a1a1aa", dots: "#38383d", page: "#101012", tint: (h, c = 0.06) => `oklch(0.3 ${c} ${h})`, text: (h) => `oklch(0.93 0.05 ${h})`, soft: "#b6b6bf", code: ["oklch(0.78 0.15 292)", "oklch(0.86 0.18 138)", "oklch(0.82 0.13 218)"] }
-		: { bg: "#f7f6f3", ink: "#111113", mute: "#8b8b92", disc: "#ecebe6", bar: "#f2f1ee", pill: "#e5e3de", pillInk: "#5b5b63", dots: "#d8d6d0", page: "#fff", tint: (h, c = 0.07) => `oklch(0.93 ${c} ${h})`, text: (h) => `oklch(0.33 0.09 ${h})`, soft: "#4b4b53", code: ["oklch(0.52 0.22 292)", "oklch(0.5 0.15 145)", "oklch(0.52 0.15 245)"] };
+	const t = dark ? DARK : LIGHT;
 	const hues = [292, 218, 138, 22, 85];
 	return `<!doctype html><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600;700;800&display=block" rel="stylesheet">
@@ -169,9 +283,14 @@ ${slimes}`;
 const browser = await chromium.launch({ channel: "chrome" });
 await Promise.all(
 	Object.entries(BANNERS).flatMap(([repo, banner]) =>
-		[["banner", false, 2], ["banner-dark", true, 2], ["social", false, 1]].map(async ([file, dark, scale]) => {
-			const page = await browser.newPage({ deviceScaleFactor: scale, viewport: { height: 640, width: 1280 } });
-			await page.setContent(html(repo, banner, dark), { waitUntil: "networkidle" });
+		PICTURES.map(async ([file, dark, scale]) => {
+			const page = await browser.newPage({
+				deviceScaleFactor: scale,
+				viewport: { height: 640, width: 1280 },
+			});
+			await page.setContent(html(repo, banner, dark), {
+				waitUntil: "networkidle",
+			});
 			await page.evaluate(() => document.fonts.ready);
 			await page.screenshot({ path: join(out, `${repo}-${file}.png`) });
 			await page.close();

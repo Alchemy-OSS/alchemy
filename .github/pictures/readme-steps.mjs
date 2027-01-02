@@ -18,7 +18,9 @@ function blocks(text, chapter, language) {
 	}
 	const end = text.indexOf("\n## ", start + 4);
 	const part = text.slice(start, end < 0 ? undefined : end);
-	return [...part.matchAll(new RegExp(`\`\`\`${language}\\n([\\s\\S]*?)\`\`\``, "g"))].map((match) => match[1]);
+	return [
+		...part.matchAll(new RegExp(`\`\`\`${language}\\n([\\s\\S]*?)\`\`\``, "g")),
+	].map((match) => match[1]);
 }
 function run(folder, commands, env = {}) {
 	console.log(`\n$ ${commands.trim().replaceAll("\n", "\n$ ")}`);
@@ -42,7 +44,10 @@ function same(what, got, wanted) {
 const one = mkdtempSync(join(tmpdir(), "sdk-"));
 run(one, blocks(sdk, "Install", "bash").join(""));
 const project = join(one, "my-servers");
-writeFileSync(join(project, "status.mjs"), blocks(sdk, "First example", "js")[0]);
+writeFileSync(
+	join(project, "status.mjs"),
+	blocks(sdk, "First example", "js")[0]
+);
 const [answer] = blocks(sdk, "First example", "text");
 same("the first example with Node", run(project, "node status.mjs"), answer);
 same("the first example with Bun", run(project, "bun status.mjs"), answer);
@@ -52,8 +57,13 @@ run(project, "bun run alchemy-sdk --help");
 const two = mkdtempSync(join(tmpdir(), "mcp-"));
 const [build, check] = blocks(mcp, "Install", "bash");
 run(two, build);
-same("the version", run(join(two, "alchemy-mcp"), check), JSON.parse(read("packages/mcp/package.json")).version);
-const settings = JSON.parse(blocks(mcp, "Set it up", "json")[0]).mcpServers.alchemy;
+same(
+	"the version",
+	run(join(two, "alchemy-mcp"), check),
+	JSON.parse(read("packages/mcp/package.json")).version
+);
+const settings = JSON.parse(blocks(mcp, "Set it up", "json")[0]).mcpServers
+	.alchemy;
 writeFileSync(
 	join(two, "alchemy-mcp", "list.mjs"),
 	`import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -73,6 +83,6 @@ if (!run(join(two, "alchemy-mcp"), "node list.mjs").includes("list_servers")) {
 const three = mkdtempSync(join(tmpdir(), "skills-"));
 run(three, "npx -y skills add Alchemy-OSS/alchemy-skills --list");
 for (const command of blocks(skills, "Install", "bash")) {
-	run(three, command.trim().replace("npx skills", "npx -y skills") + " --yes");
+	run(three, `${command.trim().replace("npx skills", "npx -y skills")} --yes`);
 }
 run(three, "find . -name SKILL.md | sort");
