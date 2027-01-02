@@ -12,6 +12,7 @@ import {
 	type ScheduleTrigger,
 	type ScheduleTriggerEvent,
 } from "@alchemy/shared/schedules";
+import { DateTimePicker } from "@alchemy/ui/components/date-time-picker";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import {
@@ -227,11 +228,7 @@ export function TriggerFields({
 			onChange({ delayMinutes: Number(event.target.value) }),
 		[onChange]
 	);
-	const onAt = useCallback(
-		(event: React.ChangeEvent<HTMLInputElement>) =>
-			onChange({ at: event.target.value }),
-		[onChange]
-	);
+	const onAt = useCallback((at: string) => onChange({ at }), [onChange]);
 	const scheduleLabel = useCallback(
 		(value: string) =>
 			others.find((item) => item.id === value)?.name ?? "Pick a schedule",
@@ -325,12 +322,7 @@ export function TriggerFields({
 		return (
 			<div className="grid gap-1.5 sm:col-span-2">
 				<Label htmlFor={atId}>Date and time</Label>
-				<Input
-					id={atId}
-					onChange={onAt}
-					type="datetime-local"
-					value={draft.at}
-				/>
+				<DateTimePicker id={atId} onChange={onAt} value={draft.at} />
 				<p className="text-muted-foreground text-xs">
 					In the time zone below. After it runs, the schedule switches itself
 					off and keeps its last log.
