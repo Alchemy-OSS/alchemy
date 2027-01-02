@@ -28,7 +28,7 @@ import {
 const BesideContext = createContext<string | null>(null);
 
 /** The same value as Fumadocs gives an item, for links and saved choices. */
-const valueOf = (item: string) => item.toLowerCase().replace(/\s/, "-");
+const tabOf = (item: string) => item.toLowerCase().replace(/\s/, "-");
 
 interface TabsProps extends ComponentProps<typeof FumadocsTabs> {
   items: string[];
@@ -43,7 +43,7 @@ export function Tabs({
   ...props
 }: TabsProps) {
   const [tab, setTab] = useState<string>(
-    defaultValue ?? valueOf(items[defaultIndex] ?? ""),
+    defaultValue ?? tabOf(items[defaultIndex] ?? ""),
   );
   /** A tab that slides in is opened with a click that goes to Fumadocs. */
   const opening = useRef(false);
@@ -53,7 +53,8 @@ export function Tabs({
       opening.current = true;
       bar.current
         ?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(next)}"]`)
-        ?.click();
+        // Not click(): Chrome skips that while Enter clicks the same tab.
+        ?.dispatchEvent(new Event("click", { bubbles: true }));
       opening.current = false;
     },
     tab,
@@ -68,20 +69,16 @@ export function Tabs({
 
   return (
     <FumadocsTabs {...props} {...{ onValueChange: setTab, value: tab }}>
-      <TabsList
-        className="relative"
-        onClickCapture={onClickCapture}
-        ref={bar}
-      >
+      <TabsList className="relative" onClickCapture={onClickCapture} ref={bar}>
         {label ? (
           <span className="my-auto me-auto text-sm font-medium">{label}</span>
         ) : null}
         {items.map((item) => (
           <TabsTrigger
             className="max-md:transition-none in-data-sliding:data-[active]:border-transparent"
-            data-tab={valueOf(item)}
+            data-tab={tabOf(item)}
             key={item}
-            value={valueOf(item)}
+            value={tabOf(item)}
           >
             {item}
           </TabsTrigger>
@@ -96,7 +93,7 @@ export function Tabs({
       </TabsList>
       {/* Its spacing is in app/surfaces.css. */}
       <div
-        className="scroll-mt-40 max-md:touch-pan-y max-md:touch-pinch-zoom"
+        className="scroll-mt-36 max-md:touch-pan-y max-md:touch-pinch-zoom"
         data-slot="slide-frame"
         ref={slide.frame}
       >
@@ -113,7 +110,7 @@ interface TabProps extends Omit<ComponentProps<typeof TabsContent>, "value"> {
 }
 
 export function Tab({ value, ...props }: TabProps) {
-  const tab = valueOf(value);
+  const tab = tabOf(value);
   const beside = useContext(BesideContext) === tab;
   return (
     <TabsContent

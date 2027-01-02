@@ -117,4 +117,7 @@ export async function checkDocsDesktop(page: Page): Promise<void> {
 	await expect(sliding.bar.getByRole("tab").nth(2)).toBeFocused();
 	await page.keyboard.press("Enter");
 	await expectAtRest(sliding, "cursor");
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("Space");
+	await expectAtRest(sliding, "vs-code");
 }

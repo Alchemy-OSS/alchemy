@@ -86,8 +86,7 @@
  * slides in on a phone (components/tabs.tsx). Code-block tabs do the same with
  * their code.
  */
-.overflow-hidden.rounded-xl.border.bg-fd-secondary
-  > [data-slot="slide-frame"] {
+.overflow-hidden.rounded-xl.border.bg-fd-secondary > [data-slot="slide-frame"] {
   padding: 0 0.25rem 0.25rem;
 }
 [data-slot="slide-frame"] > * > .prose-no-margin {
