@@ -6,18 +6,24 @@ const SETTLE_MS = 15_000;
 /** The share of the screen a drawer rests at, with the gap under it. */
 export const HALF = { max: 0.52, min: 0.45 };
 
-/** How many pictures on the screen are still loading. */
-function loadingPictures(): number {
-	return [...document.images].filter((picture) => {
-		const box = picture.getBoundingClientRect();
-		const onScreen =
-			box.width > 0 &&
-			box.bottom > 0 &&
-			box.top < innerHeight &&
-			box.right > 0 &&
-			box.left < innerWidth;
-		return onScreen && !picture.complete;
-	}).length;
+/**
+ * How many pictures in view are still loading. One that its row or card cuts
+ * off does not count: the browser may never load it.
+ */
+function loadingPictures(): Promise<number> {
+	const loading = [...document.images].filter((picture) => !picture.complete);
+	if (loading.length === 0) {
+		return Promise.resolve(0);
+	}
+	return new Promise((resolve) => {
+		const observer = new IntersectionObserver((entries) => {
+			observer.disconnect();
+			resolve(entries.filter((entry) => entry.intersectionRatio > 0).length);
+		});
+		for (const picture of loading) {
+			observer.observe(picture);
+		}
+	});
 }
 
 /**
