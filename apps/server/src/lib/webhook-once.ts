@@ -1,4 +1,7 @@
-import { isForgedPolarWebhook } from "@alchemy/auth/lib/payments";
+import {
+	isForgedPolarWebhook,
+	withReadablePolarSignature,
+} from "@alchemy/auth/lib/payments";
 import {
 	WEBHOOK_EVENT_RETENTION_MS,
 	WebhookEvent,
@@ -120,11 +123,17 @@ async function settle(
 	}).exec();
 }
 
-/** The Polar webhook endpoint of the Better Auth plugin, run once per event. */
+const POLAR_WEBHOOK_PATH = "/api/auth/polar/webhooks";
+
+/**
+ * The Polar webhook endpoint of the Better Auth plugin, run once per event.
+ * A delivery signed the newer way reaches the plugin with a signature it can
+ * check (#314).
+ */
 export function polarWebhookOnce(secret: string | null): MiddlewareHandler {
-	return webhookOnce(
+	const once = webhookOnce(
 		"polar",
-		"/api/auth/polar/webhooks",
+		POLAR_WEBHOOK_PATH,
 		undefined,
 		secret
 			? async (request) =>
@@ -135,4 +144,15 @@ export function polarWebhookOnce(secret: string | null): MiddlewareHandler {
 					)
 			: undefined
 	);
+	return async (c, next) => {
+		const { raw } = c.req;
+		if (secret && raw.method === "POST" && c.req.path === POLAR_WEBHOOK_PATH) {
+			const body = await raw.clone().text();
+			const headers = withReadablePolarSignature(body, raw.headers, secret);
+			if (headers !== raw.headers) {
+				c.req.raw = new Request(raw, { headers });
+			}
+		}
+		return once(c, next);
+	};
 }

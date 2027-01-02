@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { type Fetcher, HTTPClient, Polar } from "@polar-sh/sdk";
 import {
 	validateEvent,
@@ -62,6 +63,64 @@ export function isForgedPolarWebhook(
 	} catch (error) {
 		return error instanceof WebhookVerificationError;
 	}
+}
+
+const WHSEC_PREFIX = /^whsec_/;
+const UNIX_SECONDS = /^\d{1,12}$/;
+
+/** The key inside a Standard Webhooks secret; null when it holds none. */
+function standardWebhookKey(secret: string): Buffer | null {
+	try {
+		const key = Buffer.from(atob(secret.replace(WHSEC_PREFIX, "")), "latin1");
+		return key.length > 0 ? key : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * #314: Polar signs for webhook secrets made since 8 September 2026 with the
+ * key inside the secret (Standard Webhooks). Polar's SDK 0.x, and so the
+ * Polar plugin, only knows the older way, where the key is the secret's own
+ * text. For a delivery signed the new way this returns the same headers with
+ * the older signature, which both can check; any other delivery, a forged one
+ * included, keeps its headers. The time of the delivery is left to the SDK's
+ * check, which reads the same signed header.
+ *
+ * Not needed any more with `@polar-sh/sdk` 1.9 or newer, which knows both.
+ */
+export function withReadablePolarSignature(
+	body: string,
+	headers: Headers,
+	secret: string
+): Headers {
+	const id = headers.get("webhook-id");
+	const timestamp = headers.get("webhook-timestamp");
+	const signatures = headers.get("webhook-signature");
+	const key = standardWebhookKey(secret);
+	if (!(id && timestamp && UNIX_SECONDS.test(timestamp) && signatures && key)) {
+		return headers;
+	}
+	const content = `${id}.${timestamp}.${body}`;
+	const expected = createHmac("sha256", key).update(content).digest();
+	const isSigned = signatures.split(" ").some((entry) => {
+		const [version, signature = ""] = entry.split(",", 2);
+		const given = Buffer.from(signature, "base64");
+		return (
+			version === "v1" &&
+			given.length === expected.length &&
+			timingSafeEqual(given, expected)
+		);
+	});
+	if (!isSigned) {
+		return headers;
+	}
+	const readable = new Headers(headers);
+	const older = createHmac("sha256", Buffer.from(secret, "utf-8"))
+		.update(content)
+		.digest("base64");
+	readable.set("webhook-signature", `v1,${older}`);
+	return readable;
 }
 
 type Customers = PolarClient["customers"];
