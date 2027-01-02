@@ -280,19 +280,23 @@ function DrawerRoot({
 
 	const onSnapPointChange = useCallback<
 		NonNullable<DrawerPrimitive.Root.Props["onSnapPointChange"]>
-	>((point, { reason }) => {
-		// Closing keeps the height it has; only the finger picks another one.
-		if (reason !== "swipe" || point === null) {
-			return;
-		}
-		const next = point === 1 && growable.current;
-		setFull((was) => {
-			if (was !== next) {
-				navigator.vibrate?.(BUZZ_MS);
+	>(
+		(point, { reason }) => {
+			// Closing keeps the height it has; only the finger picks another one.
+			if (reason !== "swipe" || point === null) {
+				return;
 			}
-			return next;
-		});
-	}, []);
+			const next = point === 1 && growable.current;
+			// A tap ends as a swipe to the height the card already has. It must not
+			// undo what the same tap did, such as growing for the field it focused.
+			if (next === full) {
+				return;
+			}
+			navigator.vibrate?.(BUZZ_MS);
+			setFull(next);
+		},
+		[full]
+	);
 	const onComplete = useCallback(
 		(open: boolean) => {
 			// The next visit starts at half again.
